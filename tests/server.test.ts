@@ -93,7 +93,7 @@ it('needs sign-in to read, and ignores other websites', async () => {
 it('lets presidents post for their own branch only', async () => {
   const { vanta, prez, student } = await cast()
   const math = { ...quiz, code: 'MATH F211' }
-  expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F303', by: 'prez', version: 1, alerts: [] })
+  expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F303', by: 'CS president', version: 1, alerts: [] })
   expect((await prez('POST', 'posts', math)).status).toBe(403)
   expect((await student('POST', 'posts', quiz)).status).toBe(403)
   await vanta('POST', 'roles', { email: `prez@${DOMAIN}`, role: 'course', value: 'MATH F211' })
@@ -350,6 +350,7 @@ it('blocks repeat files and links, however they come back', async () => {
   ]
   expect(again.map((r) => r.status)).toEqual([409, 409, 409])
   expect(again[0]!.data.error).toBe('Already here: CS F363 Midsem paper, 2025-26 Sem 1.')
+  expect(again[0]!.data.there).toMatch(/^[\da-f-]{36}$/) // so the app can open it
   const near = await p.upload(pdf('re-saved'), {}, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })
   expect([near.status, near.data.alike]).toEqual([409, true])
   // another year's handout can be nearly the same, so only a perfect match is questioned
@@ -467,7 +468,7 @@ it('anyone can add seating plans, only signed-in people open them, and they go a
   expect((await add(cookies.a, exam, new TextEncoder().encode('<script>'))).status).toBe(400)
   for (const bad of ['CSF303:Quiz:x', 'nope', `CSF303:Compre:${day(-5)}`, `CSF303:Compre:${day(400)}`]) expect((await add(cookies.a, bad, jpeg(3))).status).toBeGreaterThanOrEqual(400)
   const list = async (who: typeof prez, of = exam) => (await who('GET', `seating?of=${encodeURIComponent(of)}`)).data
-  expect((await list(student)).map((s: any) => [s.by, s.mine, s.reports]).sort()).toEqual([['other', false, undefined], ['student', true, undefined]])
+  expect((await list(student)).map((s: any) => [s.by, s.mine, s.reports]).sort()).toEqual([['Another student', false, undefined], ['student', true, undefined]])
   const id = one.data.id
   expect((await send(`/api/seating/${id}`)).status).toBe(401)
   const file = await send(`/api/seating/${id}`, { headers: { cookie: cookies.b } })

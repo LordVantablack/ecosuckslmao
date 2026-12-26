@@ -121,7 +121,9 @@ export async function prepareAll(files: File[], tell: (s: string) => void): Prom
     const say = (s: string) => tell(jobs.length > 1 ? `${name}: ${s.toLowerCase()}` : s)
     try {
       if (job.reduce((n, f) => n + f.size, 0) > MAX_CHOSEN * (pics === job ? 3 : 1)) throw new Error('That’s too big. Share it as a link instead.')
-      if (pics !== job && !(await job[0]!.slice(0, 5).text()).startsWith('%PDF-')) throw new Error('Only PDFs and photos can be uploaded. Save it as a PDF first.')
+      const start = pics === job ? '' : await job[0]!.slice(0, 5).text()
+      if (start.startsWith('PK\x03\x04') && /\.zip$/i.test(name)) throw new Error('Zip files can’t be shared. Unzip it and choose the PDFs, or paste a link to the folder.')
+      if (pics !== job && !start.startsWith('%PDF-')) throw new Error('Only PDFs and photos can be uploaded. Save it as a PDF first.')
       if (pics !== job) { const b = new Uint8Array(await job[0]!.arrayBuffer()); out.push({ name, ready: await ready(name, b, await hex(b), say) }); continue }
       const from = await hex(new TextEncoder().encode((await Promise.all(job.map(async (f) => hex(new Uint8Array(await f.arrayBuffer()))))).join()))
       out.push({ name, ready: await ready(name, await photos(job, say), from, say) })

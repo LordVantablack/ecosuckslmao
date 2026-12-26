@@ -15,7 +15,7 @@
 
 <style>
   .extra { border-bottom: 1px solid var(--line); }
-  button { width: 100%; min-height: 64px; padding: var(--s2) 0; display: flex; align-items: center; gap: 14px; text-align: start; line-height: 1.25; } button > span:not(.end) { flex: 1; } b, .soft { display: block; } b { font-size: 1.0625rem; } .soft { font-size: 0.9375rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  button { width: 100%; min-height: 63px; padding: var(--s2) 0; display: flex; align-items: center; gap: 14px; text-align: start; line-height: 1.2; } button > span:not(.end) { flex: 1; } b, .soft { display: block; } b { font-size: 1.0625rem; } .soft { font-size: 0.9375rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .end { flex: none; transition: rotate var(--move); } .open { rotate: 90deg; }
   .in { display: grid; gap: var(--s2); padding: 2px 2px var(--s4); }
 </style>

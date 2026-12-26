@@ -1,10 +1,11 @@
+import type { People } from '../core/materials'
 import type { Days, SharedBreak } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
 import type { Details, Handled, Resource, ResourceChange, State } from '../core/resources'
 import type { Marks } from '../core/marks'
-import type { MyReview, QueuedReview, Review, ReviewBody } from '../core/reviews'
+import type { MyReview, QueuedReview, Rating, Review, ReviewBody } from '../core/reviews'
 import type { ReportedSeating, Seating } from '../core/seating'
 import { withChange, type SharedEval, type SharedPost } from '../core/shared'
 import type { CgDb } from './db'
@@ -88,6 +89,9 @@ export const writeNamed = (p: Proof, r: ReviewBody) => call<{ review: MyReview }
 export const myReview = (p: Proof) => unsigned<{ review: MyReview | null; /** this pass has been used with a name, so it can't be anonymous again */ named: boolean }>('mine', p)
 export const removeReview = (p: Proof) => unsigned<{}>('remove', p)
 export const reviewsOf = (course: string) => call<{ reviews: Review[]; few: boolean }>('GET', `reviews/of/${encodeURIComponent(course)}`)
+/** Professors' mails and rooms, by name. */
+export const professorList = () => call<People>('GET', 'professors')
+export const ratings = () => call<Record<string, Rating>>('GET', 'reviews/ratings')
 export const reportReview = (id: string, reason: string) => call<{}>('POST', `reviews/${id}/report`, { reason })
 export const reviewQueue = () => call<QueuedReview[]>('GET', 'reviews')
 export const decide = (r: QueuedReview, choice: 'approve' | 'reject' | 'hide' | 'keep', why = '') => call<{}>('POST', `reviews/${r.id}/decide`, { choice, version: r.version, why })
@@ -140,5 +144,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince']) })
+  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people']) })
 }

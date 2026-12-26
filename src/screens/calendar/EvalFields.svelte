@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { kindWord, nextClasses } from '../../core/calendar'
+  import { CLASS_WORDS, kindWord, nextClasses } from '../../core/calendar'
   import { codeKey } from '../../core/cgpa'
   import { say } from '../../core/dates'
   import { EVAL_KINDS, OWN_ALERTS, cleanEval, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
@@ -18,6 +18,7 @@
   import Alerts from './Alerts.svelte'
   import Extra from './Extra.svelte'
   import Form from './Form.svelte'
+  import Row from './Row.svelte'
   let { e, day = '', course = '', everyone = false, onclose }: { e: Eval | null; day?: string; course?: string; everyone?: boolean; /** true when something new was added */ onclose: (added?: boolean) => void } = $props()
 
   // svelte-ignore state_referenced_locally
@@ -49,11 +50,12 @@
   const words = $derived(OWN_ALERTS.filter(([m]) => alerts.includes(m)).map(([m, t]) => (m ? `${t} before` : t)).join(', ') || 'No reminders')
   const extras = $derived([(f.link || files.some((x) => x.role === 'notice')) && 'Notice', (f.seatLink || files.some((x) => x.role === 'seating')) && 'Seating plan'].filter(Boolean).join(' and '))
   /** the room their class is in at the time picked */
-  const home = $derived(slots.find((s) => s.date === f.date && at(s.block.from) === f.start)?.block.room)
+  const slot = $derived(slots.find((s) => s.date === f.date && at(s.block.from) === f.start))
+  const home = $derived(slot?.block.room)
   let typed = $state(!!start?.place)
   const at = (h: number) => `${pad(h + 7)}:00`
   function pick(s: (typeof slots)[number]) {
-    other = false; error = ''
+    other = timing = false; error = ''
     f.date = s.date; f.start = at(s.block.from); f.end = `${pad(s.block.to + 6)}:50`
     if (!typed) f.place = s.block.room
   }
@@ -70,9 +72,13 @@
   function find(v: string) {
     search = v
     const c = looksAfter.find((x) => codeKey(x) === codeKey(v.split(',')[0]!))
-    if (c) { if (!codes.includes(c)) extra = c; choose(c); search = '' }
+    if (c) { if (!codes.includes(c)) extra = c; choose(c); search = ''; finding = false }
   }
   let extra = $state('')
+  /** typing the code of a course they look after but don't take */
+  let finding = $state(everyone && !codes.length)
+  /** Posting shows the time as one line once it's picked, to leave room for what everyone will see. */
+  let timing = $state(false)
   // svelte-ignore state_referenced_locally
   let share = $state(everyone)
   let busy = $state(false)
@@ -124,9 +130,9 @@
   {#if couldShare}<fieldset><legend>Who sees it?</legend><Tray label="Who sees it?" options={[['me', 'Just me'], ['all', 'Everyone']]} value={share ? 'all' : 'me'} onpick={(v) => (share = v === 'all')} />
     {#if share && f.code && !mayShare}<p class="small soft" transition:grow>You can’t post for {cal.titleOf(f.code)}, so only you will see it.</p>{/if}</fieldset>{/if}
   <fieldset><legend>Course</legend>
-    {#if codes.length || extra}<div class="chips">{#each extra ? [...codes, extra] : codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} disabled={!!start?.exam && f.code !== c} onclick={() => choose(c)}>{cal.titleOf(c)}</button>{/each}</div>
+    {#if codes.length || extra}<div class="chips">{#each extra ? [...codes, extra] : codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} disabled={!!start?.exam && f.code !== c} onclick={() => choose(c)}>{cal.titleOf(c)}</button>{/each}{#if share && looksAfter.length && !start?.exam}<button type="button" class="btn" aria-pressed={finding} onclick={() => (finding = !finding)}>Other</button>{/if}</div>
     {:else if !share}<p class="soft">Add this semester’s courses in Academics first.</p>{/if}
-    {#if share && looksAfter.length && !start?.exam}<div transition:grow><label>Or any course you look after<input id="ev-find" list="ev-courses" bind:value={() => search, find} autocomplete="off" autocapitalize="characters" placeholder="CS F111" /></label><datalist id="ev-courses">{#each looksAfter as c}<option value={c}>{cal.titleOf(c)}</option>{/each}</datalist></div>{/if}
+    {#if share && finding && !start?.exam}<div transition:grow><label>Its code<input id="ev-find" list="ev-courses" bind:value={() => search, find} autocomplete="off" autocapitalize="characters" placeholder="CS F111" /></label><datalist id="ev-courses">{#each looksAfter as c}<option value={c}>{cal.titleOf(c)}</option>{/each}</datalist></div>{/if}
   </fieldset>
   <fieldset><legend>Type</legend>
     <div class="chips">
@@ -135,22 +141,24 @@
     </div>
   </fieldset>
   {#if f.code}
-    <fieldset transition:grow><legend>When?{slots.length ? ` Your next ${cal.titleOf(f.code)} classes` : ''}</legend>
+    {#if sharing && f.date && !timing}
+    <div class="when"><h2>When?</h2><Row icon="clock" title="{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}" sub={slot ? `In the ${cal.titleOf(f.code)} ${CLASS_WORDS[slot.block.kind].toLowerCase()}` : f.start ? 'Outside class' : 'Time not out yet'} onclick={() => { timing = true }} /></div>
+    {:else}<fieldset transition:grow><legend>When?{slots.length ? ` Your next ${cal.titleOf(f.code)} classes` : ''}</legend>
       {#if slots.length}<div class="three">
         {#each slots as s (s.date + s.block.from)}<button type="button" class="btn" aria-pressed={!other && f.date === s.date && f.start === at(s.block.from)} onclick={() => pick(s)}>{say(s.date, { weekday: 'short', day: 'numeric' })}<br />{startOf(s.block.from)}</button>{/each}
-        <button type="button" class="btn" aria-pressed={other} onclick={() => (other = true)}>Another time</button>
+        <button type="button" class="btn" aria-pressed={other} onclick={() => (other = timing = true)}>Another<br />time</button>
       </div>{/if}
       {#if custom}<div class="stack" transition:grow>
         <label>Date<input id="ev-date" type="date" max="2099-12-31" bind:value={f.date} /></label>
         <div class="two"><label>Starts, if you know<input id="ev-start" type="time" bind:value={f.start} /></label><label>Ends<input id="ev-end" type="time" bind:value={f.end} /></label></div>
       </div>{/if}
-    </fieldset>
+    </fieldset>{/if}
   {/if}
   <div class="extras">
     <Extra icon="pin" title="Room" sub={f.place ? `${f.place}${f.place === home ? (share ? ', the usual room' : ', your usual room') : ''}` : 'Optional'} filled={!!f.place} bind:open={rows.room}><input id="ev-place" aria-label="Room" bind:value={f.place} oninput={() => (typed = !!f.place)} maxlength="120" autocomplete="off" placeholder="DLT7" /></Extra>
     <Extra icon="doc" title="Syllabus" sub={f.note.trim() || 'Optional'} filled={!!f.note.trim()} bind:open={rows.note}><textarea id="ev-note" aria-label="Syllabus" rows="3" maxlength="4000" bind:value={f.note} placeholder="What’s included, what to bring"></textarea></Extra>
     {#if sharing && !posted && f.code && f.date}
-      <fieldset transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><span>{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}</span></span><b>{f.place}</b></div></fieldset>
+      <fieldset class="will" transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><span>{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}</span></span><b>{f.place}</b></div></fieldset>
     {/if}
     <Extra icon="book" title="Name" sub={f.title || `Optional, such as ${kindWord(f.kind)} 2`} filled={!!f.title} bind:open={rows.title}><input id="ev-title" aria-label="Name" bind:value={f.title} maxlength="120" autocomplete="off" placeholder="{kindWord(f.kind)} 2" /></Extra>
     <Extra icon="photo" title="Notice or seating plan" sub={extras || 'Optional'} filled={!!extras} bind:open={more}>
@@ -168,7 +176,8 @@
 <style>
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
-  .extras { margin-top: 6px; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
-  .see { min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span span { display: block; font-size: var(--t-small); line-height: 1.24rem; }
+  .when { padding-top: 14px; } .when h2 { font-size: 0.9375rem; line-height: 1.2; }
+  .extras { margin-top: 6px; } .when + .extras { margin-top: 0; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
+  .see { min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span span { display: block; font-size: var(--t-note); line-height: 1.24rem; }
   .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 </style>

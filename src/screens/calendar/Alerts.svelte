@@ -21,6 +21,6 @@
 
 <style>
   .plain { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; } legend { padding: 0 0 var(--s2); line-height: 1.3; font-size: 0.9375rem; font-weight: 700; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; } legend { padding: 0 0 var(--s2); line-height: 1.2; font-size: 0.9375rem; font-weight: 700; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; } .btn { min-height: 46px; padding: 6px 14px; font-size: 1rem; line-height: 1.2; } [aria-pressed='false'] { font-weight: 600; }
 </style>

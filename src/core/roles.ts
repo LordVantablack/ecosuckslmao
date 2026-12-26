@@ -41,6 +41,13 @@ export function canPost(p: Person, course: string): boolean {
   const [key, branch, year] = [codeKey(course), branchOf(course), yearOf(course)]
   return p.admin || !!p.roles?.some((r) => (r.role === 'course' ? r.value === key : (r.value === branch || SHARED_YEARS.includes(year)) && !!ROLES[r.role]?.years.includes(year)))
 }
+/** Who someone is when they post for a course: "CS second-year rep". Null when no role of theirs covers it. */
+export function postsAs(roles: HeldRole[], course: string): string | null {
+  const r = roles.find((x) => canPost({ admin: false, roles: [x] }, course))
+  if (!r) return null
+  const name = ROLES[r.role].name.toLowerCase()
+  return r.role === 'course' ? name : `${r.value} ${name}`
+}
 /** Edit notes, handouts and papers, deal with reports, take them down and put them back. */
 export const canManageUploads = canPost
 /**

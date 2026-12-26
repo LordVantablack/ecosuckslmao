@@ -1,6 +1,6 @@
 <script lang="ts">
   import { badDays, cleanDays, type OwnBreak, type SharedBreak } from '../../core/breaks'
-  import { effectOf, fullName } from '../../core/calendar'
+  import { effectOf, kindWord } from '../../core/calendar'
   import { addDays, say, weekOf } from '../../core/dates'
   import { store } from '../../data/store.svelte'
   import { cal } from '../../data/week.svelte'
@@ -67,7 +67,7 @@
   {#if effect}
     <ul transition:grow>
       <li><Icon name="check" />{forAll ? `Everyone’s classes hide on ${days === 1 ? 'this day' : `these ${days} days`}` : effect.classes ? `Hides ${count(effect.classes, 'class', 'classes')} and pauses their reminders` : 'You have no classes on these days'}</li>
-      <li><Icon name="check" />{!forAll && stays.length === 1 ? `Your ${fullName(stays[0]!, cal.titleOf(stays[0]!.code))} on ${say(stays[0]!.date, { weekday: 'long' })} stays` : !forAll && stays.length ? `Your ${stays.length} evals stay` : 'Evals and reminders stay'}</li>
+      <li><Icon name="check" />{!forAll && stays.length === 1 ? `Your ${kindWord(stays[0]!.kind).toLowerCase()} on ${say(stays[0]!.date, { weekday: 'long' })} stays` : !forAll && stays.length ? `Your ${stays.length} evals stay` : 'Evals and reminders stay'}</li>
       {#if effect.back}<li><Icon name="check" />Classes come back on {say(effect.back, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}</li>{/if}
     </ul>
   {/if}
@@ -75,7 +75,7 @@
 </Form>
 
 <style>
-  .days { padding-top: var(--s4); gap: 6px; } .days legend { padding-bottom: 2px; } .name { padding-top: var(--s4); } .gone { margin-top: var(--s4); } .two { gap: 6px; }
-  .tile { position: relative; height: 64px; padding: 0 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--r-button); background: var(--panel); font-size: var(--t-small); line-height: 1.2; color: var(--ink-soft); } .tile b { font-size: 1.0625rem; color: var(--ink); } .tile input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .tile:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .days { padding-top: var(--s4); gap: 6px; } .days legend { padding-bottom: 2px; } .name { padding-top: var(--s4); } .gone { margin-top: var(--s4); } fieldset .two { gap: 6px; }
+  .tile { position: relative; height: 64px; padding: 0 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--r-button); background: var(--panel); font-size: var(--t-note); font-weight: 500; line-height: 1.2; color: var(--ink-soft); } .tile b { font-weight: 700; font-size: 1.0625rem; color: var(--ink); } .tile input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .tile:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   ul { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); } li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 1rem; line-height: 1.3; }
 </style>

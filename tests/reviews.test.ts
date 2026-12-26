@@ -62,7 +62,7 @@ async function president() {
 it('checks reviews the same way everywhere', () => {
   expect(cleanReview({ ...review, course: 'cs f213', extra: 1, grade: 'A' })).toEqual(review)
   for (const bad of [{ stars: 0 }, { stars: 4.5 }, { again: null }, { course: 'nope' }, { text: 'x'.repeat(601) }, { prof: 'x'.repeat(61) }, { term: '2-1' }, { teaching: 6 }, { grading: '3' }]) expect(cleanReview({ ...review, ...bad })).toBeNull()
-  expect(summary([review, { ...review, stars: 1, again: false, teaching: 2 }])).toEqual({ count: 2, stars: '2.5', again: 50, rates: ['Grading 3.0', 'Teaching 3.5'] })
+  expect(summary([review, { ...review, stars: 1, again: false, teaching: 2 }])).toEqual({ count: 2, stars: '2.5', again: 50, means: { grading: '3.0', workload: '', teaching: '3.5' } })
   expect(recentTerms('2026-2').slice(0, 5)).toEqual(['2026-2', '2026-1', '2025-S', '2025-2', '2025-1'])
   expect(termName('2025-S')).toBe('2025-26, summer term')
 })
@@ -230,4 +230,20 @@ it('warns when few people have the course', async () => {
   expect(await few()).toBe(true)
   await l[4]!.get('CSF213')
   expect(await few()).toBe(false)
+})
+
+it('gives each course a count, and an average only once there are enough reviews', async () => {
+  const p = await phone('reader')
+  const add = (course: string, stars: number, state: string, i: number) => env.DB.prepare('INSERT INTO reviews (id, course, pass, version, body, state) VALUES (?, ?, ?, 1, ?, ?)').bind(crypto.randomUUID(), course, `${course}${i}`, JSON.stringify({ stars, again: true }), state).run()
+  for (const [i, s] of [5, 4, 4, 3, 5].entries()) await add('CSF213', s, 'shown', i)
+  await add('CSF213', 1, 'waiting', 9)
+  for (const i of [0, 1, 2, 3]) await add('CSF211', 1, 'shown', i)
+  expect(await p.do(remote.ratings)).toEqual({ CSF213: { count: 5, stars: '4.2' }, CSF211: { count: 4, stars: '' } })
+})
+
+it('shows professors’ mails and rooms only to someone signed in', async () => {
+  await env.DB.prepare("INSERT INTO professors VALUES ('A Person', 'a-person', 'aperson', NULL), ('B Person', 'b-person', 'bperson', 'Z-1')").run()
+  expect((await send('/api/professors', {})).status).toBe(401)
+  const p = await phone('reader')
+  expect(await p.do(remote.professorList)).toEqual({ 'A Person': { page: 'a-person', mail: 'aperson' }, 'B Person': { page: 'b-person', mail: 'bperson', room: 'Z-1' } })
 })

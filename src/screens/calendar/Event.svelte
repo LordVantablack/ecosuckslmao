@@ -36,12 +36,12 @@
 
 <style>
   .main, .sub { display: block; } .main { flex: 1; }
-  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-small); line-height: 1.24rem; } .line .sub, .tight .sub { line-height: 1.35rem; }
+  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-note); line-height: 1.24rem; } .line .sub, .tight .sub { line-height: 1.35rem; }
   .room { flex: none; max-width: 45%; font-size: 1.0625rem; text-align: end; }
   .line b, .tight b, .room.line { font-size: 1.125rem; }
   s { font-weight: 500; }
-  .codes { font-size: var(--t-tiny); line-height: 1.15; overflow-wrap: anywhere; } .task { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .names { font-size: var(--t-small); line-height: 1.12; overflow-wrap: break-word; } .names b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 0.9375rem; }
+  .codes { font-size: 0.75rem; line-height: 1.15; overflow-wrap: anywhere; } .task { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .names { font-size: var(--t-note); line-height: 1.12; overflow-wrap: break-word; } .names b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 0.9375rem; }
   .wide, .laptop { display: none; }
   @media (min-width: 900px) { .codes, .phone { display: none; } .wide { display: block; } .laptop { display: inline; } }
 </style>

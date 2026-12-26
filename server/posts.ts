@@ -1,20 +1,20 @@
 import { codeKey } from '../src/core/cgpa'
 import { cleanEval, nameOf, timeText, type Eval } from '../src/core/evals'
-import { branchOf, canPost } from '../src/core/roles'
+import { branchOf, canPost, postsAs } from '../src/core/roles'
 import type { SharedPost } from '../src/core/shared'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { logged, type Done } from './log'
 import { announceSoon, startsAt } from './notify'
 
-interface Row { id: string; seq: number; version: number; course: string; body: string; created_by: string; updated_at: number; deleted: number; by: string; flags: number }
-const SELECT = `SELECT p.*, u.name AS by, (SELECT COUNT(*) FROM flags f WHERE f.post_id = p.id AND f.version = p.version) AS flags
+interface Row { id: string; seq: number; version: number; course: string; body: string; created_by: string; updated_at: number; deleted: number; by: string; roles: string; flags: number }
+const SELECT = `SELECT p.*, u.name AS by, (SELECT json_group_array(json_object('role', r.role, 'value', r.value)) FROM roles r WHERE r.email = u.email) AS roles, (SELECT COUNT(*) FROM flags f WHERE f.post_id = p.id AND f.version = p.version) AS flags
   FROM posts p JOIN users u ON u.id = p.updated_by`
 const PAGE = 500
 
 const show = (r: Row, u: User): SharedPost => r.deleted
   ? { id: r.id, version: r.version, deleted: true }
-  : { ...(JSON.parse(r.body) as Eval), id: r.id, version: r.version, by: r.by, at: r.updated_at, ...(canPost(u, r.course) ? { flags: r.flags } : {}) }
+  : { ...(JSON.parse(r.body) as Eval), id: r.id, version: r.version, by: postsAs(JSON.parse(r.roles), r.course) ?? r.by, at: r.updated_at, ...(canPost(u, r.course) ? { flags: r.flags } : {}) }
 
 /** Everything changed since `since`. The phone picks out its own courses, so the server never learns who takes what. */
 export async function listPosts(env: Env, u: User, since: number) {

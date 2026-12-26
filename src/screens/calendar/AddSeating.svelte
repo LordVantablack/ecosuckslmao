@@ -46,8 +46,8 @@
   }
 </script>
 
-<Page title="Add a seating plan" {onclose}>
-  {#snippet top()}<SeatTop title="Add a seating plan" sub={name} {onclose} />{/snippet}
+<Page title="Add a seating plan" bare {onclose} --row="64px" --arrow="48px">
+  {#snippet head()}<SeatTop title="Add a seating plan" sub={name} />{/snippet}
   <Form {save} {error} {busy} note="Everyone taking {course} will see it." button="Add for everyone">
     <div class="kinds" role="group" aria-label="What kind?">
       {#each KINDS as [k, label, icon, accept] (k)}

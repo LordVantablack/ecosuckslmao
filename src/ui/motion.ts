@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from 'svelte/motion'
 import { slide, type TransitionConfig } from 'svelte/transition'
+import { nav } from '../data/nav.svelte'
 /**
  * How things arrive and leave. Every duration and curve comes from tokens.css, so nothing here or in a screen
  * should hold its own. For anyone who asks their phone for less motion, all of it becomes a short fade.
@@ -30,13 +31,18 @@ function ease(name: string) {
 const timing = (what: 'page' | 'sheet', { direction }: Way) => direction === 'out' ? { duration: ms(`--${what}-out`), easing: ease('--ease-away') } : { duration: ms(`--${what}-in`), easing: ease('--ease') }
 const calm = (): TransitionConfig => ({ duration: 120, css: (t) => `opacity: ${t}` })
 
+/** Its place has gone, so it goes at once instead of sliding off over the new one. */
+const left = (el: Element, way: Way) => { const p = el.closest<HTMLElement>('[data-place]'); return way.direction === 'out' && !!p && p.dataset.place !== nav.place }
+
 /** A whole screen on top: slides over from the right on a phone, rises gently on a laptop. */
-export function page(_: Element, _p?: unknown, way: Way = {}): TransitionConfig {
+export function page(el: Element, _p?: unknown, way: Way = {}): TransitionConfig {
+  if (left(el, way)) return { duration: 0 }
   if (prefersReducedMotion.current) return calm()
   return { ...timing('page', way), css: wide() ? (t, u) => `opacity: ${t}; translate: 0 ${u * 12}px` : (_, u) => `translate: ${u * 100}% 0` }
 }
 /** A sheet comes up from the bottom, and leaves from wherever a finger let go of it. On a laptop it opens in place. */
 export function sheet(el: HTMLElement, _p?: unknown, way: Way = {}): TransitionConfig {
+  if (left(el, way)) return { duration: 0 }
   if (prefersReducedMotion.current) return calm()
   const dragged = parseFloat(el.style.getPropertyValue('--drag')) || 0
   const flick = dragged > 0 && way.direction === 'out' && { easing: ease('--ease') } // already moving, so no slow start
@@ -49,7 +55,7 @@ export function unfold(_: Element, _p?: unknown, way: Way = {}): TransitionConfi
   return { duration: ms(out ? '--quick' : '--place-in'), easing: ease(out ? '--ease-away' : '--ease'), css: (t, u) => `opacity: ${t}; scale: ${1 - u * 0.12}` }
 }
 /** The dark behind a sheet. */
-export const scrim = (_: Element, _p?: unknown, way: Way = {}): TransitionConfig => ({ duration: timing('sheet', way).duration, css: (t) => `opacity: ${t}` })
+export const scrim = (el: Element, _p?: unknown, way: Way = {}): TransitionConfig => ({ duration: left(el, way) ? 0 : timing('sheet', way).duration, css: (t) => `opacity: ${t}` })
 /** One of the five places taking over from another. They're side by side, so nothing slides across. */
 export function place(_: Element): TransitionConfig {
   if (prefersReducedMotion.current) return calm()

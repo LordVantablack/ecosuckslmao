@@ -57,10 +57,10 @@
   /* Tapping anywhere that isn't an eval opens the day. */
   .open { flex: none; height: 28px; padding: 0; } .open::before { content: ''; position: absolute; inset: 0; }
   .open b { width: 26px; height: 24px; margin: 0 auto; display: grid; place-items: center; font-size: 0.9375rem; } .today { background: var(--ink); color: var(--bg); }
-  .off { position: relative; flex: none; height: 19px; margin: 0 -1px; padding: 0; background: var(--panel-strong); font-size: var(--t-tiny); line-height: 19px; font-weight: 700; text-align: start; white-space: nowrap; } .named { padding-inline-start: 4px; z-index: 1; }
-  .chip { position: relative; flex: none; padding: 3px 4px; border-radius: 0; text-align: start; font-size: var(--t-tiny); line-height: 14px; overflow: hidden; } .chip.class { padding-block: 2px; }
+  .off { position: relative; flex: none; height: 19px; margin: 0 -1px; padding: 0; background: var(--panel-strong); font-size: 0.75rem; line-height: 19px; font-weight: 700; text-align: start; white-space: nowrap; } .named { padding-inline-start: 4px; z-index: 1; }
+  .chip { position: relative; flex: none; padding: 3px 4px; border-radius: 0; text-align: start; font-size: 0.75rem; line-height: 14px; overflow: hidden; } .chip.class { padding-block: 2px; }
   .one { display: block; white-space: nowrap; overflow: hidden; }
   .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-  .more { font-size: var(--t-tiny); line-height: 14px; padding-inline-start: 3px; color: var(--ink-soft); pointer-events: none; }
-  .wide .chip { padding: 4px 6px; font-size: var(--t-small); line-height: 16px; } .wide .one { text-overflow: ellipsis; } .wide .more { padding-inline-start: 6px; }
+  .more { font-size: 0.75rem; line-height: 14px; padding-inline-start: 3px; color: var(--ink-soft); pointer-events: none; }
+  .wide .chip { padding: 4px 6px; font-size: var(--t-note); line-height: 16px; } .wide .one { text-overflow: ellipsis; } .wide .more { padding-inline-start: 6px; }
 </style>

@@ -23,10 +23,10 @@
   const newest = $derived(Math.max(...list.map((s) => s.at)))
 </script>
 
-<Page title="Seating plans" {onclose}>
-  {#snippet top()}<SeatTop title="Seating plans" sub={name} {onclose} />{/snippet}
-  <div class="body">
-    {#each list.toReversed() as s (s.id)}
+<Page title="Seating plans" bare {onclose} --row="64px" --arrow="48px">
+  {#snippet head()}<SeatTop title="Seating plans" sub={name} />{/snippet}
+  <div class="body fill">
+    {#each list.toSorted((a, b) => b.at - a.at) as s (s.id)}
       <div class="plan" transition:grow>
         <a href={seatingUrl(s.id)} target="_blank" rel="noopener" class="press flat"><Icon name={s.type === 'application/pdf' ? 'doc' : s.type === 'link' ? 'link' : 'photo'} /><span><span class="name"><b>{s.name}</b>{#if list.length > 1 && s.at === newest}<i>Newest</i>{/if}</span><span>{s.type === 'application/pdf' ? 'PDF' : s.type === 'link' ? 'Link' : 'Photo'}</span><span class="soft">{s.mine ? 'You' : s.by}, {ago(s.at)}</span></span></a>
         {#if s.mine || s.reports}<button class="btn" disabled={busy} onclick={() => go(() => removeSeating(s.id), 'Removed')}>Remove</button>
@@ -49,5 +49,5 @@
   i { flex: none; padding: 2px 7px; background: var(--ink); color: var(--bg); font-size: 0.8125rem; font-style: normal; font-weight: 700; }
   .flag { width: var(--tap); height: var(--tap); margin-inline-end: -12px; padding: 0; display: grid; place-items: center; color: var(--ink-soft); }
   .why { padding-top: var(--s4); border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.4; }
-  .foot { position: sticky; bottom: calc(-1 * var(--s5) - env(safe-area-inset-bottom)); margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); } .foot .main { min-height: 56px; font-size: 1.125rem; }
+  .foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); } .foot .main { min-height: 56px; font-size: 1.125rem; }
 </style>

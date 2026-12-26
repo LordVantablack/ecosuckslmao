@@ -1,6 +1,6 @@
 import { safeUrl } from '../src/core/evals'
 import { pdfProblem } from '../src/core/resources'
-import { canPost } from '../src/core/roles'
+import { canPost, postsAs } from '../src/core/roles'
 import { examOf, MAX_PLAN, PLANS_PER_EVAL, PLANS_PER_PERSON, type ReportedSeating, type Seating } from '../src/core/seating'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
@@ -9,10 +9,11 @@ import { startsAt } from './notify'
 import { storageLimit, STORED } from './resources'
 
 const DAY = 86400000
-interface Row { id: string; eval: string; course: string; name: string; type: string; user_id: string; created_at: number; by: string; reports: string }
-const SELECT = 'SELECT s.*, u.name AS by, (SELECT json_group_array(f.reason) FROM seating_flags f WHERE f.seating = s.id) AS reports FROM seating s JOIN users u ON u.id = s.user_id'
+interface Row { id: string; eval: string; course: string; name: string; type: string; user_id: string; created_at: number; by: string; roles: string; reports: string }
+const SELECT = `SELECT s.*, u.name AS by, (SELECT json_group_array(json_object('role', r.role, 'value', r.value)) FROM roles r WHERE r.email = u.email) AS roles, (SELECT json_group_array(f.reason) FROM seating_flags f WHERE f.seating = s.id) AS reports FROM seating s JOIN users u ON u.id = s.user_id`
 const path = (id: string) => `seating/${id}`
-const show = (r: Row, u: User): Seating => ({ id: r.id, name: r.name, type: r.type, by: r.by, at: r.created_at, mine: r.user_id === u.id, ...(canPost(u, r.course) ? { reports: JSON.parse(r.reports) } : {}) })
+/** Only people who can take a plan down see whose it is. */
+const show = (r: Row, u: User): Seating => ({ id: r.id, name: r.name, type: r.type, by: canPost(u, r.course) || r.user_id === u.id ? r.by : (postsAs(JSON.parse(r.roles), r.course) ?? 'Another student'), at: r.created_at, mine: r.user_id === u.id, ...(canPost(u, r.course) ? { reports: JSON.parse(r.reports) } : {}) })
 
 /** The exam a plan is for: one in the timetable, or one that's been posted. */
 async function target(env: Env, key: string, now: number) {

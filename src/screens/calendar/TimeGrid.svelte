@@ -79,7 +79,7 @@
   .hours:focus-visible { outline-offset: -3px; }
   .gutter { flex: none; position: relative; width: var(--gutter); height: calc(var(--hour) * 24 + var(--head)); transition: height var(--move); font-size: 0.8125rem; line-height: 16px; color: var(--ink-soft); }
   .gutter i { position: sticky; z-index: 1; top: 0; display: block; height: var(--head); background: var(--bg); transition: height var(--move); }
-  .week .gutter { font-size: var(--t-tiny); }
+  .week .gutter { font-size: 0.75rem; }
   .gutter > span { position: absolute; right: var(--s2); top: calc(var(--head) + var(--m) * var(--m1) - 8px); transition: top var(--move); white-space: nowrap; } .week .gutter > span { right: 4px; }
 
   /* Stays while the hours scroll under it. */
@@ -109,7 +109,7 @@
   .strip i { position: absolute; left: var(--s3); bottom: calc(var(--s1) + 4px); width: calc((100% - 2 * var(--s3)) / 7); height: 32px; translate: calc(100% * var(--at)) 0; transition: translate var(--move); pointer-events: none; }
   .strip i::before { content: ''; display: block; width: 32px; height: 100%; margin: 0 auto; background: var(--ink); }
 
-  @media not (min-width: 900px) { .thin .long, .thin > :global(svg) { display: none; } .thin .short { display: block; overflow-wrap: anywhere; } .thin { padding: 4px 7px; font-size: var(--t-small); } .week .thin { padding: 4px; font-size: var(--t-tiny); } }
+  @media not (min-width: 900px) { .thin .long, .thin > :global(svg) { display: none; } .thin .short { display: block; overflow-wrap: anywhere; } .thin { padding: 4px 7px; font-size: var(--t-note); } .week .thin { padding: 4px; font-size: 0.75rem; } }
   @media (min-width: 900px) {
     .hours, .hours.day, .week { --hour: 64px; --gutter: 64px; padding-inline-end: var(--s4); scrollbar-width: thin; } .week .half { display: inline; } .week .gutter { font-size: 0.8125rem; } .week .gutter > span { right: var(--s2); }
     .week .date { height: 48px; flex-direction: row; justify-content: start; gap: var(--s2); font-size: 0.9375rem; } .week .event { padding: 5px 8px; } .week .any, .week .off { margin-inline-end: 1px; }
