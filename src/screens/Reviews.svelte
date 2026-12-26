@@ -14,6 +14,8 @@
   let few = $state(false)
   let mine = $state.raw<MyReview | null>(null)
   let error = $state('')
+  /** Shown here, not as a toast: the course page covers those. */
+  let said = $state('')
   let busy = $state(false)
   let prof = $state('')
   let teachers = $state.raw<string[]>([])
@@ -32,7 +34,7 @@
   const who = $derived(store.me?.email)
   $effect(() => {
     void course
-    ;[list, mine, form, prof, reporting] = [null, null, null, '', null]
+    ;[list, mine, form, prof, reporting, said] = [null, null, null, '', null, '']
     if (who) queueMicrotask(load)
     loadTimetable().then((t) => (teachers = [...new Set(t.find(course)?.s.flatMap((s) => s[2].split(/[,/]/)).map((n) => n.trim()).filter((n) => n.length > 2) ?? [])].sort()), () => {})
   })
@@ -44,7 +46,7 @@
   interface Form { stars: number; again: boolean | null; prof: string; term: string; text: string }
   let form = $state<Form | null>(null)
   async function open() {
-    busy = true; error = ''
+    busy = true; error = said = ''
     try {
       if (!pass) await store.getPasses()
       if (!pass?.pass) throw new Error(pass?.elsewhere ? 'Your one review of this course belongs to the device you first signed in on. Write it there, or restore that device’s backup here.' : 'Couldn’t get ready to write a review. Try again.')
@@ -65,14 +67,15 @@
   }
   async function drop() {
     busy = true; error = ''
-    try { await store.dropReview(pass!); list = list!.filter((r) => r.id !== mine?.id); mine = form = null; store.say('Review deleted') } catch (e) { error = (e as Error).message }
+    try { await store.dropReview(pass!); list = list!.filter((r) => r.id !== mine?.id); mine = form = null; said = 'Review deleted.' } catch (e) { error = (e as Error).message }
     busy = false
   }
 
   let reporting = $state<{ id: string; reason: string } | null>(null)
   async function report(ev: SubmitEvent) {
     ev.preventDefault()
-    try { await reportReview(reporting!.id, reporting!.reason); reporting = null; store.say('Reported. Someone will check it.') } catch (e) { error = (e as Error).message }
+    error = said = ''
+    try { await reportReview(reporting!.id, reporting!.reason); reporting = null; said = 'Reported. Someone will check it.' } catch (e) { error = (e as Error).message }
   }
 </script>
 
@@ -109,6 +112,7 @@
         <div class="row"><button class="btn main" disabled={busy}>{mine ? 'Send changes' : 'Send review'}</button><button type="button" class="btn" onclick={() => { form = null; error = '' }}>Cancel</button></div>
       </form>
     {/if}
+    <p role="status" class:none={!said}>{said}</p>
     {#if error}<p role="alert" class="err">{error}</p>{#if !list}<div><button class="btn" onclick={load}>Try again</button></div>{/if}{/if}
 
     <ul>
@@ -128,6 +132,7 @@
 
 <style>
   .go { display: inline-grid; place-items: center; text-decoration: none; }
+  .none { position: absolute; }
   .big { font-size: 1.75rem; }
   .err { color: var(--bad); }
   .mine { padding: var(--s4); background: var(--panel); }
