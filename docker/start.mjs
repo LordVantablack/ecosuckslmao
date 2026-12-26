@@ -20,6 +20,8 @@ writeFileSync('.dev.vars', readFileSync(settings))
 
 const wrangler = (...args) => ['node_modules/wrangler/bin/wrangler.js', ...args]
 execFileSync('node', wrangler('d1', 'migrations', 'apply', 'cg', '--local'), { stdio: ['ignore', 'ignore', 'inherit'] })
+// Professors' mails and rooms, if scripts/professors.py has been run on this computer.
+if (existsSync('private/professors.sql')) execFileSync('node', wrangler('d1', 'execute', 'cg', '--local', '--file', 'private/professors.sql'), { stdio: ['ignore', 'ignore', 'inherit'] })
 const server = spawn('node', wrangler('dev', 'server/local.ts', '--ip', '0.0.0.0', '--port', String(PORT), '--show-interactive-dev-session=false'), { stdio: ['ignore', 'inherit', 'inherit'] })
 server.on('exit', (code) => process.exit(code ?? 0))
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => server.kill(s))

@@ -93,3 +93,9 @@ it('checks a full-size file quickly enough for the free plan', () => {
   console.log('10 MB scan', best.toFixed(1), 'ms')
   expect(best).toBeLessThan(50)
 })
+it('takes a course code as that course, not as letters to look for', () => {
+  const r = (id: string, course: string, title: string): Resource => ({ id, version: 1, courses: [course], kind: 'notes', exam: '', year: 2025, sem: 1, title, at: 0 })
+  const all = [r('a', 'CSF213', 'Classes'), r('b', 'PHYF213', 'Optics')]
+  expect(findResources(all, { q: 'cs f213' }, () => '').map((x) => x.id)).toEqual(['a'])
+  expect(findResources(all, { q: 'optics f213' }, () => '').map((x) => x.id)).toEqual(['b'])
+})
