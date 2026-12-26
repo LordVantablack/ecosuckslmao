@@ -13,7 +13,7 @@
   --accent: var(--ink);
   --on-accent: var(--bg);
   --bad: var(--ink);                            /* errors are ink with an icon and words, never red */
-  --scrim: rgb(19 19 19 / 0.5);
+  --scrim: light-dark(rgb(19 19 19 / 0.55), rgb(0 0 0 / 0.65));
 
   /* the three highlighters: fills only, never text or icons. The same in light and dark */
   --class: #5ccae8;    --on-class: #131313;
@@ -23,12 +23,13 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 32px;
   --gap: 5px;       /* between stacked blocks */
   --r-button: 10px; /* every button, chip and picker tile. Everything else is square */
-  --r-tray: 14px;   /* the tray behind joined buttons, and the top of a sheet */
+  --r-tray: 14px;   /* the tray behind joined buttons */
   --tap: 48px;
-  --nav: calc(72px + env(safe-area-inset-bottom)); /* the bottom bar. 0 on laptops */
+  --nav: calc(76px + env(safe-area-inset-bottom)); /* the bottom bar. 0 on laptops */
+  --side: 0px;      /* the left column, on laptops */
 
   --font: 'Gabarito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --t-tiny: 0.75rem; --t-small: 0.875rem; --t-body: 1.0625rem; --t-title: 1.1875rem; --t-main: 1.75rem; --t-head: 2.5rem; --t-hero: 5rem;
+  --t-tiny: 0.8125rem; --t-note: 0.875rem; --t-small: 0.9375rem; --t-button: 1rem; --t-body: 1.0625rem; --t-title: 1.25rem; --t-sheet: 1.375rem; --t-main: 1.75rem; --t-head: 2.5rem; --t-hero: 5rem;
 
   /* Motion. ui/motion.ts reads these too, so a change here changes the whole app */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);       /* arriving, and moving from place to place */
@@ -43,6 +44,6 @@
   --count: 768ms;                               /* a number moving to its new value */
   --sheet-in: 544ms; --sheet-out: 352ms;
 }
-@media (min-width: 900px) { :root { --nav: 0px; } }
+@media (min-width: 900px) { :root { --nav: 0px; --side: 224px; } }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
