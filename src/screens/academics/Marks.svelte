@@ -7,6 +7,7 @@
   import { store } from '../../data/store.svelte'
   import Icon from '../../ui/Icon.svelte'
   import { place } from '../../ui/motion'
+  import { raise } from '../../ui/Toast.svelte'
   import AddScore from './AddScore.svelte'
   import CourseRow from './CourseRow.svelte'
   import NextEval from './NextEval.svelte'
@@ -31,20 +32,17 @@
 <section aria-label="Your marks">
   <div class="first">
   {#if next && whose}<div class="next"><NextEval e={next} course={whose} onopen={() => onopen(whose.id)} /></div>{/if}
-  <div class="head"><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2><span class="soft">{list.length ? 'Your marks so far' : ''}</span></div>
+  <div class="head"><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2>{#if sem !== store.sem}<button class="btn" onclick={() => look(store.sem)}>Back to {semName(store.sem)}</button>{:else}<span class="soft">{list.length ? 'Your marks so far' : ''}</span>{/if}</div>
   {#key sem}<div in:place>{#each list as c (c.id)}
     {@const s = c.marks && marksSoFar(c.marks)}
     <CourseRow course={c} sub={sub(c)} label="{c.title || c.code}, {s ? `${one(s.got)} of ${one(s.out)} so far` : 'no scores yet'}. Open" onopen={() => onopen(c.id)}>
       {#if s}<b class="sum" aria-hidden="true">{one(s.got)}/{one(s.out)}</b>{/if}
     </CourseRow>
   {:else}<p class="none">Add this semester’s courses in CGPA, and you can keep their marks here.</p>{/each}</div>{/key}
-  {#if list.length}<div class="add"><button class="btn main" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.6} />Add a score</button></div>{/if}
+  {#if list.length}<div class="add" {@attach raise(94)}><button class="btn main" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.6} />Add a score</button></div>{/if}
   </div>
   <!-- For the last scores of a semester you've moved on from. It's further down than what's drawn. -->
-  {#if older || sem !== store.sem}<div class="others">
-    {#if sem !== store.sem}<button class="btn" onclick={() => look(store.sem)}>Back to {semName(store.sem)}</button>{/if}
-    {#if older}<button class="btn" onclick={() => look(older)}>Marks from {semName(older)}</button>{/if}
-  </div>{/if}
+  {#if older}<button class="btn older" onclick={() => look(older)}>Marks from {semName(older)}</button>{/if}
 </section>
 {#if adding}<AddScore id={null} onclose={() => (adding = false)} />{/if}
 
@@ -58,5 +56,6 @@
   .none { padding-block: var(--s5); border-top: 1px solid var(--line); }
   .add { position: sticky; bottom: calc(var(--nav) + 44px); margin-top: auto; padding-top: var(--s2); background: var(--bg); }
   .add .btn { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
-  .others { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding-top: var(--s3); } .others .btn { min-height: 52px; }
+  .older { flex: none; min-height: 52px; margin-top: var(--s3); }
+  .head .btn { min-height: 44px; margin-block: var(--s1); padding: 0 14px; font-size: 1rem; }
 </style>
