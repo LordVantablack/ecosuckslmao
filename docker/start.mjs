@@ -1,6 +1,7 @@
 // Starts the app and its server on this computer. Everything it saves is in .wrangler, which Docker keeps between runs.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const PORT = 8787
 const settings = '.wrangler/local-settings'
@@ -13,6 +14,8 @@ if (!existsSync(settings)) {
     `VAPID_PUBLIC_KEY=${key('VAPID_PUBLIC_KEY')}`, `VAPID_PRIVATE_KEY=${key('VAPID_PRIVATE_KEY')}`, '',
   ].join('\n'))
 }
+// Added separately, so it also reaches settings made before reviews existed.
+if (!/^REVIEW_KEY=/m.test(readFileSync(settings, 'utf8'))) appendFileSync(settings, `REVIEW_KEY=${randomBytes(32).toString('hex')}\n`)
 writeFileSync('.dev.vars', readFileSync(settings))
 
 const wrangler = (...args) => ['node_modules/wrangler/bin/wrangler.js', ...args]

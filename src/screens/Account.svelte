@@ -35,10 +35,10 @@
       <p class="soft">Your courses, sections and evals are saved to your account, so they’re there on any device you sign in on.</p>
       {@render promise()}
       {#if ask === 'out'}
-        <p>Keep your courses and grades on this device? If it isn’t yours, remove them. Grades aren’t saved anywhere else.</p>
+        <p>Keep your courses and grades on this device? If it isn’t yours, remove them. Grades, and what lets you edit your course reviews, aren’t saved anywhere else.</p>
         <div class="row"><button class="btn" disabled={busy} onclick={leave}>Keep them, sign out</button><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.signOut(); await store.clearDevice() })}>Remove everything</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else if ask === 'delete'}
-        <p>Delete your account? The courses, evals and profile we hold are erased and every device is signed out. What’s on this device stays. Anything you posted for others stays too.</p>
+        <p>Delete your account? The courses, evals and profile we hold are erased and every device is signed out. What’s on this device stays. Anything you posted for others stays too, and so does a note of which courses you could review, so nobody can review one twice.</p>
         <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.deleteAccount(); ask = ''; push = await pushState() })}>Delete account</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else}
         <div class="row">

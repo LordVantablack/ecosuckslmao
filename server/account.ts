@@ -24,7 +24,8 @@ export async function saveItems(env: Env, u: User, x: any) {
     ON CONFLICT (user_id, kind, id) DO UPDATE SET seq = excluded.seq, body = excluded.body WHERE body != excluded.body`).bind(u.id, JSON.stringify(items)).run()
 }
 
-/** Everything we hold about them goes, and every device is signed out. What they posted for others stays, under their name. */
+/** Everything we hold about them goes, and every device is signed out. What they posted for others stays, under their name,
+ * and so does review_passes, or deleting and rejoining would allow a second review. */
 export async function deleteAccount(env: Env, u: User) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM items WHERE user_id = ?').bind(u.id),

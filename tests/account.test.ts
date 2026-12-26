@@ -7,17 +7,17 @@ import type { Eval } from '../src/core/evals'
 import type { Course } from '../src/core/types'
 import { forgetAccount, hasChanges, syncAccount } from '../src/data/account'
 import { CgDb } from '../src/data/db'
-import { handle } from '../server/index'
-import { sha, type Env } from '../server/http'
 import { migrate } from './helpers'
 
 const SITE = 'https://cg.test'
-let mf: Awaited<ReturnType<typeof getPlatformProxy<Env>>>
-let env: Env
+let mf: Awaited<ReturnType<typeof getPlatformProxy>>, env: any, handle: any, sha: any
 let sent: string[] = []
 beforeAll(async () => {
-  mf = await getPlatformProxy<Env>({ persist: false })
-  env = { ...mf.env, ALLOWED_DOMAIN: 'x', ADMIN_EMAILS: '' }
+  mf = await getPlatformProxy({ persist: false })
+  env = { ...(mf.env as object), ALLOWED_DOMAIN: 'x', ADMIN_EMAILS: '' }
+  // Loaded by name so the app's type check doesn't pull in the server, which has its own.
+  const at = '../server/'
+  ;({ handle } = await import(at + 'index.ts')); ({ sha } = await import(at + 'http.ts'))
   await migrate(env.DB)
 })
 afterAll(() => mf.dispose())
@@ -31,7 +31,7 @@ beforeEach(async () => {
   }
   as('asha')
 })
-const ask = (who: string, method: string, body?: unknown, path = '/api/account') => {
+const ask = (who: string, method: string, body?: unknown, path = '/api/account'): Promise<Response> => {
   if (body) sent.push(JSON.stringify(body))
   return handle(new Request(SITE + path, { method, headers: { cookie: `__Host-cg_session=${who}`, origin: SITE }, ...(body ? { body: JSON.stringify(body) } : {}) }), env, createLocalJWKSet({ keys: [] }))
 }

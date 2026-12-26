@@ -6,6 +6,7 @@ import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listLog } from './log'
 import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
+import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -17,6 +18,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
     // Another website can't make a signed-in browser change anything here.
     if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'That request came from another site.')
     if (route === 'POST /api/auth/signout') return json({}, 200, { 'set-cookie': await signOut(req, env) })
+    // Anonymous on purpose: these run before whoIs, so nothing here knows who is asking. See reviews.ts.
+    if (route === 'POST /api/reviews/write') return json(await writeReview(env, await readJson(req)))
+    if (route === 'POST /api/reviews/mine') return json(await readMine(env, await readJson(req)))
+    if (route === 'POST /api/reviews/remove') return json((await removeMine(env, await readJson(req)), {}))
     const { user, session, renew } = await whoIs(req, env, now)
     return json(await signedIn(), 200, renew ? { 'set-cookie': renew } : {})
 
@@ -39,6 +44,12 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const code = /^\/api\/schemes\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
       if (code && req.method === 'PUT') return saveScheme(env, user, plain(code), await readJson(req), now)
       if (code && req.method === 'DELETE') return saveScheme(env, user, plain(code), await readJson(req), now, true)
+      if (route === 'POST /api/reviews/passes') return givePasses(env, user, await readJson(req))
+      if (route === 'GET /api/reviews') return reviewQueue(env, user)
+      const about = /^\/api\/reviews\/of\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
+      if (about && req.method === 'GET') return listReviews(env, plain(about))
+      const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
+      if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
       if (route === 'GET /api/roles') return listRoles(env, user)
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})

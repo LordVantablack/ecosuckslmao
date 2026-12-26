@@ -4,12 +4,13 @@ import { cleanMarks } from '../core/marks'
 import { isGrade, isLetter } from '../core/grades'
 import { isSemester } from '../core/semesters'
 import type { Course } from '../core/types'
+import type { Pass } from './passes'
 
 export const BACKUP_VERSION = 2
 const MAX_COURSES = 500
 
-export const makeBackup = (courses: Course[], evals: Eval[] = [], when = new Date()) =>
-  JSON.stringify({ app: 'cg', version: BACKUP_VERSION, savedAt: when.toISOString(), courses, evals }, null, 1)
+export const makeBackup = (courses: Course[], evals: Eval[] = [], when = new Date(), passes: Pass[] = []) =>
+  JSON.stringify({ app: 'cg', version: BACKUP_VERSION, savedAt: when.toISOString(), courses, evals, passes: passes.filter((p) => p.pass) }, null, 1)
 
 /** Checks everything before anything is written. Throws a message fit to show the student. */
 export function readBackup(text: string): Course[] {
