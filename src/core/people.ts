@@ -1,5 +1,7 @@
 import { BRANCHES } from './branches'
-import { ROLES, managed, type HeldRole, type LogEntry, type Person, type Role } from './roles'
+import { spaced } from './resources'
+import { niceName } from './setup'
+import { ACTIONS, ROLES, managed, type HeldRole, type LogEntry, type Person, type Role } from './roles'
 
 /** 'CS' is 'Computer Science'. Falls back to the code for anything that isn't a branch, such as a course. */
 export const branchName = (value: string) => BRANCHES.find((b) => b[2].includes(value))?.[1] ?? value
@@ -39,4 +41,34 @@ export function byDay(log: LogEntry[], now = new Date()): { day: string; entries
     out.at(-1)!.entries.push(l)
   }
   return out
+}
+
+/** 'Aman K.', where a whole name is more than anyone needs. */
+export function shortName(name: string): string {
+  const w = niceName(name).split(/\s+/)
+  return w.length > 1 ? `${w[0]} ${w.at(-1)![0]}.` : w[0]!
+}
+
+const CODE = /^([A-Z]{2,5} [A-Z]\d{3}[A-Z]?)\b/
+/**
+ * One change as a sentence that follows the name of who made it, and what's worth adding below.
+ * `titles` are course names by key. A course nobody named there stays as its code.
+ */
+export function told(l: LogEntry, titles: Map<string, string> = new Map()): { what: string; why: string } {
+  const verb = ACTIONS[l.action] ?? l.action
+  if (l.action.startsWith('role.')) {
+    const [title = '', value = ''] = l.detail.split(', ')
+    const who = l.who ? niceName(l.who) : l.target, role = title.toLowerCase()
+    return l.action === 'role.add' ? { what: `made ${who} ${role}`, why: branchName(value) } : { what: `removed ${who} as ${role}`, why: '' }
+  }
+  if (l.action.startsWith('resource.')) {
+    const code = spaced(l.course)
+    const name = (l.target.startsWith(`${code} `) ? l.target.slice(code.length + 1) : l.target).replace(/, \d{4}-\d\d( Sem \d)?$/, '')
+    return { what: `${verb} ${name}`, why: [code, l.detail].filter(Boolean).join('. ') }
+  }
+  const target = l.target.replace(CODE, (c) => titles.get(c.replace(' ', '')) ?? c)
+  // One thing moved: say where to, and what it was before.
+  const [, field, was, now] = /^(place|date|start): (.*) → (.*)$/.exec(l.detail) ?? []
+  if (l.action === 'eval.edit' && field && !l.detail.includes('; ') && now !== 'none') return { what: `moved ${target} to ${now}`, why: was === 'none' ? '' : `It was ${was}` }
+  return { what: `${verb} ${spaced(target)}`.replace(/([A-Z]{2,5}) ([A-Z]\d{3})/g, '$1\u00a0$2'), why: l.detail }
 }

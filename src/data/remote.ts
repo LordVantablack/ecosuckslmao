@@ -46,7 +46,8 @@ export const people = () => call<Appointed[]>('GET', 'roles')
 export const appoint = (r: HeldRole & { email: string }) => call<{}>('POST', 'roles', r)
 export const unappoint = (r: HeldRole & { email: string }) => call<{}>('DELETE', 'roles', r)
 /** Whose address this is. Null if they haven't signed in yet. */
-export const nameFor = (email: string) => call<{ name: string | null }>('GET', `roles/name?email=${encodeURIComponent(email)}`)
+export interface Known { name: string | null; be?: string; msc?: string; joined?: number }
+export const nameFor = (email: string) => call<Known>('GET', `roles/name?email=${encodeURIComponent(email)}`)
 /** Newest first, 50 at a time. `before` is the last id you have. The owner can ask for one `branch`. */
 export const log = (before = 0, branch = '') => call<{ log: LogEntry[]; more: boolean }>('GET', `log?before=${before}&branch=${encodeURIComponent(branch)}`)
 export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)

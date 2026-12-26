@@ -7,3 +7,5 @@
 </script>
 
 <div role={alert ? 'alert' : undefined} transition:grow><p class="error"><Icon name="alert" size={22} weight={2.4} /><span>{@render children()}</span></p></div>
+
+<style>p { gap: 10px; font-size: 1rem; line-height: 1.35; }</style>

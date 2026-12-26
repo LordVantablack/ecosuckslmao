@@ -5,7 +5,9 @@ import type { Grade } from './types'
 /** A piece of text and where it sits. y grows downwards. */
 export interface Bit { text: string; x: number; y: number; w: number; page: number }
 export interface SheetCourse { sem: string; code: string; title: string; units: number; grade: Grade | null }
-export interface Sheet { courses: SheetCourse[]; cgpa: number | null; unread: string[] }
+/** A row that couldn't be read in full, with what could. Units are null when even those are missing. */
+export interface Partial { raw: string; sem: string; code: string; title: string; units: number | null }
+export interface Sheet { courses: SheetCourse[]; cgpa: number | null; unread: string[]; /** the unread rows someone can finish by picking a grade */ partial: Partial[] }
 
 const CODE = /^([A-Z]{2,5})\s{0,3}([A-Z]\d{3}(?:[A-Z](?![A-Za-z]))?(?:-\d)?)/
 const HEADER = /(FIRST|SECOND)\s+SEMESTER\s+(\d{4})\s*-\s*\d{4}|SUMMER\s+TERM\s+(\d{4})\s*-\s*\d{4}/gi
@@ -27,6 +29,7 @@ export function readSheet(bits: Bit[]): Sheet {
 
   const years = [...new Set([...all.join('\n').matchAll(HEADER)].map((m) => Number(m[2] ?? m[3])))].sort()
   const unread: string[] = []
+  const partial: Partial[] = []
   const courses: SheetCourse[] = []
   let heads: { sem: string; at: number }[] = []
 
@@ -46,15 +49,16 @@ export function readSheet(bits: Bit[]): Sheet {
       // name, units, then maybe a grade and a tag
       const r = /^(.*?)\s*(\d{1,2}(?:\.\d{1,2})?)((?:\s+[A-Z]{1,4}-?)*)$/.exec(rest)
       const head = headFor(heads, piece[0]!.x)
-      if (!r || !head) return void unread.push(raw)
+      const lost = (title: string, units: number | null) => { unread.push(raw); if (head) partial.push({ raw, sem: head, code, title, units }) }
+      if (!r || !head) return lost(rest, null)
       const tail = r[3]!.trim().split(/\s+/).filter(Boolean)
       const marks = tail.filter((t) => !TAGS.has(t))
       const grade = marks[0] === undefined ? null : isGrade(marks[0]) ? marks[0] : undefined
-      if (grade === undefined || marks.length > 1) return void unread.push(raw)
+      if (grade === undefined || marks.length > 1) return lost(r[1]!.trim(), Number(r[2]))
       courses.push({ sem: head, code, title: r[1]!.trim(), units: Number(r[2]), grade })
     })
   }
-  return { courses: once(courses), cgpa: cg && Number(cg[1]) <= 10 ? Number(cg[1]) : null, unread }
+  return { courses: once(courses), cgpa: cg && Number(cg[1]) <= 10 ? Number(cg[1]) : null, unread, partial }
 }
 
 /** The same row printed twice (a table carried over a page) counts once. */
