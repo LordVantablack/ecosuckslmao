@@ -1,21 +1,45 @@
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: var(--t-body) / 1.45 var(--font); -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 var(--t-body) / 1.35 var(--font); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; }
-h2 { font-size: var(--t-title); line-height: 1.2; }
-button, input, textarea { font: inherit; color: inherit; }
-button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-input, textarea, select { width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--bg); }
+h1 { font-size: var(--t-main); font-weight: 700; line-height: 1.1; }
+h2 { font-size: var(--t-title); font-weight: 700; line-height: 1.2; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { border: 0; background: none; border-radius: var(--r-button); cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+input, textarea, select { width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); border: 2px solid var(--edge); border-radius: 0; background: var(--bg); transition: border-color var(--quick); }
+:is(input, textarea, select):focus { border-color: var(--ink); }
+[aria-invalid='true'] { border-color: var(--ink); border-width: 3px; }
 label { display: grid; gap: var(--s1); font-size: var(--t-small); color: var(--ink-soft); }
 label input, label textarea, label select { font-size: var(--t-body); color: var(--ink); }
 .soft { color: var(--ink-soft); }
 .small { font-size: var(--t-small); }
 .num { font-variant-numeric: tabular-nums; }
-.btn { min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r1); background: var(--panel); font-weight: 600; }
-.btn:active { background: var(--panel-strong); }
-.btn.main { background: var(--accent); color: var(--on-accent); }
-.btn.bad { color: var(--bad); }
-.btn:disabled { opacity: 0.5; cursor: default; }
 .row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .stack { display: grid; gap: var(--s3); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Pressing. Everything tappable shrinks a little at once and springs back slower.
+   Something as wide as the screen would look like it's falling over, so it dims instead: give it .flat */
+button, .btn, .press { transition: scale var(--press-out) var(--ease), background-color var(--quick), color var(--quick), opacity var(--quick); }
+:is(button, .btn, .press):active:not(:disabled, .flat, li > button:not(.btn)) { scale: var(--press); transition-duration: var(--press-in), var(--quick), var(--quick), var(--quick); }
+:is(.flat, li > button:not(.btn)):active:not(:disabled) { opacity: 0.55; transition-duration: var(--press-in); }
+
+.btn { min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r-button); background: var(--panel); font-weight: 700; }
+.btn:active:not(:disabled) { background: var(--panel-strong); }
+.btn.main, .btn.main:active { background: var(--ink); color: var(--bg); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+
+/* The only coloured things. A block says what it is with .class, .eval or .reminder */
+.block { display: block; width: 100%; padding: var(--s3) var(--s5); border: 0; border-radius: 0; text-align: start; line-height: 1.25; background: var(--panel); color: var(--ink); --press: 0.985; }
+.class { background: var(--class); color: var(--on-class); }
+.eval { background: var(--eval); color: var(--on-eval); }
+.reminder { background: var(--reminder); color: var(--on-reminder); }
+.done { background: var(--panel); color: var(--ink-soft); }
+
+/* what went wrong, beside an alert icon */
+.error { display: flex; gap: var(--s2); align-items: flex-start; font-weight: 700; }
+
+/* a change of room or time, beside the new one */
+.changed { display: inline-block; padding: 6px 10px; background: var(--ink); color: var(--bg); font-size: var(--t-small); font-weight: 700; line-height: 1; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

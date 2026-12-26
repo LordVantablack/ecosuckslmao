@@ -6,6 +6,8 @@
   import type { Course, Letter } from '../core/types'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
+  import Tray from '../ui/Tray.svelte'
+  import Mark from '../ui/Mark.svelte'
 
   let fixing = $state.raw<Course | null>(null)
   let want = $state<Strategy>('steady')
@@ -60,12 +62,12 @@
     </p>
 
     {#if p?.kind === 'possible' && p.options.length > 1}
-      <div class="seg" role="group" aria-label="Way to get there">{#each p.options as o}<button aria-pressed={o === option} onclick={() => (want = o.strategy)}>{names[o.strategy]}</button>{/each}</div>
+      <Tray label="Way to get there" options={p.options.map((o) => [o.strategy, names[o.strategy]] as const)} value={option!.strategy} onpick={(v) => (want = v)} />
     {/if}
     <ul>
       {#each open as c (c.id)}
         {@const g = pinned[c.id] ?? option?.grades[c.id]}
-        <li><span>{c.title || c.code}<br /><span class="small soft num">{c.units} {c.units === 1 ? 'unit' : 'units'}{pinned[c.id] ? ', fixed by you' : ''}</span></span>
+        <li>{#if c.code}<Mark code={c.code} />{/if}<span class="what">{c.title || c.code}<br /><span class="small soft num">{c.units} {c.units === 1 ? 'unit' : 'units'}{pinned[c.id] ? ', fixed by you' : ''}</span></span>
           <button class={['pill', pinned[c.id] && 'pin']} aria-label="{c.code || c.title}: {g ?? 'any grade'}. Change" onclick={() => (fixing = c)}>{pretty(g) ?? 'Any'}</button></li>
       {/each}
     </ul>
@@ -83,24 +85,21 @@
 
 <style>
   section { display: grid; gap: var(--s4); padding-block: var(--s4) var(--s5); align-content: start; }
-  .hero { font-size: var(--t-hero); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
-  .head { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); } .head i { display: inline-block; width: 3px; height: 0.9em; margin-inline-end: var(--s2); background: var(--ink); border-radius: 2px; vertical-align: -0.1em; }
+  .hero { font-size: var(--t-hero); line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); } .head i { display: inline-block; width: 3px; height: 0.9em; margin-inline-end: var(--s2); background: var(--ink); vertical-align: -0.1em; }
   .slide { position: relative; }
   input[type='range'] { appearance: none; display: block; height: var(--tap); min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: pan-y; }
-  input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--accent) var(--fill), var(--panel-strong) var(--fill)); }
-  input::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--accent) var(--fill), var(--panel-strong) var(--fill)); }
-  input::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: -10px; border-radius: 50%; background: var(--bg); border: 4px solid var(--accent); }
-  input::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); border: 4px solid var(--accent); }
-  .now { position: absolute; top: 14px; left: calc(16px + (100% - 32px) * var(--at) - 1.5px); width: 3px; height: 20px; background: var(--ink); border-radius: 2px; pointer-events: none; }
+  input::-webkit-slider-runnable-track { height: 12px; background: linear-gradient(to right, var(--accent) var(--fill), var(--panel-strong) var(--fill)); }
+  input::-moz-range-track { height: 12px; background: linear-gradient(to right, var(--accent) var(--fill), var(--panel-strong) var(--fill)); }
+  input::-webkit-slider-thumb { appearance: none; width: 28px; height: 32px; margin-top: -10px; border-radius: 0; background: var(--bg); border: 5px solid var(--accent); }
+  input::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 32px; border-radius: 0; background: var(--bg); border: 5px solid var(--accent); }
+  .now { position: absolute; top: 14px; left: calc(14px + (100% - 28px) * var(--at) - 1.5px); width: 3px; height: 20px; background: var(--ink); pointer-events: none; }
   .ends { position: relative; display: flex; justify-content: space-between; }
   .answer { font-size: 1.125rem; line-height: 1.4; }
-  .seg { display: flex; padding: 4px; border-radius: var(--r2); background: var(--panel); }
-  .seg button { flex: 1 1 auto; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r1); font-size: 0.875rem; color: var(--ink-soft); }
-  .seg [aria-pressed='true'] { background: var(--bg); color: var(--ink); font-weight: 600; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); line-height: 1.3; }
-  .pill { flex: none; width: 60px; height: 52px; border-radius: var(--r1); background: var(--panel); font-size: 1.25rem; font-weight: 700; }
+  .what { flex: 1; }
+  .pill { flex: none; width: 60px; height: 52px; background: var(--panel); font-size: 1.25rem; font-weight: 700; }
   .pin { background: var(--ink); color: var(--bg); }
   .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
-  .grades [aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 </style>

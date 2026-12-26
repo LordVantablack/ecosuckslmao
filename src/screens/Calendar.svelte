@@ -11,6 +11,8 @@
   import EvalForm from './EvalForm.svelte'
   import EvalSheet from './EvalSheet.svelte'
   import SectionSheet from './SectionSheet.svelte'
+  import Icon from '../ui/Icon.svelte'
+  import Tray from '../ui/Tray.svelte'
 
   let find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
   let term = $state('')
@@ -52,6 +54,7 @@
   const hours = $derived(blocks.length ? Array.from({ length: Math.max(...blocks.map((b) => b.to)) - from }, (_, i) => i + from) : [])
   const course = (id: string) => store.courses.find((c) => c.id === id)!
 
+  const tone = (e: Eval) => (e.kind === 'Reminder' ? 'reminder' : 'eval')
   function move(n: number) { only = false; at = view === 'month' ? addMonths(at.slice(0, 8) + '01', n) : addDays(at, view === 'week' ? 7 * n : n) }
   function tap(d: string) { only = !(only && d === at); at = d }
   function pickAll() {
@@ -65,7 +68,7 @@
 
 {#snippet row(e: Eval)}
   <li><button class={['item', isPast(e, now) && 'past']} onclick={() => (looking = e.id)}>
-    {#if view === 'month'}<span class="date num"><b>{Number(e.date.slice(8))}</b><span class="small">{say(e.date, next.length ? { month: 'short' } : { weekday: 'short' })}</span></span>{/if}
+    {#if view === 'month'}<span class={['date', 'num', tone(e)]}><b>{Number(e.date.slice(8))}</b><span class="small">{say(e.date, next.length ? { month: 'short' } : { weekday: 'short' })}</span></span>{/if}
     <span class="what"><b>{nameOf(e)}</b><br /><span class="small soft">{[timeText(e) || (e.kind === 'Reminder' ? '' : 'Time not set'), e.place].filter(Boolean).join(' · ')}</span>
       {#if clash.has(`${e.code} ${e.kind}`)}<br /><span class="small err">Overlaps another exam</span>{/if}</span>
     <span class={['small', ['Today', 'Tomorrow'].includes(whenText(e, now)) && 'soon']}>{whenText(e, now)}</span>
@@ -79,11 +82,11 @@
 {/snippet}
 
 <section class="wrap">
-  <div class="seg" role="group" aria-label="View">{#each ['month', 'week', 'day'] as const as v}<button aria-pressed={view === v} onclick={() => { view = v; only = false }}>{v[0]!.toUpperCase() + v.slice(1)}</button>{/each}</div>
+  <div class="views"><Tray label="View" options={[['month', 'Month'], ['week', 'Week'], ['day', 'Day']]} value={view} onpick={(v) => { view = v; only = false }} /></div>
   <div class="bar">
     <h2>{title}</h2>
     {#if at.slice(0, view === 'month' ? 7 : 10) !== now.date.slice(0, view === 'month' ? 7 : 10)}<button class="btn" onclick={() => { at = now.date; only = false }}>Today</button>{/if}
-    <button class="btn sq" aria-label="Previous {view}" onclick={() => move(-1)}>‹</button><button class="btn sq" aria-label="Next {view}" onclick={() => move(1)}>›</button>
+    <button class="btn sq" aria-label="Previous {view}" onclick={() => move(-1)}><Icon name="back" /></button><button class="btn sq" aria-label="Next {view}" onclick={() => move(1)}><Icon name="next" /></button>
   </div>
 
   {#if view === 'month'}
@@ -91,8 +94,8 @@
       {#each 'MTWTFSS' as d}<span class="small soft">{d}</span>{/each}
       {#each monthGrid(at) as d (d)}
         <button class={{ out: d.slice(0, 7) !== at.slice(0, 7), today: d === now.date }} aria-pressed={only && d === at} onclick={() => tap(d)} aria-label="{say(d, { day: 'numeric', month: 'long' })}{on(d).length ? `, ${on(d).map(nameOf).join(', ')}` : ''}">
-          <span class="n num">{Number(d.slice(8))}</span><span class="dots">{#each on(d).slice(0, 4) as _}<i></i>{/each}</span>
-          <span class="names">{#each on(d).slice(0, 3) as e}<span>{nameOf(e)}</span>{/each}{#if on(d).length > 3}<span class="soft">{on(d).length - 3} more</span>{/if}</span>
+          <span class="n num">{Number(d.slice(8))}</span><span class="dots">{#each on(d).slice(0, 4) as e}<i class={tone(e)}></i>{/each}</span>
+          <span class="names">{#each on(d).slice(0, 3) as e}<span class={tone(e)}>{nameOf(e)}</span>{/each}{#if on(d).length > 3}<span class="soft">{on(d).length - 3} more</span>{/if}</span>
         </button>
       {/each}
     </div>
@@ -119,8 +122,8 @@
         </div>
       {/each}</div>
       <div class="grid" style:--n={hours.length}>
-        {#each days as d, i}<div class={['gh', d === now.date && 'today']} style:grid-area="1 / {i + 2}"><b>{say(d, { weekday: 'short', day: 'numeric' })}</b>{#each on(d) as e}<button class="ev" onclick={() => (looking = e.id)}>{nameOf(e)}<br /><span class="small">{timeText({ ...e, end: '' })}</span></button>{/each}</div>
-          {#each classes(d) as b}<button class={['cl', b.clash && 'clash']} style:grid-area="{b.from - from + 2} / {i + 2} / {b.to - from + 2}" onclick={() => (choosing = course(b.id))}><b>{b.code}</b><span class="small">{b.kind}{b.section}{b.room ? ` · ${b.room}` : ''}</span></button>{/each}{/each}
+        {#each days as d, i}<div class={['gh', d === now.date && 'today']} style:grid-area="1 / {i + 2}"><b>{say(d, { weekday: 'short', day: 'numeric' })}</b>{#each on(d) as e}<button class={['ev', tone(e)]} onclick={() => (looking = e.id)}>{nameOf(e)}<br /><span class="small">{timeText({ ...e, end: '' })}</span></button>{/each}</div>
+          {#each classes(d) as b}<button class={['cl', 'class', b.clash && 'clash']} style:grid-area="{b.from - from + 2} / {i + 2} / {b.to - from + 2}" onclick={() => (choosing = course(b.id))}><b>{b.code}</b><span class="small">{b.kind}{b.section}{b.room ? ` · ${b.room}` : ''}</span></button>{/each}{/each}
         {#each hours as h, i}<span class="small soft num" style:grid-area="{i + 2} / 1">{startOf(h)}</span>{/each}
       </div>
     {/if}
@@ -141,30 +144,28 @@
 <style>
   .wrap { display: grid; gap: var(--s3); padding-block: var(--s3) var(--s6); }
   ul { margin: 0; padding: 0; list-style: none; } h3 { font-size: 1rem; margin-top: var(--s2); }
-  .seg { display: flex; padding: 4px; border-radius: var(--r2); background: var(--panel); }
-  .seg button { flex: 1; min-height: 44px; border-radius: var(--r1); color: var(--ink-soft); } .seg [aria-pressed='true'] { background: var(--bg); color: var(--ink); font-weight: 600; }
-  .bar { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); } .bar h2 { flex: 1; white-space: nowrap; font-size: 1.125rem; letter-spacing: -0.01em; } .sq { width: var(--tap); padding: 0; font-size: 1.5rem; line-height: 1; } .bar .btn { flex: none; }
+  .bar { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); } .bar h2 { flex: 1; white-space: nowrap; font-size: 1.125rem; letter-spacing: -0.01em; } .sq { width: var(--tap); padding: 0; display: grid; place-items: center; } .bar .btn { flex: none; }
   .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
-  .month button { height: 50px; padding: 4px 0 0; border-radius: var(--r1); display: grid; justify-items: center; align-content: start; gap: 4px; }
-  .n { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; } .today .n { background: var(--ink); color: var(--bg); font-weight: 700; }
+  .month button { height: 50px; padding: 4px 0 0; border-radius: 0; display: grid; justify-items: center; align-content: start; gap: 4px; }
+  .n { width: 28px; height: 28px; display: grid; place-items: center; } .today .n { background: var(--ink); color: var(--bg); font-weight: 700; }
   .month [aria-pressed='true'] { background: var(--panel-strong); } .out { opacity: 0.35; } .names { display: none; }
-  .dots { display: flex; gap: 3px; } .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .dots { display: flex; gap: 3px; } .dots i { width: 8px; height: 8px; }
   .item { width: 100%; display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; text-align: start; border-bottom: 1px solid var(--line); }
   .item > :last-child { flex: none; } .what, .item > .what:last-child { flex: 1; line-height: 1.35; overflow-wrap: anywhere; } .time { flex: none; width: 78px; line-height: 1.35; }
-  .date { flex: none; width: 48px; height: 52px; border-radius: var(--r1); background: var(--panel); display: grid; place-content: center; text-align: center; line-height: 1.15; } .date b { font-size: 1.25rem; }
+  .date { flex: none; width: 48px; height: 52px; display: grid; place-content: center; text-align: center; line-height: 1.15; } .date b { font-size: 1.25rem; }
   .soon { font-weight: 700; color: var(--accent); } .past { opacity: 0.6; } .err { color: var(--bad); } .none { padding: var(--s4) 0; }
-  .todo { display: grid; gap: var(--s3); padding: var(--s4); border-radius: var(--r2); background: var(--panel); } .todo .btn:not(.main) { background: var(--bg); }
-  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; } .strip button { min-height: 64px; padding: 0; border-radius: var(--r1); display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--ink-soft); } .strip .today { color: var(--accent); } .strip [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-  .strip i { width: 6px; height: 6px; border-radius: 50%; } .strip .has { background: currentColor; }
+  .todo { display: grid; gap: var(--s3); padding: var(--s4); border-radius: 0; background: var(--panel); } .todo .btn:not(.main) { background: var(--bg); }
+  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; } .strip button { min-height: 64px; padding: 0; border-radius: 0; display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--ink-soft); } .strip .today { color: var(--accent); } .strip [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+  .strip i { width: 8px; height: 8px; } .strip .has { background: currentColor; }
   .head { width: 100%; min-height: 52px; padding: 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); } .weeks .today .head b { color: var(--accent); } .weeks ul { padding-inline-start: var(--s4); }
   .add > * { flex: 1 1 auto; } .grid { display: none; }
   @media (min-width: 900px) {
-    .wrap { grid-template-columns: 1fr auto; align-items: center; } .wrap > * { grid-column: 1 / -1; } .wrap > .seg { grid-column: 2; grid-row: 1; width: 280px; } .wrap > .bar { grid-column: 1; grid-row: 1; }
+    .wrap { grid-template-columns: 1fr auto; align-items: center; } .wrap > * { grid-column: 1 / -1; } .wrap > .views { grid-column: 2; grid-row: 1; width: 280px; } .wrap > .bar { grid-column: 1; grid-row: 1; }
     .month { gap: 4px; } .month button { height: 104px; padding: var(--s1); background: var(--panel); } .month .today { outline: 2px solid var(--ink); outline-offset: -2px; } .dots { display: none; }
-    .names { display: grid; gap: 2px; width: 100%; font-size: 0.8125rem; text-align: start; } .names span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 var(--s1); } .names span:not(.soft) { background: var(--accent); color: var(--on-accent); border-radius: 4px; }
+    .names { display: grid; gap: 2px; width: 100%; font-size: 0.8125rem; text-align: start; } .names span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 var(--s1); } .names span:not(.soft) { font-weight: 700; }
     .weeks { display: none; } .grid { display: grid; grid-template-columns: 72px repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--n), 56px); gap: 4px; } .grid > span { align-self: start; }
     .gh { display: grid; gap: 4px; align-content: start; padding-bottom: var(--s2); } .gh.today b { color: var(--accent); }
-    .cl, .ev { border-radius: var(--r1); text-align: start; padding: var(--s1) var(--s2); overflow: hidden; line-height: 1.3; } .cl { background: var(--panel); display: grid; align-content: center; } .ev { background: var(--accent); color: var(--on-accent); font-weight: 600; } .clash { outline: 2px solid var(--bad); outline-offset: -2px; }
+    .cl, .ev { border-radius: 0; text-align: start; padding: var(--s1) var(--s2); overflow: hidden; line-height: 1.3; } .cl { display: grid; align-content: center; } .ev { font-weight: 700; } .clash { outline: 3px solid var(--ink); outline-offset: -2px; }
     .add { justify-content: start; } .add > * { flex: none; } .add .main { min-width: 160px; }
   }
 </style>

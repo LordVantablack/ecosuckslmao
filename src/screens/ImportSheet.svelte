@@ -68,5 +68,5 @@
   .err { color: var(--bad); }
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
-  .miss { padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
+  .miss { padding: var(--s3); background: var(--panel); }
 </style>

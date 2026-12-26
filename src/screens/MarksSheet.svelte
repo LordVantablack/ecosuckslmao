@@ -288,7 +288,7 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
   li div { display: grid; overflow-wrap: anywhere; } li > span { flex: none; }
-  .miss { padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
+  .miss { padding: var(--s3); background: var(--panel); }
   .see { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; } .see b { flex: none; color: var(--accent); }
   .err { color: var(--bad); }
   h3 { font-weight: 400; }

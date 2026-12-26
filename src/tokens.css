@@ -1,25 +1,47 @@
-/* PLACEHOLDER LOOK. Replace these with the Figma variables; nothing else holds a colour. */
+/* Every colour, size, corner and motion in the app. Nothing else holds a colour or a duration. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #101114);
-  --panel: light-dark(#f2f3f5, #1b1d22);
-  --panel-strong: light-dark(#e4e6ea, #2a2d34);
-  --ink: light-dark(#14161a, #f1f2f4);
-  --ink-soft: light-dark(#5a606b, #a3a9b5);
-  --line: light-dark(#dfe2e7, #2c3037);
-  --accent: light-dark(#2348d6, #8ea6ff);
-  --on-accent: light-dark(#ffffff, #0d1226);
-  --bad: light-dark(#b3261e, #ff9d94);
 
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --r1: 10px; --r2: 16px; --r3: 24px;
+  /* ink and paper: everything that isn't a class, an eval or a reminder */
+  --bg: light-dark(#ffffff, #0f0f0f);
+  --panel: light-dark(#f2f2f0, #1d1d1c);        /* quiet surface, trays, quiet buttons, finished classes */
+  --panel-strong: light-dark(#dadad7, #3d3d3a); /* empty tracks, past bars, a quiet button while pressed */
+  --ink: light-dark(#131313, #f4f4f0);          /* text, main buttons, selected, today */
+  --ink-soft: light-dark(#5c5c5a, #a8a8a3);     /* second text */
+  --line: light-dark(#dadad7, #353533);         /* dividers only */
+  --edge: light-dark(#767673, #8a8a85);         /* outlines of fields and dashed boxes */
+  --accent: var(--ink);
+  --on-accent: var(--bg);
+  --bad: var(--ink);                            /* errors are ink with an icon and words, never red */
+  --scrim: rgb(19 19 19 / 0.5);
+
+  /* the three highlighters: fills only, never text or icons. The same in light and dark */
+  --class: #5ccae8;    --on-class: #131313;
+  --eval: #cf2027;     --on-eval: #ffffff;
+  --reminder: #ffe275; --on-reminder: #131313;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 32px;
+  --gap: 5px;       /* between stacked blocks */
+  --r-button: 10px; /* every button, chip and picker tile. Everything else is square */
+  --r-tray: 14px;   /* the tray behind joined buttons, and the top of a sheet */
   --tap: 48px;
+  --nav: calc(72px + env(safe-area-inset-bottom)); /* the bottom bar. 0 on laptops */
 
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --t-small: 0.8125rem; --t-body: 1rem; --t-title: 1.25rem; --t-hero: 3.5rem;
+  --font: 'Gabarito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --t-tiny: 0.75rem; --t-small: 0.875rem; --t-body: 1.0625rem; --t-title: 1.1875rem; --t-main: 1.75rem; --t-head: 2.5rem; --t-hero: 5rem;
 
-  --quick: 140ms;
-  --move: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Motion. ui/motion.ts reads these too, so a change here changes the whole app */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);       /* arriving, and moving from place to place */
+  --ease-away: cubic-bezier(0.4, 0, 0.9, 0.6);  /* leaving */
+  --press: 0.97;                                /* how far a button shrinks under a finger */
+  --press-in: 70ms; --press-out: 240ms;
+  --quick: 140ms;                               /* a colour change */
+  --slide: 260ms;                               /* tray thumbs, switches, the bar's marker */
+  --move: var(--slide) var(--ease);
+  --place-in: 220ms;                            /* going to another of the five places */
+  --page-in: 360ms; --page-out: 240ms;
+  --sheet-in: 340ms; --sheet-out: 220ms;
 }
+@media (min-width: 900px) { :root { --nav: 0px; } }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
