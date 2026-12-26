@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { daysText } from '../core/breaks'
-  import { branchesOf, titleOf } from '../core/people'
+  import { branchesOf, teams, titleOf } from '../core/people'
   import { device } from '../core/device'
   import { branchName, nth, niceName, setupSem } from '../core/setup'
-  import { nowParts } from '../core/evals'
   import { undecided } from '../core/timetable'
   import { checks } from '../data/checks.svelte'
   import credits from '../data/credits.txt?raw'
@@ -11,7 +9,6 @@
   import { people, type Appointed } from '../data/remote'
   import { store } from '../data/store.svelte'
   import { loadTimetable } from '../data/timetable'
-  import { teams } from '../core/people'
   import Icon from '../ui/Icon.svelte'
   import Page from '../ui/Page.svelte'
   import Account from './Account.svelte'
@@ -20,11 +17,10 @@
   import MoreRow from './MoreRow.svelte'
   import MoveGrades from './MoveGrades.svelte'
   import MyCourses from './MyCourses.svelte'
-  import NoClasses from './NoClasses.svelte'
   import Notifications from './Notifications.svelte'
   import People from './People.svelte'
 
-  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'breaks' | 'about'>('')
+  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'about'>('')
   const close = () => { at = ''; look() }
 
   const name = $derived(store.profile.nick.trim() || niceName(store.me?.name ?? ''))
@@ -63,7 +59,6 @@
     if (!t) return ''
     return !t.seats.rep1 && !t.seats.rep2 ? 'No reps yet' : !t.seats.rep1 ? 'No first-year rep yet' : !t.seats.rep2 ? 'No second-year rep yet' : 'Both reps picked'
   })
-  const next = $derived([...store.breaks].sort((a, b) => a.first.localeCompare(b.first)).find((b) => b.last >= nowParts().date))
 
   // From BITS Goa's own login page; the Wi-Fi address is from sparshg/wifi-login.
   const LINKS = [
@@ -82,7 +77,6 @@
       <section class="duty" aria-label="Your role">
         <MoreRow title="To check" sub={waiting} onclick={() => (at = 'check')}>{#snippet end()}{#if checks.count}<span class="pill num">{checks.count}</span>{/if}{/snippet}</MoreRow>
         {#if checks.leads}<MoreRow title="People and change log" sub={gaps} onclick={() => (at = 'people')} />{/if}
-        {#if store.me.admin}<MoreRow title="Days with no classes" sub={next ? `${next.name || 'No classes'}, ${daysText(next)}` : 'None coming up'} onclick={() => (at = 'breaks')} />{/if}
       </section>
     {/if}
   {/if}
@@ -108,7 +102,6 @@
 {#if at === 'move'}<MoveGrades onclose={close} />{/if}
 {#if at === 'check'}<Check onclose={close} />{/if}
 {#if at === 'people'}<People onclose={close} />{/if}
-{#if at === 'breaks'}<NoClasses onclose={close} />{/if}
 {#if at === 'about'}
   <Page title="About" onclose={close}>
     <p>Made by students, for students at BITS Goa. It isn’t run by the institute.</p>

@@ -99,10 +99,10 @@
 
   <div class="after">
     <MoreRow title="Post an eval for everyone" sub="A quiz or exam for a whole course" onclick={() => (posting = true)} />
-    {#if store.handling.gone.length}<details><summary>Files taken down lately ({store.handling.gone.length})</summary><ul class="old">
+    {#if store.handling.gone.length}<details><summary>Files taken down lately ({store.handling.gone.length})<Icon name="down" size={18} /></summary><ul class="old">
       {#each store.handling.gone as r (r.id)}<li animate:flip={shuffle()} transition:grow><MoreRow title={label(r)} sub="{r.courses.map(spaced).join(', ')}, {whenOf(r)}. {r.reason}">{#snippet end()}<button class="btn" onclick={() => (back = r)}>Put back</button>{/snippet}</MoreRow></li>{/each}
     </ul></details>{/if}
-    {#if turned.length}<details><summary>Reviews turned down ({turned.length})</summary><ul>
+    {#if turned.length}<details><summary>Reviews turned down ({turned.length})<Icon name="down" size={18} /></summary><ul>
       {#each turned as r (r.id)}<li animate:flip={shuffle()} transition:grow><article>{@render about(r)}<p class="small soft">{r.why}</p><button class="btn" disabled={busy === r.id} onclick={() => tap(r.id, () => decide(r, 'approve'), 'Approved. Everyone can see it now.')}>Approve after all</button></article></li>{/each}
     </ul></details>{/if}
   </div>
@@ -141,5 +141,7 @@
   .fix { justify-self: start; min-height: 44px; padding: 0; font-size: var(--t-small); text-decoration: underline; text-underline-offset: 3px; }
   .clear { padding-block: 12vh; display: grid; gap: var(--s2); }
   .big { font-size: var(--t-head); line-height: 1.05; font-weight: 700; }
-  summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--ink-soft); }
+  summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: var(--ink-soft); }
+  summary :global(svg) { transition: rotate var(--move); }
+  [open] > summary :global(svg) { rotate: 180deg; }
 </style>

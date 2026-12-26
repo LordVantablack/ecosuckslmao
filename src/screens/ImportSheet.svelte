@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cgpa, history, show } from '../core/cgpa'
   import { device } from '../core/device'
-  import { SEMESTERS, semName } from '../core/semesters'
+  import { SEMESTERS, semName, semRank } from '../core/semesters'
   import type { Sheet as Read } from '../core/sheet'
   import type { Course } from '../core/types'
   import { validUnits } from '../data/backup'
@@ -42,7 +42,8 @@
     const keep = store.courses.filter((c) => !(sems as string[]).includes(c.sem))
     const base = Math.max(0, ...keep.map((c) => c.order))
     store.replaceAll([...keep, ...carryOver(store.courses, found).map((c) => ({ ...c, order: base + c.order }))], `Imported ${found.length} courses`)
-    store.setSem(sems.at(-1)!)
+    // Past semesters leave them on the one they're in now.
+    if (semRank(sems.at(-1)!) > semRank(store.sem)) store.setSem(sems.at(-1)!)
     onclose()
   }
 </script>
@@ -61,7 +62,7 @@
       {#if error}<Notice>{error}</Notice>{/if}
       <p class="block"><b>The PDF never leaves this {device()}.</b> It’s read here, and we don’t get a copy.</p>
     {:else}
-      <div><p class="soft">CGPA from your sheet</p><p class="big num">{ours}</p>
+      <div><p class="soft">CGPA from what we read</p><p class="big num">{ours}</p>
         {#if same}<p class="ok"><Icon name="check" size={22} weight={2.8} />Matches your sheet</p>{/if}</div>
       {#if !same}<Notice>{read.cgpa !== null ? `Your sheet says ${read.cgpa.toFixed(2)}, so something was missed or read wrong` : 'Your sheet has no CGPA to compare with, so check this one'}</Notice>{/if}
       {#if read.unread.length}<div class="block stack"><h2>We couldn’t read {read.unread.length} {read.unread.length === 1 ? 'row' : 'rows'}</h2>{#each read.unread as u}<p>{u}</p>{/each}<p class="small soft">Add {read.unread.length === 1 ? 'it' : 'them'} yourself in Academics after importing.</p></div>{/if}

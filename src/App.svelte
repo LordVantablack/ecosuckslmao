@@ -62,7 +62,7 @@
   {#if loaded}<Setup />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
 {:else if store.ready}
 <main>
-  {#if !store.saving}<p class="block error" role="alert"><Icon name="alert" /><span>This browser isn’t saving your grades. They’ll be gone when you close the page, so copy a backup from More.</span></p>{/if}
+  {#if !store.saving}<p class="block error" role="alert"><Icon name="alert" /><span>This browser isn’t saving your grades. They’ll be gone when you close the page, so copy your grades from Move grades in More.</span></p>{/if}
   {#key nav.place}<div in:place {@attach () => nav.settle()}><Screen /></div>{/key}
 </main>
 <Nav />
