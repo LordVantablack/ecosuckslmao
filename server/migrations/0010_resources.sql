@@ -33,15 +33,3 @@ CREATE TABLE resource_flags (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (resource, user_id)
 );
--- Who changed what. Triggers stop anyone, even the server, from editing it.
-CREATE TABLE log (
-  id INTEGER PRIMARY KEY,
-  at INTEGER NOT NULL,
-  who TEXT NOT NULL,              -- email
-  name TEXT NOT NULL,
-  action TEXT NOT NULL,           -- 'resource.approve'
-  target TEXT NOT NULL,
-  detail TEXT NOT NULL
-);
-CREATE TRIGGER log_no_edit BEFORE UPDATE ON log BEGIN SELECT RAISE(ABORT, 'the log is permanent'); END;
-CREATE TRIGGER log_no_delete BEFORE DELETE ON log BEGIN SELECT RAISE(ABORT, 'the log is permanent'); END;
