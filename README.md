@@ -40,11 +40,12 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 ## Look and motion
 Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else should hold its own. `src/base.css` styles buttons, fields and the coloured blocks.
 - **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links or errors. Courses are told apart by their pattern, `<Mark code>`.
-- **Corners:** buttons are 10px, trays and sheets 14px, everything else is square.
+- **Corners:** buttons are 10px, the tray behind joined buttons 14px, everything else is square.
+- **Buttons:** `btn`, `btn main`, `btn chip` for one of a few, `icon` for a bare icon.
 - **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
-- **Shared pieces** in `src/ui`: `Page` (a whole screen on top, `kind` colours its top), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
+- **Shared pieces** in `src/ui`: `Page` (a whole screen on top; its options are listed in the file, like `nav` to keep the bottom bar and `foot` for a pinned button), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
 - **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
-- **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit.
+- **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit. Going to a place closes whatever is open.
 
 ## Home
 `src/core/home.ts` works out what Home shows from the week, the evals and the time: what leads, the rest of the day, free hours, clashes and what's coming up. The next class leads, unless an eval comes first or shares its day. `src/core/sections.ts` does the same for "Set up timetable" (`src/screens/Sections.svelte`), which only asks about classes with more than one section. A timetable counts as out when its term matches the student's semester and its last compre hasn't passed.
@@ -128,6 +129,6 @@ The screen is `src/screens/academics/Target.svelte`. `src/data/academics.svelte.
 ## Licence
 [PolyForm Noncommercial 1.0.0](LICENSE): use, change and share it for anything that isn't commercial, and keep the lines in `NOTICE`. Not an official BITS Pilani app.
 
-The font is [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License.
+The font is [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License. The app's name is drawn from [Inter](https://github.com/rsms/inter), under the same licence.
 
 Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, which stay under the MIT License. Their notices are in `src/data/credits.txt`.
