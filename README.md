@@ -67,6 +67,6 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - The Wi-Fi login address, on campus.
 
 ## Licence
-MIT, in `LICENSE`. Not an official BITS Pilani app.
+[PolyForm Noncommercial 1.0.0](LICENSE): use, change and share it for anything that isn't commercial, and keep the lines in `NOTICE`. Not an official BITS Pilani app.
 
-Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, all MIT. Notices are in `src/data/credits.txt`.
+Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, which stay under the MIT License. Their notices are in `src/data/credits.txt`.

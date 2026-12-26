@@ -26,7 +26,7 @@ beforeAll(async () => {
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -54,7 +54,7 @@ const user = async (who: string) => as((await signIn(who)).cookie)
 const quiz = { kind: 'Quiz', code: 'CS F213', title: 'Quiz 2', date: '2027-02-14', start: '16:00', end: '', place: 'LT1', note: 'Ch 1 to 4', link: '', seatLink: '', alerts: [15] }
 async function cast() {
   const [vanta, prez, student] = [await user('vanta'), await user('prez'), await user('student')]
-  await vanta('POST', 'grants', { email: `Prez@${DOMAIN}`, kind: 'branch', value: 'cs' })
+  await vanta('POST', 'roles', { email: `Prez@${DOMAIN}`, role: 'president', value: 'cs' })
   return { vanta, prez, student }
 }
 
@@ -96,16 +96,53 @@ it('lets presidents post for their own branch only', async () => {
   expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F213', by: 'prez', version: 1, alerts: [] })
   expect((await prez('POST', 'posts', math)).status).toBe(403)
   expect((await student('POST', 'posts', quiz)).status).toBe(403)
-  await vanta('POST', 'grants', { email: `prez@${DOMAIN}`, kind: 'course', value: 'MATH F211' })
+  await vanta('POST', 'roles', { email: `prez@${DOMAIN}`, role: 'course', value: 'MATH F211' })
   expect((await prez('POST', 'posts', math)).status).toBe(200)
-  await vanta('DELETE', 'grants', { email: `prez@${DOMAIN}`, kind: 'branch', value: 'CS' })
+  await vanta('DELETE', 'roles', { email: `prez@${DOMAIN}`, role: 'president', value: 'CS' })
   expect((await prez('POST', 'posts', quiz)).status).toBe(403)
 })
-it('only an admin appoints people, and only BITS emails', async () => {
-  const { vanta, prez } = await cast()
-  expect((await prez('POST', 'grants', { email: `x@${DOMAIN}`, kind: 'branch', value: 'CS' })).status).toBe(403)
-  expect((await prez('GET', 'grants')).status).toBe(403)
-  expect((await vanta('POST', 'grants', { email: 'x@gmail.com', kind: 'branch', value: 'CS' })).status).toBe(400)
+it('a president picks one rep and two helpers for their branch, and nothing more', async () => {
+  const { vanta, prez, student } = await cast()
+  const add = async (who: typeof prez, name: string, role: string, value = 'CS') => (await who('POST', 'roles', { email: `${name}@${DOMAIN}`, role, value })).status
+  expect([await add(prez, 'r1', 'rep'), await add(prez, 'r1', 'rep'), await add(prez, 'r2', 'rep')]).toEqual([200, 200, 409])
+  expect([await add(prez, 'h1', 'helper'), await add(prez, 'h2', 'helper'), await add(prez, 'h3', 'helper')]).toEqual([200, 200, 409])
+  expect([await add(prez, 'x', 'president'), await add(prez, 'x', 'rep', 'EEE'), await add(prez, 'x', 'course', 'MATH F211'), await add(student, 'x', 'rep')]).toEqual([403, 403, 403, 403])
+  expect([await add(vanta, 'p2', 'president'), await add(vanta, 'e', 'president', 'EEE'), await add(vanta, 'x', 'owner')]).toEqual([409, 200, 400])
+  expect((await vanta('POST', 'roles', { email: 'x@gmail.com', role: 'helper', value: 'CS' })).status).toBe(400)
+  await prez('DELETE', 'roles', { email: `r1@${DOMAIN}`, role: 'rep', value: 'CS' })
+  expect(await add(prez, 'r2', 'rep')).toBe(200)
+  expect((await prez('GET', 'roles')).data.map((r: any) => r.value)).toEqual(['CS', 'CS', 'CS', 'CS'])
+  expect((await vanta('GET', 'roles')).data).toHaveLength(5)
+  expect((await student('GET', 'roles')).status).toBe(403)
+})
+it('reps post for second-year courses, helpers for any in the branch', async () => {
+  const { prez } = await cast()
+  const [rep, helper] = [await user('rep'), await user('helper')]
+  for (const role of ['rep', 'helper']) await prez('POST', 'roles', { email: `${role}@${DOMAIN}`, role, value: 'CS' })
+  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code })).status
+  expect([await post(rep, 'CS F213'), await post(rep, 'CS F303'), await post(rep, 'EEE F211')]).toEqual([200, 403, 403])
+  expect([await post(helper, 'CS F213'), await post(helper, 'CS F303'), await post(helper, 'EEE F211')]).toEqual([200, 200, 403])
+  expect((await helper('POST', 'roles', { email: `x@${DOMAIN}`, role: 'helper', value: 'CS' })).status).toBe(403)
+})
+it('logs every change, only when it happened, and nobody can edit the log', async () => {
+  const { vanta, prez, student } = await cast()
+  const { data: p } = await prez('POST', 'posts', quiz)
+  await prez('PUT', `posts/${p.id}`, { ...p, place: 'LT2' })
+  await prez('PUT', `posts/${p.id}`, { ...p, place: 'LT3' }) // out of date, so refused
+  await prez('DELETE', `posts/${p.id}`, { version: 2 })
+  await vanta('POST', 'posts', { ...quiz, code: 'MATH F211' })
+  const { data } = await prez('GET', 'log')
+  expect(data.log.map((l: any) => [l.name, l.action, l.target, l.detail])).toEqual([
+    ['prez', 'eval.remove', 'CS F213 Quiz 2', '2027-02-14, 4:00 PM, LT2'],
+    ['prez', 'eval.edit', 'CS F213 Quiz 2', 'place: LT1 → LT2'],
+    ['prez', 'eval.add', 'CS F213 Quiz 2', '2027-02-14, 4:00 PM, LT1'],
+    ['vanta', 'role.add', `prez@${DOMAIN}`, 'President, CS'],
+  ].concat(data.log.slice(4).map((l: any) => [l.name, l.action, l.target, l.detail])))
+  expect(data.log.every((l: any) => l.branch === 'CS')).toBe(true)
+  expect((await vanta('GET', 'log')).data.log[0]).toMatchObject({ course: 'MATHF211', branch: 'MATH' })
+  expect((await student('GET', 'log')).status).toBe(403)
+  await expect(env.DB.prepare('DELETE FROM log').run()).rejects.toThrow('permanent')
+  await expect(env.DB.prepare("UPDATE log SET name = 'x'").run()).rejects.toThrow('permanent')
 })
 it('a president can’t move a post into or out of someone else’s course', async () => {
   const { vanta, prez } = await cast()

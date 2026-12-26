@@ -1,8 +1,9 @@
 import { codeKey } from '../src/core/cgpa'
 import { cleanScheme, termOf, type Scheme } from '../src/core/scheme'
-import { branchOf, canPost } from '../src/core/shared'
+import { branchOf, canPost } from '../src/core/roles'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
+import { logged } from './log'
 import { announceAverages } from './notify'
 
 interface Row { course: string; term: string; seq: number; version: number; body: string; updated_at: number; deleted: number; by: string }
@@ -35,12 +36,16 @@ export async function saveScheme(env: Env, u: User, code: string, x: any, now: n
   // After a removal, sharing starts again from 0.
   if (x?.version !== (old && !old.deleted ? old.version : 0) || (deleted && (!old || old.deleted))) throw stale()
   if (!old) {
-    const r = await env.DB.prepare(`INSERT OR IGNORE INTO schemes (course, term, seq, version, body, updated_by, updated_at) VALUES (?, ?, ${NEXT}, 1, ?, ?, ?)`).bind(course, term, JSON.stringify(s), u.id, now).run()
-    if (!r.meta.changes) throw stale()
+    const [r] = await env.DB.batch([
+      env.DB.prepare(`INSERT OR IGNORE INTO schemes (course, term, seq, version, body, updated_by, updated_at) VALUES (?, ?, ${NEXT}, 1, ?, ?, ?)`).bind(course, term, JSON.stringify(s), u.id, now),
+      logged(env, u, { action: 'scheme.share', course, target: course }, now),
+    ])
+    if (!r!.meta.changes) throw stale()
   } else {
     const [, r] = await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO scheme_history SELECT course, term, version, body, updated_by, updated_at FROM schemes WHERE course = ? AND term = ? AND version = ?').bind(course, term, old.version),
       env.DB.prepare(`UPDATE schemes SET body = COALESCE(?, body), deleted = ?, seq = ${NEXT}, version = version + 1, updated_by = ?, updated_at = ? WHERE course = ? AND term = ? AND version = ?`).bind(s && JSON.stringify(s), +deleted, u.id, now, course, term, old.version),
+      logged(env, u, { action: deleted ? 'scheme.remove' : old.deleted ? 'scheme.share' : 'scheme.edit', course, target: course }, now),
     ])
     if (!r!.meta.changes) throw stale()
   }

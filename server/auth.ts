@@ -1,8 +1,8 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
+import type { HeldRole } from '../src/core/roles'
 import { cookie, Fail, sha, token, type Env } from './http'
 
-export interface User { id: string; email: string; name: string; admin: boolean; grants: Grant[] }
-export interface Grant { kind: 'branch' | 'course'; value: string }
+export interface User { id: string; email: string; name: string; admin: boolean; roles: HeldRole[] }
 
 export const googleKeys: JWTVerifyGetKey = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 
@@ -74,9 +74,9 @@ export async function whoIs(req: Request, env: Env, now: number): Promise<{ user
   const row = hash && (await env.DB.prepare('SELECT u.id, u.email, u.name, s.renewed_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.renewed_at >= ?')
     .bind(hash, now - KEEP).first<{ id: string; email: string; name: string; renewed_at: number }>())
   if (!row) throw new Fail(401, 'Sign in with your BITS account first.')
-  const { results } = await env.DB.prepare('SELECT kind, value FROM grants WHERE email = ?').bind(row.email).all<Grant>()
+  const { results } = await env.DB.prepare('SELECT role, value FROM roles WHERE email = ?').bind(row.email).all<HeldRole>()
   const admins = (env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
-  const user = { id: row.id, email: row.email, name: row.name, admin: admins.includes(row.email), grants: results }
+  const user = { id: row.id, email: row.email, name: row.name, admin: admins.includes(row.email), roles: results }
   if (now - row.renewed_at < RENEW) return { user, session: hash }
   await env.DB.prepare('UPDATE sessions SET renewed_at = ? WHERE hash = ?').bind(now, hash).run()
   return { user, session: hash, renew: sessionCookie(t) }

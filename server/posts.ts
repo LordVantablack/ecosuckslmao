@@ -1,8 +1,10 @@
 import { codeKey } from '../src/core/cgpa'
-import { cleanEval, type Eval } from '../src/core/evals'
-import { branchOf, canPost, type SharedPost } from '../src/core/shared'
+import { cleanEval, nameOf, timeText, type Eval } from '../src/core/evals'
+import { branchOf, canPost } from '../src/core/roles'
+import type { SharedPost } from '../src/core/shared'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
+import { logged, type Done } from './log'
 import { announceSoon, startsAt } from './notify'
 
 interface Row { id: string; seq: number; version: number; course: string; body: string; created_by: string; updated_at: number; deleted: number; by: string; flags: number }
@@ -31,6 +33,14 @@ function read(x: any, id: string, u: User) {
   return { course, starts: startsAt(e), exam: exam ?? null, body: JSON.stringify({ ...body, alerts: [], ...(exam ? { exam } : {}) }) }
 }
 
+const facts = (e: Eval) => [e.date, timeText(e), e.place].filter(Boolean).join(', ')
+const FIELDS = { code: 'course', kind: 'type', title: 'name', date: 'date', start: 'start', end: 'end', place: 'place', note: 'notes', link: 'notice link', seatLink: 'seating link' } as const
+/** "place: LT1 → LT2", for the log. */
+function difference(a: Eval, b: Eval): string {
+  return (Object.keys(FIELDS) as (keyof typeof FIELDS)[]).filter((k) => a[k] !== b[k])
+    .map((k) => `${FIELDS[k]}: ${(a[k] || 'none').slice(0, 80)} → ${(b[k] || 'none').slice(0, 80)}`).join('; ')
+}
+
 const NEXT = '(SELECT COALESCE(MAX(seq), 0) + 1 FROM posts)'
 const one = async (env: Env, u: User, id: string) => show((await env.DB.prepare(`${SELECT} WHERE p.id = ?`).bind(id).first<Row>())!, u)
 async function find(env: Env, id: string) {
@@ -46,21 +56,24 @@ const clash = (err: unknown): never => {
 export async function addPost(env: Env, u: User, x: any, now: number) {
   const id = crypto.randomUUID()
   const p = read(x, id, u)
-  await env.DB.prepare(`INSERT INTO posts (id, seq, version, course, body, exam, created_by, created_at, updated_by, updated_at, starts) VALUES (?1, ${NEXT}, 1, ?2, ?3, ?4, ?5, ?6, ?5, ?6, ?7)`)
-    .bind(id, p.course, p.body, p.exam, u.id, now, p.starts).run().catch(clash)
+  const e = JSON.parse(p.body) as Eval
+  await env.DB.batch([env.DB.prepare(`INSERT INTO posts (id, seq, version, course, body, exam, created_by, created_at, updated_by, updated_at, starts) VALUES (?1, ${NEXT}, 1, ?2, ?3, ?4, ?5, ?6, ?5, ?6, ?7)`)
+    .bind(id, p.course, p.body, p.exam, u.id, now, p.starts),
+    logged(env, u, { action: 'eval.add', course: p.course, target: nameOf(e), detail: facts(e) }, now)]).catch(clash)
   await announceSoon(env, id, 1)
   return one(env, u, id)
 }
 
 /** `version` is the one the person was looking at, so two editors can't silently undo each other. */
-async function change(env: Env, u: User, old: Row, version: unknown, set: string, values: unknown[], now: number) {
+async function change(env: Env, u: User, old: Row, version: unknown, set: string, values: unknown[], done: Done, now: number) {
   const stale = () => new Fail(409, 'Someone else just changed this. Check the new version first.')
   if (version !== old.version) throw stale()
-  const [, done] = await env.DB.batch([
+  const [, changed] = await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO post_history SELECT id, version, body, updated_by, updated_at FROM posts WHERE id = ? AND version = ?').bind(old.id, version),
     env.DB.prepare(`UPDATE posts SET ${set}, seq = ${NEXT}, version = version + 1, updated_by = ?, updated_at = ? WHERE id = ? AND version = ? AND deleted = 0`).bind(...values, u.id, now, old.id, version),
+    logged(env, u, done, now),
   ]).catch(clash)
-  if (!done!.meta.changes) throw stale()
+  if (!changed!.meta.changes) throw stale()
   await announceSoon(env, old.id, old.version + 1)
 }
 
@@ -68,14 +81,15 @@ export async function editPost(env: Env, u: User, id: string, x: any, now: numbe
   const old = await find(env, id)
   if (!canPost(u, old.course)) throw new Fail(403, 'You can’t change this post.')
   const p = read(x, id, u)
-  await change(env, u, old, x.version, 'course = ?, body = ?, exam = ?, starts = ?', [p.course, p.body, p.exam, p.starts], now)
+  const was = JSON.parse(old.body) as Eval
+  await change(env, u, old, x.version, 'course = ?, body = ?, exam = ?, starts = ?', [p.course, p.body, p.exam, p.starts], { action: 'eval.edit', course: p.course, target: nameOf(was), detail: difference(was, JSON.parse(p.body)) }, now)
   return one(env, u, id)
 }
 
 export async function removePost(env: Env, u: User, id: string, version: unknown, now: number) {
   const old = await find(env, id)
   if (!canPost(u, old.course)) throw new Fail(403, 'You can’t remove this post.')
-  await change(env, u, old, version, 'deleted = 1', [], now)
+  await change(env, u, old, version, 'deleted = 1', [], { action: 'eval.remove', course: old.course, target: nameOf(JSON.parse(old.body)), detail: facts(JSON.parse(old.body)) }, now)
 }
 
 /** One flag per student per post. */
