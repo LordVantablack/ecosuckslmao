@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ALERTS } from '../core/evals'
   import { pushState, turnOff, turnOn, type PushState } from '../data/push'
-  import { SIGN_IN } from '../data/remote'
   import { store } from '../data/store.svelte'
   import PrivacySheet from './PrivacySheet.svelte'
 
@@ -28,17 +27,13 @@
   <h2>Account</h2>
   {#if store.me}
     <p>Signed in as <b>{store.me.name}</b><br /><span class="small soft">{store.me.email}</span></p>
-    {#if store.other}
-      <p role="alert">The courses on this device belong to <b>{store.other}</b>. Load yours instead? That removes theirs from here, grades included. Download a backup below first if they’ll want them.</p>
-      <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.clearDevice() })}>Remove theirs, load mine</button><button class="btn" disabled={busy} onclick={leave}>Sign out</button></div>
-    {:else}
       <p class="soft">Your courses, sections and evals are saved to your account, so they’re there on any device you sign in on.</p>
       {@render promise()}
       {#if ask === 'out'}
         <p>Keep your courses and grades on this device? If it isn’t yours, remove them. Grades, and what lets you edit your course reviews, aren’t saved anywhere else.</p>
         <div class="row"><button class="btn" disabled={busy} onclick={leave}>Keep them, sign out</button><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.signOut(); await store.clearDevice() })}>Remove everything</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else if ask === 'delete'}
-        <p>Delete your account? The courses, evals and profile we hold are erased and every device is signed out. What’s on this device stays. Uploads that aren’t public are erased. Anything public that you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice.</p>
+        <p>Delete your account? The courses, evals, seating plans and profile we hold are erased and every device is signed out. What’s on this device stays. Uploads that aren’t public are erased. Anything public that you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice.</p>
         <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.deleteAccount(); ask = ''; push = await pushState() })}>Delete account</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else}
         <div class="row">
@@ -47,15 +42,10 @@
           <button class="btn bad" onclick={() => (ask = 'delete')}>Delete account</button>
         </div>
       {/if}
-    {/if}
-  {:else}
-    <p class="soft">The CGPA calculator works without signing in. Sign in to have your courses and evals on every device, and to see what others post for your courses.</p>
-    {@render promise()}
-    <div><a class="btn main go" href={SIGN_IN}>Sign in with BITS mail</a></div>
   {/if}
   {#if error}<p role="alert" class="err">{error}</p>{/if}
 </div>
-{#snippet promise()}<p><b>Your grades, marks and CGPA are never sent to us.</b> They stay on this device, signed in or not. <button class="why" onclick={() => (why = true)}>How that works</button></p>{/snippet}
+{#snippet promise()}<p><b>Your grades, marks and CGPA are never sent to us.</b> They stay on this device. <button class="why" onclick={() => (why = true)}>How that works</button></p>{/snippet}
 {#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 
 {#if store.me}
@@ -75,7 +65,6 @@
 {/if}
 
 <style>
-  .go { display: inline-grid; place-items: center; text-decoration: none; }
   .why { min-height: var(--tap); text-decoration: underline; }
   .err { color: var(--bad); }
   [aria-pressed='true'] { background: var(--ink); color: var(--bg); }

@@ -100,7 +100,7 @@ const about = (e: Eval) => [e.note, e.link && `Notice: ${e.link}`, e.seatLink &&
 
 export function calendarFile(list: Eval[], stamp = new Date()): string {
   const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[,;]/g, '\\$&')
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CG//Evals//EN']
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ecosuckslmao//Evals//EN']
   for (const e of list) {
     const [a, b] = span(e)
     const d = e.start ? '' : ';VALUE=DATE'

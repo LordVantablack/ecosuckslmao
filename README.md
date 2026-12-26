@@ -1,18 +1,18 @@
-# CG (working name)
+# ecosuckslmao
 
 Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline.
 
 ## Your grades are never saved by us
-- **The CGPA calculator needs no login.** Open the app and use it.
-- **Grades, marks, expected grades and CGPA never leave your device**, signed in or not. They aren't sent to the server, so nobody running it can see, store or share them.
-- Signing in with a BITS email saves your courses, sections, your own evals and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
-- So grades don't follow you to a new phone by themselves. Move them with a backup file from More.
+- **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
+- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
+- So grades don't follow you to a new phone by themselves. Move them with a file you save yourself, in More.
+- If your BITS mail stops working, the sign-in screen still lets you download the grades on that device.
 - You can delete your account in More. What you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice.
 
 ## Run it
 
     npm install
-    npm run dev      # http://localhost:5173
+    npm run server   # the app and its server, at http://localhost:8787
     npm test
     npm run build    # the app, in dist/
 
@@ -21,7 +21,7 @@ With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
 
     docker compose up --build
 
-Then open http://localhost:8787. In More, sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
+Then open http://localhost:8787. Sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
 
 To try it on a phone, run `docker compose --profile phone up --build` and open the `trycloudflare.com` address it prints. Anyone with that address can sign in as anyone, so stop it when you're done.
 
@@ -91,6 +91,9 @@ Handouts, notes and past papers by course (`src/core/resources.ts`, `server/reso
 - **Search:** every phone holds the list, with up to 80 main words from each PDF, so search works offline and the server isn't told what anyone looks for. Scans have no text, so they're found only by their details.
 - **Limits:** uploads stop at 9.5 GB, under R2's free 10 GB. `FILE_LIMIT_MB` lowers that. R2 counts everything in the account, so don't share it with other projects. A removed file can be put back for 30 days, then it's deleted.
 - Branch filters use the placeholder charts in `src/data/usual.json`, plus every course with the branch's own code.
+
+## Seating plans
+Anyone signed in can add photos or PDFs of seating plans to a timetable exam or a shared eval, several per exam (`src/core/seating.ts`, `server/seating.ts`, `src/screens/Seating.svelte`). They can hold names and ID numbers, so only signed-in students can open them, everyone sees who added each one, and they're deleted a day after the exam. Whoever looks after the course can remove a wrong one.
 
 ## Marks
 `src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.

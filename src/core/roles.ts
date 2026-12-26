@@ -55,5 +55,6 @@ export const ACTIONS: Record<string, string> = {
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
   'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'removed the upload',
   'resource.publish': 'added', 'resource.keep': 'kept the reported upload', 'resource.restore': 'put back',
+  'seating.remove': 'removed a seating plan for', 'seating.keep': 'kept a reported seating plan for',
   'review.approve': 'approved a review of', 'review.reject': 'turned down a review of', 'review.hide': 'hid a review of', 'review.keep': 'kept a reported review of',
 }

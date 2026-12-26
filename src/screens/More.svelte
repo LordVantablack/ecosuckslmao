@@ -9,6 +9,7 @@
   import ImportSheet from './ImportSheet.svelte'
   import { readPasses } from '../data/passes'
   import ReviewQueue from './ReviewQueue.svelte'
+  import SeatingReports from './SeatingReports.svelte'
   import { store } from '../data/store.svelte'
 
   let importing = $state(false)
@@ -31,7 +32,7 @@
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([makeBackup(store.courses, store.evals, undefined, store.passes)], { type: 'application/json' }))
-    a.download = `cg-backup-${new Date().toLocaleDateString('en-CA')}.json`
+    a.download = `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -52,7 +53,7 @@
 </script>
 
 <section class="wrap">
-  {#if !__PREVIEW__}<Account /><Approvals /><ReviewQueue /><Admin />{/if}
+  {#if !__PREVIEW__}<Account /><Approvals /><SeatingReports /><ReviewQueue /><Admin />{/if}
   <div>
     <h2>Links</h2>
     <ul>{#each links as [n, d, u]}<li><a href={u} target="_blank" rel="noreferrer"><b>{n}</b><span class="small soft">{d}</span></a></li>{/each}</ul>
@@ -74,8 +75,8 @@
   </div>
 
   <div class="stack">
-    <h2>Backup</h2>
-    <p class="soft">Your grades are only on this device, even if you’re signed in. Keep a backup, or use one to move them to another device. It includes evals, but not their photos and files. It also holds what lets you edit your anonymous reviews, so don’t share it.</p>
+    <h2>Move grades to a new phone</h2>
+    <p class="soft">Your grades are only on this device, so signing in on a new phone won’t bring them. Save them in a file here and open it there. It’s also your backup. It includes evals, but not their photos and files. It also holds what lets you edit your anonymous reviews, so don’t share it.</p>
     <div class="row">
       {#if !__PREVIEW__}<button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={download}>Download backup</button>{/if}
       <button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={copy}>Copy backup</button>

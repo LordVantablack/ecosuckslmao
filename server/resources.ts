@@ -6,6 +6,9 @@ import { logged } from './log'
 
 /** Cloudflare gives 10 GB free, so uploads stop before it. FILE_LIMIT_MB can lower this. */
 const LIMIT = 9_500_000_000
+export const storageLimit = (env: Env) => Math.min(LIMIT, (Number(env.FILE_LIMIT_MB) || Infinity) * 1e6)
+/** Bytes held in R2, seating plans included. */
+export const STORED = '((SELECT COALESCE(SUM(size), 0) FROM resources) + (SELECT COALESCE(SUM(size), 0) FROM seating))'
 const HOUR = 3600000
 const DAY = 24 * HOUR
 /** A removed file can be put back for this long. Then it's deleted for good. */
@@ -93,9 +96,9 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
 
   const id = crypto.randomUUID()
   const state = !link ? 'sending' : trusted ? 'live' : 'waiting'
-  const limit = Math.min(LIMIT, (Number(env.FILE_LIMIT_MB) || Infinity) * 1e6)
+  const limit = storageLimit(env)
   const add = env.DB.prepare(`INSERT INTO resources (id, seq, state, body, same, sha, url, size, pages, created_by, created_at, updated_at, terms)
-    SELECT ?1, ${state === 'live' ? NEXT : 'NULL'}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?12 WHERE ?7 = 0 OR (SELECT COALESCE(SUM(size), 0) FROM resources) + ?7 <= ?11`)
+    SELECT ?1, ${state === 'live' ? NEXT : 'NULL'}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?12 WHERE ?7 = 0 OR ${STORED} + ?7 <= ?11`)
     .bind(id, state, JSON.stringify(d), same, sha, link?.href ?? null, link ? 0 : f.size, pages, u.id, now, limit, link ? '' : cleanTerms(f.terms))
   const [done] = await env.DB.batch([add, ...(state === 'live' ? [note(env, u, 'resource.publish', d, now)] : [])]).catch(async (e) => {
     if (String(e).includes('UNIQUE') && String(e).includes('resources.same')) throw repeat(await env.DB.prepare(`${SELECT} WHERE r.same = ? AND r.state IN ('sending', 'waiting', 'live')`).bind(same).first<Row>())

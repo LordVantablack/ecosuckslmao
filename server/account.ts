@@ -2,6 +2,7 @@ import { cleanItem, type Item } from '../src/core/account'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { forgetUploads } from './resources'
+import { forgetSeating } from './seating'
 
 const PAGE = 200
 const MOST = 3000
@@ -29,6 +30,7 @@ export async function saveItems(env: Env, u: User, x: any) {
  * and so does review_passes, or deleting and rejoining would allow a second review. */
 export async function deleteAccount(env: Env, u: User) {
   await forgetUploads(env, u)
+  await forgetSeating(env, u)
   await env.DB.batch([
     env.DB.prepare('DELETE FROM items WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM flags WHERE user_id = ?').bind(u.id),

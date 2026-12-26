@@ -7,6 +7,7 @@ import { listLog } from './log'
 import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
+import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
 import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
@@ -54,6 +55,16 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
         case 'PUT': return editResource(env, user, rid, await readJson(req), now)
         case 'DELETE': return (await withdraw(env, user, rid), {})
       }
+      const of = url.searchParams.get('of') ?? ''
+      if (route === 'GET /api/seating') return of ? listSeating(env, user, of) : reportedSeating(env, user)
+      if (route === 'POST /api/seating') return addSeating(env, user, of, url.searchParams.get('name') ?? '', req, now)
+      const [, sid = '', step = ''] = /^\/api\/seating\/([\da-f-]{36})(\/flags|\/keep)?$/.exec(url.pathname) ?? []
+      if (sid) switch (req.method + step) {
+        case 'GET': return openSeating(env, sid)
+        case 'DELETE': return (await removeSeating(env, user, sid, now), {})
+        case 'POST/flags': return (await flagSeating(env, user, sid, (await readJson(req))?.reason), {})
+        case 'POST/keep': return (await keepSeating(env, user, sid, now), {})
+      }
       if (route === 'PUT /api/push') return (await saveDevice(env, user, session, await readJson(req), now), {})
       if (route === 'DELETE /api/push') return (await removeDevice(env, user, (await readJson(req))?.endpoint), {})
       if (route === 'GET /api/schemes') return listSchemes(env, since, now)
@@ -83,7 +94,7 @@ const plain = (s: string) => { try { return decodeURIComponent(s) } catch { thro
 
 export default {
   fetch: (req, env) => handle(req, env),
-  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()) },
+  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()); await tidySeating(env, Date.now()) },
   // One job per run (see wrangler.jsonc). If it throws, Cloudflare tries it again.
   queue: async (batch, env) => { for (const m of batch.messages) await run(env, m.body) },
 } satisfies ExportedHandler<Env, Job>

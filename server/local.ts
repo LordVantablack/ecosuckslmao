@@ -3,6 +3,7 @@ import { startSignIn } from './auth'
 import { handle } from './index'
 import type { Env } from './http'
 import { tidy } from './resources'
+import { tidySeating } from './seating'
 import { remind, run, type Job } from './notify'
 
 /**

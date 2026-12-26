@@ -215,6 +215,6 @@ it('the phone shows every message, even a broken one, and opens the right eval',
   on.push!({ waitUntil, data: null })
   on.notificationclick!({ waitUntil, notification: { close() {}, data: { url: '/?eval=1' } } })
   await Promise.all(waits)
-  expect(shown.map((x) => x.title)).toEqual(['Hi', 'CG'])
+  expect(shown.map((x) => x.title)).toEqual(['Hi', 'ecosuckslmao'])
   expect(opened).toEqual(['https://cg.test/?eval=1'])
 })

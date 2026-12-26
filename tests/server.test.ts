@@ -26,7 +26,7 @@ beforeAll(async () => {
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['seating_flags', 'seating', 'resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -387,4 +387,42 @@ it('deleting an account erases uploads that aren’t public', async () => {
   expect(await env.FILES.get(b.id)).toBeNull()
   expect((await p.prez('GET', 'resources/handled')).data.waiting).toEqual([])
   expect((await p.get(p.otherCookie)(a.id)).status).toBe(200)
+})
+
+it('anyone can add seating plans, only signed-in people open them, and they go after the exam', async () => {
+  const { prez, student } = await cast()
+  const cookies = { a: (await signIn('student')).cookie, b: (await signIn('other')).cookie }
+  const jpeg = (n: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, 1, 2, 3])
+  const add = async (cookie: string, of: string, b: Uint8Array, name = 'LT1.jpg') => { const r = await send(`/api/seating?of=${encodeURIComponent(of)}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { cookie, origin: SITE }, body: b as BodyInit }); return { status: r.status, data: (await r.json()) as any } }
+  const day = (d: number) => new Date(now + d * DAY).toISOString().slice(0, 10)
+  const exam = `CSF303:Compre:${day(3)}`
+  const one = await add(cookies.a, exam, jpeg(1))
+  expect(one).toMatchObject({ status: 200, data: { name: 'LT1.jpg', type: 'image/jpeg', by: 'student', mine: true } })
+  expect((await add(cookies.b, exam, jpeg(2))).status).toBe(200)
+  expect((await add(cookies.b, exam, jpeg(1))).status).toBe(409) // the same photo
+  expect((await add(cookies.a, exam, new TextEncoder().encode('<script>'))).status).toBe(400)
+  for (const bad of ['CSF303:Quiz:x', 'nope', `CSF303:Compre:${day(-5)}`, `CSF303:Compre:${day(400)}`]) expect((await add(cookies.a, bad, jpeg(3))).status).toBeGreaterThanOrEqual(400)
+  const list = async (who: typeof prez, of = exam) => (await who('GET', `seating?of=${encodeURIComponent(of)}`)).data
+  expect((await list(student)).map((s: any) => [s.by, s.mine, s.reports]).sort()).toEqual([['other', false, undefined], ['student', true, undefined]])
+  const id = one.data.id
+  expect((await send(`/api/seating/${id}`)).status).toBe(401)
+  const file = await send(`/api/seating/${id}`, { headers: { cookie: cookies.b } })
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(jpeg(1))
+  const other = as(cookies.b)
+  expect((await other('DELETE', `seating/${id}`)).status).toBe(403)
+  await other('POST', `seating/${id}/flags`, { reason: 'Last year’s' })
+  expect((await other('GET', 'seating')).data).toEqual([])
+  expect((await prez('GET', 'seating')).data).toMatchObject([{ id, course: 'CSF303', reports: ['Last year’s'] }])
+  expect((await prez('DELETE', `seating/${id}`)).status).toBe(200)
+  expect((await prez('GET', 'log')).data.log[0]).toMatchObject({ action: 'seating.remove', course: 'CSF303' })
+  expect(await env.FILES.get(`seating/${id}`)).toBeNull()
+  // A posted quiz takes them too, and moving it moves when they're deleted.
+  const { data: post } = await prez('POST', 'posts', { ...quiz, date: day(2) })
+  expect((await add(cookies.a, post.id, jpeg(4))).status).toBe(200)
+  await prez('PUT', `posts/${post.id}`, { ...post, date: day(9) })
+  const { tidySeating } = await import('../server/seating' as string)
+  await tidySeating(env, now + 6 * DAY)
+  expect([(await list(student)).length, (await list(student, post.id)).length]).toEqual([0, 1])
+  await student('DELETE', 'account')
+  expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM seating').first()).n).toBe(0)
 })

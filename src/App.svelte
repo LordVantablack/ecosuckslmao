@@ -8,8 +8,10 @@
   import Planner from './screens/Planner.svelte'
   import ResourceSheet from './screens/ResourceSheet.svelte'
   import Search from './screens/Search.svelte'
+  import SignIn from './screens/SignIn.svelte'
   import Semester from './screens/Semester.svelte'
   import Upload from './screens/Upload.svelte'
+  let arriving = $state(new URLSearchParams(location.search).get('signin') === 'ok')
   let tab = $state<'grades' | 'plan' | 'calendar' | 'more'>('grades')
   const tabs = [['grades', 'Grades'], ['plan', 'Plan'], ['calendar', 'Calendar'], ['more', 'More']] as const
   function go(t: typeof tab) { tab = t; scrollTo(0, 0) }
@@ -34,14 +36,16 @@
       store.pull().catch(() => {})
     })
     if (back !== 'ok' && !store.me) return
-    if (back === 'ok') go('more')
     // Being offline here is fine: what was fetched last time is still shown.
     await store.pull().then(() => { if (back === 'ok') store.say(`Signed in as ${store.me!.name}`) }, (e) => { if (back === 'ok') store.say(e.message) })
+    arriving = false
   }
   if (!__PREVIEW__) begin()
   else store.start()
 </script>
 
+{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} />
+{:else if store.ready}
 <main data-tab={tab}>
   {#if !store.saving}<p class="warn" role="alert">This browser isn’t saving your grades. They’ll be gone when you close the page, so copy a backup from More.</p>{/if}
   <div class="grades"><Semester onevals={() => go('calendar')} /></div>
@@ -58,6 +62,7 @@
 {#if open.course}{#key open.course}<CoursePage code={open.course} onclose={() => (open.course = null)} />{/key}{/if}
 {#if open.upload}<Upload course={typeof open.upload === 'string' ? open.upload : ''} onclose={() => (open.upload = false)} />{/if}
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
+{/if}
 
 <Toast />
 

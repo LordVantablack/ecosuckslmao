@@ -6,6 +6,8 @@
   import { canPost } from '../core/roles'
   import { isShared } from '../core/shared'
   import { codeKey } from '../core/cgpa'
+  import { seatingKey } from '../core/seating'
+  import { addSeating } from '../data/remote'
   import Sheet from '../ui/Sheet.svelte'
   let { e, day = '', onclose }: { e: Eval | null; day?: string; onclose: () => void } = $props()
 
@@ -52,9 +54,10 @@
     const c = cleanEval({ ...f, id, title: f.title.trim(), place: f.place.trim(), note: f.note.trim(), code: personal ? '' : f.code, alerts: [...alerts], exam: start?.exam })
     if (!c) return void (error = 'Something here doesn’t look right. Check the date and times.')
     if (sharing) {
-      if (files.length) return void (error = 'Photos and files can’t be shared yet. Remove them and paste a link instead.')
+      if (files.some((x) => x.role === 'notice')) return void (error = 'A photo of the notice can’t be shared yet. Remove it and paste a link instead.')
       return online(async () => {
-        await store.postEval(c, posted)
+        const saved = await store.postEval(c, posted)
+        try { for (const x of files) await addSeating(seatingKey(saved)!, x.name, x.blob) } catch (err) { store.say(`Shared, but not the seating plan: ${(err as Error).message}`) }
         if (start && !start.official && !posted) await store.dropEval(start.id) // it's the shared one now
       })
     }

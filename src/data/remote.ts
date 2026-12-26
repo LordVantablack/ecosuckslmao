@@ -4,6 +4,7 @@ import { toScheme, type SharedScheme } from '../core/scheme'
 import type { Details, Handled, Resource, ResourceChange, State } from '../core/resources'
 import type { Marks } from '../core/marks'
 import type { MyReview, QueuedReview, Review, ReviewBody } from '../core/reviews'
+import type { ReportedSeating, Seating } from '../core/seating'
 import type { SharedEval, SharedPost } from '../core/shared'
 import type { CgDb } from './db'
 
@@ -63,6 +64,13 @@ export const withdraw = (r: Resource) => call<{}>('DELETE', `resources/${r.id}`)
 export const reportResource = (id: string, reason: string) => call<{}>('POST', `resources/${id}/flags`, { reason })
 export const resourceReports = (id: string) => call<{ reason: string; at: number }[]>('GET', `resources/${id}/flags`)
 export const fileUrl = (r: Resource) => r.url ?? `/api/resources/${r.id}/file`
+export const seatingOf = (key: string) => call<Seating[]>('GET', `seating?of=${encodeURIComponent(key)}`)
+export const reportedSeating = () => call<ReportedSeating[]>('GET', 'seating')
+export const addSeating = (key: string, name: string, file: Blob) => call<Seating>('POST', `seating?of=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`, file)
+export const removeSeating = (id: string) => call<{}>('DELETE', `seating/${id}`)
+export const keepSeating = (id: string) => call<{}>('POST', `seating/${id}/keep`)
+export const flagSeating = (id: string, reason: string) => call<{}>('POST', `seating/${id}/flags`, { reason })
+export const seatingUrl = (id: string) => `/api/seating/${id}`
 /** Proof that this phone was given a pass for a course. It never says whose phone. */
 export interface Proof { course: string; secret: string; pass: string }
 export const passes = (l: { course: string; blinded: string }[]) => call<{ course: string; stamped: string | null }[]>('POST', 'reviews/passes', { passes: l })

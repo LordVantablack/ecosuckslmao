@@ -50,7 +50,7 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner'].map((k) => db.settings.get(k)))
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
       else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
@@ -59,6 +59,7 @@ class Store {
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
+      this.#whose(owner?.value)
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => { this.evals = l; this.#later() }, error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => { this.courses = sort(l); this.#later() }, error: () => (this.saving = false) })
@@ -116,6 +117,7 @@ class Store {
     if (this.saving) db.evals.bulkPut(list).catch(() => (this.saving = false))
   }
 
+  #whose(owner: unknown) { this.other = typeof owner === 'string' && this.me && owner !== this.me.email && (this.courses.length || this.evals.length) ? owner : null }
   /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
   async pull() {
     try { this.me = await me() } catch (e) {
@@ -123,8 +125,7 @@ class Store {
       throw e
     }
     this.#set('me', this.me)
-    const owner = (await db.settings.get('owner'))?.value as string | undefined
-    this.other = owner && owner !== this.me.email && (this.courses.length || this.evals.length) ? owner : null
+    this.#whose((await db.settings.get('owner'))?.value)
     await sync(db)
     ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
     if (this.other) return
@@ -192,10 +193,11 @@ class Store {
     await this.#out()
   }
   /** Posts an eval for everyone in its course, or saves changes to one. Throws a RemoteError fit to show. */
-  async postEval(e: Eval, old?: SharedEval) {
+  async postEval(e: Eval, old?: SharedEval): Promise<SharedEval> {
     const saved = await this.#fresh(() => (old ? edit({ ...old, ...e, id: old.id, exam: old.exam }) : post(e)))
     this.shared = [...this.shared.filter((x) => x.id !== saved.id), saved]
     if (this.saving) await db.shared.put(saved).catch(() => {})
+    return saved
   }
   async unpostEval(e: SharedEval) {
     await this.#fresh(() => remove(e))

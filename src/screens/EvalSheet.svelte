@@ -7,6 +7,8 @@
   import { isShared } from '../core/shared'
   import { codeKey } from '../core/cgpa'
   import { flag, flags } from '../data/remote'
+  import { seatingKey } from '../core/seating'
+  import Seating from './Seating.svelte'
   import Sheet from '../ui/Sheet.svelte'
   let { e, onclose, onedit }: { e: Eval; onclose: () => void; onedit: (e: Eval) => void } = $props()
 
@@ -49,6 +51,7 @@
   {#if e.note}<div><h3>Syllabus and notes</h3><p class="note">{e.note}</p></div>{/if}
   {@render part('notice', 'Notice', e.link)}
   {@render part('seating', 'Seating', e.seatLink)}
+  {#if store.me && seatingKey(e)}<Seating of={seatingKey(e)!} />{/if}
   {#if e.official}<p class="soft">From the timetable. Add the room, syllabus or seating once you have them.</p>{/if}
   {#if shared}<p class="soft">Posted by {shared.by}, {new Date(shared.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.</p>{/if}
   {#if reports.length}<div><h3>Reported mistakes</h3>{#each reports as r}<p>{r.reason}</p>{/each}</div>{/if}

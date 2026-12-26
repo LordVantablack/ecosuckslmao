@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
             runtimeCaching: [{ urlPattern: /\/pdf\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'pdf' } }],
           },
           manifest: {
-            name: 'CG', short_name: 'CG', description: 'Grades, targets and timetable for BITS Goa.',
+            name: 'ecosuckslmao', short_name: 'ecosuckslmao', description: 'Grades, targets and timetable for BITS Goa.',
             id: './', start_url: './', scope: './', display: 'standalone',
             background_color: '#ffffff', theme_color: '#ffffff',
             icons: [
