@@ -40,6 +40,10 @@ class Browse {
   profBranch = $derived(this.#profs ?? this.own)
   setCourseBranch(b: string) { this.#courses = b }
   setProfBranch(b: string) { this.#profs = b }
+  /** Starts on the year they're in, because those are the professors they want. */
+  #profYear = $state<string | null>(null)
+  profYear = $derived(this.#profYear ?? (/^[123]-/.test(store.sem) && this.#profs === null ? store.sem[0]! : ''))
+  setProfYear(y: string) { this.#profYear = y }
 
   /** 'mine', 'all' or a branch */
   evalsOf = $state('mine')
