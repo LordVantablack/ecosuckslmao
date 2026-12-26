@@ -5,7 +5,8 @@ import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { SharedEval } from '../core/shared'
-import { RemoteError, me, removeScheme, shareScheme, signOut, sync, type Me } from './remote'
+import { refresh } from './push'
+import { RemoteError, edit, me, post, remove, removeScheme, shareScheme, signOut, sync, type Me } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -16,8 +17,14 @@ class Store {
   /** What others have posted, for every course. withShared picks out yours. */
   shared = $state.raw<SharedEval[]>([])
   schemes = $state.raw<SharedScheme[]>([])
-  /** Who's signed in, once the server has said so. pull() fills it in. */
+  /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
+  /** How long before an eval to send a notification, in minutes. */
+  alerts = $state.raw<number[]>([1440, 60])
+  /** What a tapped notification asked for: an eval's id or a course's marks. */
+  link = $state.raw<{ eval?: string; marks?: string } | null>(null)
+  /** This semester's course codes. */
+  codes = $derived([...new Set(this.courses.filter((c) => c.sem === this.sem && c.code).map((c) => c.code))])
   sem = $state('1-1')
   target = $state('')
   ready = $state(false)
@@ -28,7 +35,9 @@ class Store {
 
   async start() {
     try {
-      const [sem, target] = await Promise.all([db.settings.get('sem'), db.settings.get('target')])
+      const [sem, target, who, alerts] = await Promise.all(['sem', 'target', 'me', 'alerts'].map((k) => db.settings.get(k)))
+      if (who?.value) this.me = who.value as Me
+      if (Array.isArray(alerts?.value)) this.alerts = alerts.value
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
@@ -80,6 +89,11 @@ class Store {
     this.say(`Removed ${e.title || e.code || e.kind}`, () => this.putEval(e, files))
     if (this.saving) await db.transaction('rw', db.evals, db.files, async () => { await db.evals.delete(e.id); await db.files.where('evalId').equals(e.id).delete() }).catch(() => (this.saving = false))
   }
+  /** Removes an eval without the undo message. */
+  async dropEval(id: string) {
+    this.evals = this.evals.filter((x) => x.id !== id)
+    if (this.saving) await db.evals.delete(id).catch(() => (this.saving = false))
+  }
   addEvals(list: Eval[]) {
     const ids = new Set(list.map((e) => e.id))
     this.evals = [...this.evals.filter((e) => !ids.has(e.id)), ...list]
@@ -88,16 +102,34 @@ class Store {
 
   /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
   async pull() {
-    this.me = await me()
+    try { this.me = await me() } catch (e) {
+      if (e instanceof RemoteError && e.status === 401) { this.me = null; this.#set('me', null) }
+      throw e
+    }
+    this.#set('me', this.me)
     await sync(db)
     ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
+    // Courses may have changed since notifications were turned on.
+    await refresh(this.me.pushKey, this.codes, this.alerts).catch(() => {})
+  }
+  /** Posts an eval for everyone in its course, or saves changes to one. Throws a RemoteError fit to show. */
+  async postEval(e: Eval, old?: SharedEval) {
+    const saved = await this.#fresh(() => (old ? edit({ ...old, ...e, id: old.id, exam: old.exam }) : post(e)))
+    this.shared = [...this.shared.filter((x) => x.id !== saved.id), saved]
+    if (this.saving) await db.shared.put(saved).catch(() => {})
+  }
+  async unpostEval(e: SharedEval) {
+    await this.#fresh(() => remove(e))
+    this.shared = this.shared.filter((x) => x.id !== e.id)
+    if (this.saving) await db.shared.delete(e.id).catch(() => {})
   }
   /** Everything shared goes from this device. Grades, marks and your own evals stay. Throws a RemoteError if offline. */
   async signOut() {
     await signOut(db)
     this.me = null
+    this.#set('me', null)
     this.shared = []
     this.schemes = []
   }
@@ -158,6 +190,7 @@ class Store {
   }
 
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
+  setAlerts(l: number[]) { this.alerts = l; this.#set('alerts', l) }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }
 

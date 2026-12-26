@@ -2,6 +2,8 @@
   import { cgpa, history, mixesUnitsAndHours, sgpa, show } from '../core/cgpa'
   import { allEvals, isPast, nameOf, timeText, whenText } from '../core/evals'
   import { LETTERS, OTHER, isLetter } from '../core/grades'
+  import { codeKey } from '../core/cgpa'
+  import { withShared } from '../core/shared'
   import { semName } from '../core/semesters'
   import type { Course, Grade } from '../core/types'
   import { store } from '../data/store.svelte'
@@ -13,10 +15,16 @@
   import { soFar } from '../core/marks'
 
   let { onevals }: { onevals: () => void } = $props()
-  // Only your own evals here: they need no timetable, so startup stays quick.
-  const next = $derived(allEvals(store.evals, []).find((e) => !isPast(e)))
+  // Only added evals here, not the timetable's: they need no timetable, so startup stays quick.
+  const next = $derived(allEvals(withShared(store.evals, store.shared, store.codes), []).find((e) => !isPast(e)))
   let grading = $state.raw<Course | null>(null)
   let marking = $state<string | null>(null)
+  $effect(() => {
+    const code = store.link?.marks
+    if (!code || !store.ready) return
+    marking = store.courses.find((c) => c.sem === store.sem && codeKey(c.code) === codeKey(code))?.id ?? null
+    store.link = null
+  })
   const percent = (c: Course) => { const s = c.marks && soFar(c.marks); return s ? `${Math.round(s.percent)}%` : '' }
   let editing = $state.raw<Course | 'new' | null>(null)
   const list = $derived(store.courses.filter((c) => c.sem === store.sem))

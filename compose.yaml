@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    init: true
+    # Only this computer can open it, because anyone who can may sign in as anyone.
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: ["data:/app/.wrangler"]
+  # Optional, to try it on a phone: docker compose --profile phone up
+  # Prints a temporary https address. Anyone who has it can sign in as anyone, so stop it when you're done.
+  phone:
+    profiles: [phone]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:8787
+    depends_on: [app]
+volumes:
+  data:

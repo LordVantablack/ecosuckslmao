@@ -30,6 +30,10 @@ export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
 export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
 export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
 export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id}/flags`, { reason })
+export interface Grant { email: string; kind: 'branch' | 'course'; value: string }
+export const appointed = () => call<Grant[]>('GET', 'grants')
+export const appoint = (g: Grant) => call<{}>('POST', 'grants', g)
+export const unappoint = (g: Grant) => call<{}>('DELETE', 'grants', g)
 export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)
 
 /** Shares how a course is marked, taken from your own tracker without your scores. `old` is the shared one it replaces. */

@@ -7,7 +7,26 @@
   let tab = $state<'grades' | 'plan' | 'calendar' | 'more'>('grades')
   const tabs = [['grades', 'Grades'], ['plan', 'Plan'], ['calendar', 'Calendar'], ['more', 'More']] as const
   function go(t: typeof tab) { tab = t; scrollTo(0, 0) }
-  store.start()
+  /** Opens what a notification points at. */
+  function follow(url: string) {
+    const q = new URL(url, location.href).searchParams
+    if (q.get('eval')) { store.link = { eval: q.get('eval')! }; go('calendar') }
+    else if (q.get('marks')) { store.link = { marks: q.get('marks')! }; go('grades') }
+  }
+  async function begin() {
+    const back = new URLSearchParams(location.search).get('signin')
+    follow(location.href)
+    if (location.search) history.replaceState(null, '', location.pathname)
+    navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'open') follow(e.data.url) })
+    await store.start()
+    if (back && back !== 'ok') store.say(back === 'wrong-account' ? 'Use your BITS Goa account to sign in' : back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
+    if (back !== 'ok' && !store.me) return
+    if (back === 'ok') go('more')
+    // Being offline here is fine: what was fetched last time is still shown.
+    await store.pull().then(() => { if (back === 'ok') store.say(`Signed in as ${store.me!.name}`) }, (e) => { if (back === 'ok') store.say(e.message) })
+  }
+  if (!__PREVIEW__) begin()
+  else store.start()
 </script>
 
 <main data-tab={tab}>

@@ -10,7 +10,7 @@
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run",
-    "server": "npm run build && wrangler d1 migrations apply cg --local && wrangler dev",
+    "server": "npm run build && node docker/start.mjs",
     "deploy": "npm run build && wrangler d1 migrations apply cg --remote && wrangler deploy",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p server",
     "predev": "node scripts/copy-pdf.mjs",

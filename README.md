@@ -6,7 +6,17 @@ Grades, targets and timetable for BITS Goa. Academics only. Phone first, works o
     npm run dev      # http://localhost:5173
     npm test
     npm run build    # the app, in dist/
-    npm run server   # the app and its server together, with a local database
+
+## Try everything on your own computer
+With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
+
+    docker compose up --build
+
+Then open http://localhost:8787. In More, sign in as a pretend admin, president, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
+
+To try it on a phone, run `docker compose --profile phone up --build` and open the `trycloudflare.com` address it prints. Anyone with that address can sign in as anyone, so stop it when you're done.
+
+Pretend sign-in is in `server/local.ts`, which is never deployed. This can't test real BITS sign-in or Cloudflare's limits.
 
 | Folder | Holds |
 |---|---|
@@ -36,12 +46,12 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
 - Admins (`ADMIN_EMAILS`) appoint people for a branch (`CS`) or one course (`MATH F211`).
 - Phones download every changed post and pick out their own courses, so the server only learns someone's courses if they turn notifications on.
-- For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals. No screen uses them yet.
+- For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals.
 - Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
 - Shared handouts (`src/core/scheme.ts`, `server/schemes.ts`): someone who can post for a course shares their own tracker, without scores, as its marking scheme and class averages. One per course per semester. `store.pull()` fetches everything shared and fills in this semester's trackers. A tracker the student changed keeps its parts and only gets averages, and a score is never dropped without asking.
 - The marks screen offers a shared setup that differs from the student's own, listing scores that wouldn't fit, and lets people who can post share or remove one (`store.share`, `store.unshare`). It appears once `store.pull()` has run, which also sets `store.me`. Average notifications open `/?marks=<course>`.
 - Schemes can't be flagged yet, only posts can.
-- For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open. No screen handles that yet.
+- For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open.
 - Not built: file uploads for shared posts.
 - To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS` and `VAPID_PRIVATE_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 

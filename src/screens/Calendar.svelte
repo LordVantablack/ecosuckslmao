@@ -2,6 +2,7 @@
   import { addDays, addMonths, monthGrid, say, weekOf, weekday } from '../core/dates'
   import { allEvals, calendarFile, isPast, nameOf, nowParts, timeText, whenText, type Eval } from '../core/evals'
   import { semName } from '../core/semesters'
+  import { withShared } from '../core/shared'
   import { KINDS, autoPick, endOf, exams, startOf, undecided, week, type Block, type Offering, type Taken } from '../core/timetable'
   import type { Course } from '../core/types'
   import { saveText } from '../data/save'
@@ -24,6 +25,7 @@
   /** In the month view, a tapped day narrows the list below. */
   let only = $state(false)
   let looking = $state<string | null>(null)
+  $effect(() => { if (store.link?.eval) { looking = store.link.eval; store.link = null } })
   let editing = $state.raw<Eval | 'new' | null>(null)
   let choosing = $state.raw<Course | null>(null)
 
@@ -32,7 +34,7 @@
   const taken = $derived(offered.filter((t) => t.offering.s.length))
   const blocks = $derived(week(taken))
   const open = $derived(taken.filter((t) => undecided(t.offering, t.picks).length))
-  const evals = $derived(allEvals(store.evals, offered))
+  const evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), offered))
   const clash = $derived(new Set(exams(offered).filter((r) => r.clash).map((r) => `${r.code} ${r.name}`)))
   const current = $derived(evals.find((e) => e.id === looking))
   const on = $derived((d: string) => evals.filter((e) => e.date === d))
@@ -132,7 +134,7 @@
   </div>
 </section>
 
-{#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={() => { editing = current; looking = null }} />{/if}
+{#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(x) => { editing = x; looking = null }} />{/if}
 {#if editing}<EvalForm e={editing === 'new' ? null : editing} day={only || view === 'day' ? at : ''} onclose={() => (editing = null)} />{/if}
 {#if choosing}<SectionSheet course={choosing} {taken} onclose={() => (choosing = null)} />{/if}
 

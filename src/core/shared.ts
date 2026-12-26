@@ -3,6 +3,7 @@ import type { Eval } from './evals'
 
 /** An eval someone posted for everyone in the course. */
 export interface SharedEval extends Eval { version: number; by: string; at: number; /** only sent to people who can edit it */ flags?: number }
+export const isShared = (e: Eval): e is SharedEval => 'version' in e
 export type SharedPost = SharedEval | { id: string; version: number; deleted: true }
 
 /**

@@ -3,6 +3,8 @@
   import type { Attachment } from '../data/db'
   import { prepare } from '../data/files'
   import { store } from '../data/store.svelte'
+  import { canPost, isShared } from '../core/shared'
+  import { codeKey } from '../core/cgpa'
   import Sheet from '../ui/Sheet.svelte'
   let { e, day = '', onclose }: { e: Eval | null; day?: string; onclose: () => void } = $props()
 
@@ -11,6 +13,8 @@
   // svelte-ignore state_referenced_locally
   const codes = [...new Set(store.courses.filter((c) => c.sem === store.sem && c.code).map((c) => c.code))]
   if (start?.code && !codes.includes(start.code)) codes.unshift(start.code)
+  /** Set when changing a post that everyone in the course sees. */
+  const posted = start && isShared(start) ? start : undefined
   const id = start && !start.official ? start.id : crypto.randomUUID()
   let f = $state({ kind: (start?.kind ?? (codes.length ? 'Quiz' : 'Reminder')) as EvalKind, code: start?.code ?? '', title: start?.title ?? '', date: start?.date ?? day, start: start?.start ?? '', end: start?.end ?? '', place: start?.place ?? '', note: start?.note ?? '', link: start?.link ?? '', seatLink: start?.seatLink ?? '' })
   let alerts = $state<number[]>(start?.alerts ?? [1440, 60])
@@ -20,6 +24,16 @@
   let more = $state(!!(start && (start.link || start.seatLink || start.end)))
   if (start && !start.official) store.filesOf(id).then((l) => { files = l; if (l.length) more = true })
   const personal = $derived(f.kind === 'Reminder')
+  const mayShare = $derived(!personal && !!f.code && !!store.me && canPost(store.me, codeKey(f.code)))
+  let share = $state(false)
+  let busy = $state(false)
+  const sharing = $derived(!!posted || (share && mayShare))
+  /** Runs something on the server. Closes if it worked, and says why if it didn't. */
+  async function online(run: () => Promise<void>) {
+    busy = true
+    try { await run(); onclose() } catch (err) { error = (err as Error).message }
+    busy = false
+  }
 
   async function attach(role: Attachment['role'], el: HTMLInputElement) {
     error = ''
@@ -36,6 +50,13 @@
     if (safeUrl(f.link) === null || safeUrl(f.seatLink) === null) return void (error = 'That link doesn’t look right. Paste the full web address.')
     const c = cleanEval({ ...f, id, title: f.title.trim(), place: f.place.trim(), note: f.note.trim(), code: personal ? '' : f.code, alerts: [...alerts], exam: start?.exam })
     if (!c) return void (error = 'Something here doesn’t look right. Check the date and times.')
+    if (sharing) {
+      if (files.length) return void (error = 'Photos and files can’t be shared yet. Remove them and paste a link instead.')
+      return online(async () => {
+        await store.postEval(c, posted)
+        if (start && !start.official && !posted) await store.dropEval(start.id) // it's the shared one now
+      })
+    }
     await store.putEval(c, [...files], dropped)
     onclose()
   }
@@ -50,7 +71,7 @@
 
 <Sheet title={!start ? 'Add' : start.official ? 'Add details' : 'Edit'} {onclose}>
   <form class="stack" onsubmit={save}>
-    <div class="kinds" role="group" aria-label="Type">{#each EVAL_KINDS as k}<button type="button" class="btn" aria-pressed={f.kind === k} onclick={() => (f.kind = k)}>{k}</button>{/each}</div>
+    <div class="kinds" role="group" aria-label="Type">{#each EVAL_KINDS.filter((k) => !posted || k !== 'Reminder') as k}<button type="button" class="btn" aria-pressed={f.kind === k} onclick={() => (f.kind = k)}>{k}</button>{/each}</div>
     {#if !personal}
       <label>Course<select id="ev-code" bind:value={f.code}><option value="">Choose a course</option>{#each codes as c}<option>{c}</option>{/each}</select></label>
       {#if !codes.length}<p class="small soft">Add this semester’s courses in Grades first.</p>{/if}
@@ -67,9 +88,12 @@
       {@render picker('seating', 'Add the seating plan')}{/if}
       <fieldset><legend class="small soft">Alert me before</legend><div class="kinds">{#each ALERTS as [m, t]}<button type="button" class="btn" aria-pressed={alerts.includes(m)} onclick={() => (alerts = alerts.includes(m) ? alerts.filter((a) => a !== m) : [...alerts, m])}>{t}</button>{/each}</div></fieldset>
     {:else}<button type="button" class="btn" onclick={() => (more = true)}>{personal ? 'Add link, photo or alerts' : 'Add notice, seating or alerts'}</button>{/if}
+    {#if posted}<p class="soft">Everyone taking {posted.code} sees this change.</p>
+    {:else if mayShare}<label class="check"><input id="ev-share" type="checkbox" bind:checked={share} />Share with everyone taking {f.code}</label>{/if}
     {#if error}<p role="alert" class="err">{error}</p>{/if}
-    <button class="btn main">Save</button>
-    {#if start && !start.official}<button type="button" class="btn bad" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
+    <button class="btn main" disabled={busy}>{posted ? 'Save for everyone' : sharing ? 'Share' : 'Save'}</button>
+    {#if posted}<button type="button" class="btn bad" disabled={busy} onclick={() => online(() => store.unpostEval(posted))}>Remove for everyone</button>
+    {:else if start && !start.official}<button type="button" class="btn bad" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
   </form>
 </Sheet>
 
@@ -78,5 +102,6 @@
   .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--s3); }
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
   .file { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); } .file span { overflow-wrap: anywhere; }
+  .check { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); font-size: 1rem; color: var(--ink); } .check input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
   fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 var(--s2); } .err { color: var(--bad); }
 </style>
