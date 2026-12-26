@@ -1,5 +1,5 @@
 import { MAX_FILE, SKETCH, canManage, cleanDetails, cleanLink, cleanTerms, label, linkKey, pdfProblem, spaced, whenOf, type Details, type Handled, type Resource, type ResourceChange, type State } from '../src/core/resources'
-import { canPost } from '../src/core/shared'
+import { canApproveUploads } from '../src/core/roles'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { logged } from './log'
@@ -23,6 +23,9 @@ function show(r: Row, u: User): Resource {
 }
 const handled = (r: Row, u: User): Handled => ({ ...show(r, u), state: r.state as State, reason: r.reason, by: r.by, mine: r.created_by === u.id })
 const named = (d: Details) => `${d.courses.map(spaced).join(', ')} ${label(d)}, ${whenOf(d)}`
+/** Students' own uploads aren't logged, only what's done by people with a role. It goes under a course they look after. */
+const note = (env: Env, u: User, action: string, d: Details, now: number, detail = '') =>
+  logged(env, u, { action, course: d.courses.find((c) => canApproveUploads(u, c)) ?? d.courses[0]!, target: named(d), detail }, now)
 
 async function find(env: Env, id: string) {
   const r = await env.DB.prepare(`${SELECT} WHERE r.id = ? AND r.state != 'sending'`).bind(id).first<Row>()
@@ -39,7 +42,7 @@ export async function listResources(env: Env, u: User, since: number) {
 
 /** What this person has to deal with, and what happened to their own uploads. */
 export async function listHandled(env: Env, u: User) {
-  const manages = u.admin || u.grants.length > 0
+  const manages = u.admin || u.roles.length > 0
   const [mine, waiting, reported, gone] = await env.DB.batch<Row>([
     env.DB.prepare(`${SELECT} WHERE r.created_by = ? AND r.state != 'sending' ORDER BY r.created_at DESC LIMIT 50`).bind(u.id),
     env.DB.prepare(`${SELECT} WHERE ? AND r.state = 'waiting' ORDER BY r.updated_at LIMIT 300`).bind(+manages),
@@ -83,7 +86,7 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
     if (alike) throw new Fail(409, `This says nearly the same as something already ${alike.state === 'live' ? 'here' : 'waiting for approval'}: ${named(details(alike))}.`, { alike: true })
   }
 
-  const trusted = d.courses.every((c) => canPost(u, c))
+  const trusted = d.courses.every((c) => canApproveUploads(u, c))
   const n = (await env.DB.prepare(`SELECT COUNT(*) AS today, (SELECT COUNT(*) FROM resources WHERE created_by = ?1 AND state = 'waiting') AS waiting FROM resources WHERE created_by = ?1 AND created_at > ?2`).bind(u.id, now - DAY).first<{ today: number; waiting: number }>())!
   if (n.today >= (trusted ? 300 : 30)) throw new Fail(429, 'That’s a lot for one day. Send the rest tomorrow.')
   if (!trusted && n.waiting >= 20) throw new Fail(429, 'You have 20 uploads waiting for approval. Send more once those are checked.')
@@ -94,7 +97,7 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
   const add = env.DB.prepare(`INSERT INTO resources (id, seq, state, body, same, sha, url, size, pages, created_by, created_at, updated_at, terms)
     SELECT ?1, ${state === 'live' ? NEXT : 'NULL'}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?12 WHERE ?7 = 0 OR (SELECT COALESCE(SUM(size), 0) FROM resources) + ?7 <= ?11`)
     .bind(id, state, JSON.stringify(d), same, sha, link?.href ?? null, link ? 0 : f.size, pages, u.id, now, limit, link ? '' : cleanTerms(f.terms))
-  const [done] = await env.DB.batch([add, ...(link ? [logged(env, u, trusted ? 'resource.publish' : 'resource.submit', id, named(d), now)] : [])]).catch(async (e) => {
+  const [done] = await env.DB.batch([add, ...(state === 'live' ? [note(env, u, 'resource.publish', d, now)] : [])]).catch(async (e) => {
     if (String(e).includes('UNIQUE') && String(e).includes('resources.same')) throw repeat(await env.DB.prepare(`${SELECT} WHERE r.same = ? AND r.state IN ('sending', 'waiting', 'live')`).bind(same).first<Row>())
     throw e
   })
@@ -123,10 +126,10 @@ export async function sendFile(env: Env, u: User, id: string, req: Request, now:
     throw new Fail(400, 'That file didn’t arrive in one piece. Try again.')
   }
   const d = details(r)
-  const trusted = d.courses.every((c) => canPost(u, c))
+  const trusted = d.courses.every((c) => canApproveUploads(u, c))
   const [done] = await env.DB.batch([
     env.DB.prepare(`UPDATE resources SET state = ?, seq = ${trusted ? NEXT : 'NULL'}, updated_at = ? WHERE id = ? AND state = 'sending'`).bind(trusted ? 'live' : 'waiting', now, id),
-    logged(env, u, trusted ? 'resource.publish' : 'resource.submit', id, named(d), now),
+    ...(trusted ? [note(env, u, 'resource.publish', d, now)] : []),
   ])
   if (!done!.meta.changes) { await env.FILES.delete(id); throw new Fail(404, 'That upload took too long. Try it again.') }
   return handled(await find(env, id), u)
@@ -155,7 +158,7 @@ export async function editResource(env: Env, u: User, id: string, x: any, now: n
   if (x.version !== r.version) throw stale()
   const [done] = await env.DB.batch([
     env.DB.prepare(`UPDATE resources SET body = ?, version = version + 1, seq = ${r.seq === null ? 'NULL' : NEXT} WHERE id = ? AND version = ?`).bind(JSON.stringify(d), id, r.version),
-    logged(env, u, 'resource.edit', id, `${named(old)} → ${named(d)}`, now),
+    note(env, u, 'resource.edit', old, now, `Now ${named(d)}`),
   ])
   if (!done!.meta.changes) throw stale()
   return handled(await find(env, id), u)
@@ -181,7 +184,7 @@ export async function decide(env: Env, u: User, id: string, x: any, now: number)
   if (!r.url && !r.size) throw new Fail(410, 'That file has been deleted for good.')
   const [done] = await env.DB.batch([
     env.DB.prepare(`UPDATE resources SET state = ?, reason = ?, version = version + 1, updated_at = ?, seq = ${move.to === 'rejected' && r.seq === null ? 'NULL' : NEXT} WHERE id = ? AND version = ?`).bind(move.to, reason, now, id, r.version),
-    logged(env, u, move.action, id, named(d) + (reason && `: ${reason}`), now),
+    note(env, u, move.action, d, now, reason),
     env.DB.prepare('DELETE FROM resource_flags WHERE resource = ?').bind(id),
   ]).catch((e) => { throw String(e).includes('resources.same') ? new Fail(409, 'The same thing has been added again since, so this can’t go back.') : e })
   if (!done!.meta.changes) throw stale()
@@ -189,14 +192,11 @@ export async function decide(env: Env, u: User, id: string, x: any, now: number)
 }
 
 /** Someone taking back their own upload before anyone has approved it. */
-export async function withdraw(env: Env, u: User, id: string, now: number) {
+export async function withdraw(env: Env, u: User, id: string) {
   const r = await find(env, id)
   if (r.created_by !== u.id || r.state !== 'waiting') throw new Fail(403, 'You can only take back your own uploads, before they’re approved.')
-  const [done] = await env.DB.batch([
-    env.DB.prepare("DELETE FROM resources WHERE id = ? AND state = 'waiting'").bind(id),
-    logged(env, u, 'resource.withdraw', id, named(details(r)), now),
-  ])
-  if (!done!.meta.changes) throw stale()
+  const done = await env.DB.prepare("DELETE FROM resources WHERE id = ? AND state = 'waiting'").bind(id).run()
+  if (!done.meta.changes) throw stale()
   await env.FILES.delete(id)
 }
 

@@ -1,0 +1,59 @@
+import { codeKey } from './cgpa'
+
+/**
+ * Who can do what. The server enforces this, and the app uses the same rules to
+ * decide what to show. The owner is set in Cloudflare (ADMIN_EMAILS), not here.
+ */
+export type Role = 'president' | 'rep2' | 'rep1' | 'course'
+export interface Rule {
+  name: string
+  what: string
+  /** how many per branch, or per course for 'course' */
+  max: number
+  /** who can add and remove them, besides the owner */
+  by: 'president' | null
+  /** the years whose courses they look after: CS F213 is second year. Empty for one course only. */
+  years: number[]
+}
+/** Change limits, years and who appoints whom here. Nothing else needs to change with them. */
+export const ROLES: Record<Role, Rule> = {
+  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves its reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
+  rep2: { name: 'Second-year rep', what: 'Posts evals and approves uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
+  rep1: { name: 'First-year rep', what: 'Posts evals and approves uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
+  course: { name: 'Course helper', what: 'Posts evals and approves uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
+}
+/** First-years of every branch take the same courses, so any first-year rep can look after them. */
+const SHARED_YEARS = [1]
+export interface HeldRole { role: Role; value: string }
+export interface Person { admin: boolean; roles?: HeldRole[] }
+
+const CODE = /^([A-Z]{2,5})[A-Z](\d)\d{2}[A-Z]*(-\d)?$/
+/** 'CSF213' belongs to branch 'CS'. */
+export const branchOf = (course: string) => CODE.exec(codeKey(course))?.[1]
+const yearOf = (course: string) => Number(CODE.exec(codeKey(course))?.[2])
+const has = (p: Person, role: Role, value: string | undefined) => !!value && !!p.roles?.some((r) => r.role === role && r.value === value)
+
+/** Post, change and remove evals, marking schemes and averages for a course. */
+export function canPost(p: Person, course: string): boolean {
+  const [key, branch, year] = [codeKey(course), branchOf(course), yearOf(course)]
+  return p.admin || !!p.roles?.some((r) => (r.role === 'course' ? r.value === key : (r.value === branch || SHARED_YEARS.includes(year)) && !!ROLES[r.role]?.years.includes(year)))
+}
+/** Approve or turn down uploaded notes, handouts and papers. */
+export const canApproveUploads = canPost
+/** Approve or turn down course reviews. */
+export const canApproveReviews = (p: Person, course: string) => p.admin || has(p, 'president', branchOf(course))
+/** Add or remove someone in this role. */
+export const canManage = (p: Person, role: Role, value: string) => p.admin || (ROLES[role].by === 'president' && has(p, 'president', value))
+/** Branches whose people and log they can see. Null means all of them. */
+export const managed = (p: Person): string[] | null => (p.admin ? null : (p.roles ?? []).filter((r) => r.role === 'president').map((r) => r.value))
+
+export interface LogEntry { id: number; at: number; email: string; name: string; action: string; branch: string; course: string; target: string; detail: string }
+/** What each entry in the change log reads as. Add new kinds here. */
+export const ACTIONS: Record<string, string> = {
+  'role.add': 'added', 'role.remove': 'removed',
+  'eval.add': 'posted', 'eval.edit': 'changed', 'eval.remove': 'removed',
+  'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
+  'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'removed the upload',
+  'resource.publish': 'added', 'resource.keep': 'kept the reported upload', 'resource.restore': 'put back',
+  'review.approve': 'approved a review of', 'review.reject': 'turned down a review of', 'review.hide': 'hid a review of', 'review.keep': 'kept a reported review of',
+}

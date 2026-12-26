@@ -1,5 +1,5 @@
 import { codeKey } from './cgpa'
-import { branchOf, canPost } from './shared'
+import { branchOf, canApproveUploads, type Person } from './roles'
 
 /** Handouts, notes and past papers. A file is always a PDF: photos are turned into one before they're sent. */
 export const KINDS = [['handout', 'Handout'], ['paper', 'Past paper'], ['notes', 'Notes'], ['practice', 'Practice'], ['other', 'Other']] as const
@@ -170,5 +170,5 @@ export function findResources(all: Resource[], f: Filter, titleOf: (key: string)
   return hits.sort(f.sort === 'new' ? (a, b) => b.at - a.at : f.sort === 'course' ? (a, b) => a.courses[0]!.localeCompare(b.courses[0]!) || latest(a, b) : latest)
 }
 
-/** Who can approve, edit and remove one: anyone who can post for a course it's under. */
-export const canManage = (u: Parameters<typeof canPost>[0], r: { courses: string[] }) => r.courses.some((c) => canPost(u, c))
+/** Who can approve, edit and remove one: anyone who approves uploads for a course it's under. */
+export const canManage = (u: Person, r: { courses: string[] }) => r.courses.some((c) => canApproveUploads(u, c))

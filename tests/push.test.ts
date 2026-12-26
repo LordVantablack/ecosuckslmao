@@ -37,7 +37,7 @@ beforeEach(async () => {
   await env.DB.prepare("INSERT INTO sessions VALUES ('s', 'u', 0)").run()
 })
 
-const user = { id: 'u', email: 'u@x', name: 'Prez', admin: true, grants: [] }
+const user = { id: 'u', email: 'u@x', name: 'Prez', admin: true, roles: [] }
 const quiz = { kind: 'Quiz', code: 'CS F213', title: 'Quiz 2', date: '2027-02-14', start: '16:00', end: '17:00', place: 'LT1', note: '', link: '', seatLink: '', alerts: [] }
 const device = (n: number, courses = ['CS F213'], alerts = [1440, 60], endpoint = `https://fcm.googleapis.com/fcm/send/${n}`) =>
   N.saveDevice(env, user, 's', { sub: { endpoint, keys: { p256dh: b64(phone.getPublicKey()), auth: b64(auth) } }, courses, alerts }, now)
@@ -52,7 +52,8 @@ async function deliver(status = (_: string) => 201) {
   }
   for (const j of jobs.splice(0)) { await N.run(env, j, now, post) }
   for (const j of jobs.splice(0)) await N.run(env, j, now, post)
-  return seen.map(({ to, title, body }) => ({ to, title, body }))
+  // Phones are messaged at the same time, so they can finish in any order.
+  return seen.map(({ to, title, body }) => ({ to, title, body })).sort((a, b) => a.to.localeCompare(b.to))
 }
 /** What a phone does to read a message, written separately from the server's code. */
 function open(body: Uint8Array) {

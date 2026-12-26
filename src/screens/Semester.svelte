@@ -4,6 +4,8 @@
   import { LETTERS, OTHER, isLetter } from '../core/grades'
   import { codeKey } from '../core/cgpa'
   import { withShared } from '../core/shared'
+  import { branchOf } from '../core/roles'
+  import { open } from '../data/open.svelte'
   import { semName } from '../core/semesters'
   import type { Course, Grade } from '../core/types'
   import { store } from '../data/store.svelte'
@@ -61,7 +63,7 @@
 </script>
 
 <section aria-label="Your grades">
-  <h1 class="soft">CGPA</h1>
+  <div class="top"><h1 class="soft">CGPA</h1><button class="btn" onclick={() => (open.search = true)}>Search</button></div>
   <p class="hero num" data-cgpa>{show(total)}</p>
   <p class="soft moved num">{#if moved}{moved.way ? `${moved.way} ${moved.by} in ${moved.sem}` : `Unchanged in ${moved.sem}`}{:else if total.units}Over {total.units} units{:else}&nbsp;{/if}</p>
 
@@ -74,7 +76,7 @@
   <div class="list">
     {#each list as c (c.id)}
       <div class="course">
-        <button class="info" onclick={() => (editing = c)} aria-label="Edit {c.code} {c.title}">
+        <button class="info" onclick={() => (branchOf(c.code) ? (open.course = codeKey(c.code)) : (editing = c))} aria-label="Open {c.code} {c.title}">
           <span class="name">{c.title || c.code}</span>
           <span class="small soft num">{c.title ? `${c.code}${c.code ? ' · ' : ''}` : ''}{c.units} {c.units === 1 ? 'unit' : 'units'}</span>
         </button>
@@ -102,7 +104,8 @@
 {#if editing}<CourseSheet course={editing === 'new' ? null : editing} onclose={() => (editing = null)} />{/if}
 
 <style>
-  h1 { font-size: 1rem; font-weight: 400; padding-top: var(--s4); }
+  h1 { font-size: 1rem; font-weight: 400; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding-top: var(--s3); }
   .hero { font-size: var(--t-hero); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
   .moved { margin: var(--s2) 0 var(--s4); }
   .next { width: 100%; min-height: var(--tap); margin-bottom: var(--s4); padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; }

@@ -4,6 +4,8 @@
   import { makeBackup, readBackup, readEvals } from '../data/backup'
   import credits from '../data/credits.txt?raw'
   import Account from './Account.svelte'
+  import Admin from './Admin.svelte'
+  import Approvals from './Approvals.svelte'
   import ImportSheet from './ImportSheet.svelte'
   import { store } from '../data/store.svelte'
 
@@ -47,7 +49,7 @@
 </script>
 
 <section class="wrap">
-  {#if !__PREVIEW__}<Account />{/if}
+  {#if !__PREVIEW__}<Account /><Approvals /><Admin />{/if}
   <div>
     <h2>Links</h2>
     <ul>{#each links as [n, d, u]}<li><a href={u} target="_blank" rel="noreferrer"><b>{n}</b><span class="small soft">{d}</span></a></li>{/each}</ul>

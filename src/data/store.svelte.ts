@@ -164,7 +164,7 @@ class Store {
     if (r) {
       const { state, reason, by, mine, ...plain } = r
       this.resources = [...this.resources.filter((x) => x.id !== r.id), ...(state === 'live' ? [plain] : [])]
-      if (this.saving) await (state === 'live' ? db.resources.put(plain) : db.resources.delete(r.id)).catch(() => {})
+      if (this.saving) await Promise.resolve(state === 'live' ? db.resources.put(plain) : db.resources.delete(r.id)).catch(() => {})
     }
     await this.loadHandling().catch(() => {})
     return r

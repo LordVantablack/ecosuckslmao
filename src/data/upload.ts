@@ -41,8 +41,8 @@ async function look(bytes: Uint8Array, shrink: boolean, tell: (s: string) => voi
     const doc = await task.promise
     if (doc.numPages > MAX_PAGES) throw new Error(`That’s over ${MAX_PAGES} pages. Share it as a link instead.`)
     const [files, scripts, action] = await Promise.all([doc.getAttachments(), doc.getJSActions(), doc.getOpenAction()])
-    if (files && Object.keys(files).length) throw new Error('That PDF has other files packed inside it, so it can’t be shared.')
-    if (scripts || (action as any)?.action === 'JavaScript') throw new Error('That PDF runs a script when it’s opened, so it can’t be shared. Print it to a new PDF and try that.')
+    if (files && (files instanceof Map ? files.size : Object.keys(files).length)) throw new Error('That PDF has other files packed inside it, so it can’t be shared.')
+    if (scripts || action?.get('action') === 'JavaScript') throw new Error('That PDF runs a script when it’s opened, so it can’t be shared. Print it to a new PDF and try that.')
     let text = ''
     for (let n = 1; n <= doc.numPages && text.length < 400_000; n++) {
       alive()

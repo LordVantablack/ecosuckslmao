@@ -3,7 +3,8 @@
   import type { Attachment } from '../data/db'
   import { prepare } from '../data/files'
   import { store } from '../data/store.svelte'
-  import { canPost, isShared } from '../core/shared'
+  import { canPost } from '../core/roles'
+  import { isShared } from '../core/shared'
   import { codeKey } from '../core/cgpa'
   import Sheet from '../ui/Sheet.svelte'
   let { e, day = '', onclose }: { e: Eval | null; day?: string; onclose: () => void } = $props()
