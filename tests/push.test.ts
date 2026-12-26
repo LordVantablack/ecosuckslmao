@@ -52,7 +52,8 @@ async function deliver(status = (_: string) => 201) {
   }
   for (const j of jobs.splice(0)) { await N.run(env, j, now, post) }
   for (const j of jobs.splice(0)) await N.run(env, j, now, post)
-  return seen.map(({ to, title, body }) => ({ to, title, body }))
+  // Phones are messaged at the same time, so they can finish in any order.
+  return seen.map(({ to, title, body }) => ({ to, title, body })).sort((a, b) => a.to.localeCompare(b.to))
 }
 /** What a phone does to read a message, written separately from the server's code. */
 function open(body: Uint8Array) {
