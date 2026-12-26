@@ -30,23 +30,29 @@
   })
 </script>
 
+<div class={['all', wide.current && 'wide']}>
 <h1>Academics</h1>
 <div class={['parts', wide.current && 'two']}>
   {#if wide.current}<div><Cgpa /></div>{/if}
-  <div>
+  <div class="side">
     <Tray label="Academics" options={wide.current ? all.slice(1) : all} value={part} onpick={(p) => { academics.part = p; if (!wide.current) scrollTo(0, 0) }} />
-    {#key part}<div in:place>{#if part === 'cgpa'}<Cgpa />{:else if part === 'marks'}<Marks onopen={(id) => (course = id)} />{:else}<Target />{/if}</div>{/key}
+    {#key part}<div class="part" in:place>{#if part === 'cgpa'}<Cgpa />{:else if part === 'marks'}<Marks onopen={(id) => (course = id)} />{:else}<Target />{/if}</div>{/key}
   </div>
 </div>
 <button class="private flat" onclick={() => (privacy = true)}><Icon name="lock" size={16} />Your grades aren’t saved by us</button>
+</div>
 
 {#if course}<MarksCourse id={course} onclose={() => (course = null)} />{/if}
 {#if privacy}<PrivacySheet onclose={() => (privacy = false)} />{/if}
 
 <style>
-  h1 { min-height: 56px; display: flex; align-items: center; font-size: 1.25rem; }
-  .parts { min-height: calc(100dvh - env(safe-area-inset-top) - var(--nav) - 100px); }
-  .two { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; }
-  .private { position: sticky; bottom: var(--nav); z-index: 1; width: 100%; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg); color: var(--ink-soft); font-size: var(--t-small); }
-  .private:active { opacity: 1; }
+  /* The font's own line height, as drawn. Everything opened from here takes it too. */
+  .all { line-height: normal; min-height: calc(100dvh - env(safe-area-inset-top) - var(--nav)); display: flex; flex-direction: column; }
+  h1 { flex: none; height: 56px; display: flex; align-items: center; font-size: 1.25rem; }
+  /* Each part fills the screen, so what belongs at the bottom sits there on any phone. */
+  .parts, .side, .part { flex: 1; display: flex; flex-direction: column; }
+  .part > :global(section) { flex: 1; display: flex; flex-direction: column; }
+  .wide { min-height: 0; }
+  .two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; }
+  .private { position: sticky; bottom: var(--nav); z-index: 1; flex: none; width: 100%; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg); color: var(--ink-soft); font-size: 0.875rem; }
 </style>

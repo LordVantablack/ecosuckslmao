@@ -8,7 +8,6 @@
   import { open } from '../../data/open.svelte'
   import { store } from '../../data/store.svelte'
   import Count from '../../ui/Count.svelte'
-  import Icon from '../../ui/Icon.svelte'
   import Sheet from '../../ui/Sheet.svelte'
   import { place } from '../../ui/motion'
   import CourseSheet from '../CourseSheet.svelte'
@@ -53,7 +52,7 @@
         {#if past}{#if before.units}Was {show(before)}<br />before {semName(sem)}{:else}{semName(sem)} was<br />your first semester{/if}
         {:else}
           {#if moved !== null && term.units}{Math.abs(moved) < 0.005 ? 'No change' : `${moved > 0 ? 'Up' : 'Down'} ${Math.abs(moved).toFixed(2)}`} {graded < list.length ? 'so far.' : `in ${semName(sem)}`}<br />{/if}
-          {#if picks}<b><Count value={show(expectedCgpa(store.courses))} /></b> {graded ? 'if the rest hold' : `with the ${picks === 1 ? 'grade' : picks} ${picks === 1 ? '' : 'grades '}you expect`}
+          {#if picks}<b><Count value={show(expectedCgpa(store.courses))} /></b> {#if graded}if the rest hold{:else}with the {picks}<br />{picks === 1 ? 'grade' : 'grades'} you expect{/if}
           {:else if moved === null}{total.units ? `Over ${total.units} units` : 'Add your grades to see it'}{/if}
         {/if}
       </p>
@@ -61,7 +60,7 @@
     <SemBars />
   </div>
 
-  <div class="head"><button class="sem" onclick={() => (choosing = true)}><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2><Icon name="down" size={18} weight={2.4} /></button><span class="soft">{right}</span></div>
+  <div class="head"><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2><span class="soft">{right}</span></div>
   {#key sem}
     <div in:place>
       {#each list as c (c.id)}
@@ -78,7 +77,8 @@
   {/if}
   <div class="add">
     <button class="btn" onclick={() => (editing = 'new')}>Add a course</button>
-    {#if semRank(sem) > semRank(store.sem)}<button class="btn" onclick={() => { store.setSem(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
+    <button class="btn" onclick={() => (choosing = true)}>Another semester</button>
+    {#if semRank(sem) > semRank(store.sem)}<button class="btn both" onclick={() => { store.setSem(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
   </div>
 </section>
 
@@ -90,15 +90,14 @@
 </Sheet>{/if}
 
 <style>
-  .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); padding-block: var(--s5) var(--s2); }
+  .hero { flex: none; height: 178px; padding-bottom: var(--s2); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
   .hero > div { flex: none; }
-  h2 { font-size: var(--t-body); } .hero h2 { font-weight: 500; }
+  h2 { font-size: var(--t-body); line-height: normal; } .hero h2 { font-weight: 500; }
   .big { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
-  .line { max-width: 150px; margin-top: var(--s3); min-height: 2.6em; font-size: 0.9375rem; line-height: 1.3; } .line b { color: var(--ink); }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; text-align: end; }
-  .sem { min-height: var(--tap); padding: 0; display: flex; align-items: center; gap: var(--s1); }
+  .line { margin-top: var(--s3); min-height: 2.6em; font-size: 0.9375rem; line-height: 1.3; } .line b { color: var(--ink); }
+  .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; text-align: end; }
   .none { display: grid; justify-items: start; gap: var(--s3); padding-block: var(--s5); border-top: 1px solid var(--line); }
-  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: var(--t-small); }
-  .add { display: grid; gap: var(--s2); padding-block: var(--s4) var(--s2); }
-  .sems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .sems .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; } .sems span { font-weight: 500; font-size: var(--t-small); }
+  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: 0.875rem; }
+  .add { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-block: 38px var(--s2); } .add .btn { min-height: 52px; } .both { grid-column: 1 / -1; }
+  .sems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .sems .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; } .sems span { font-weight: 500; font-size: 0.875rem; }
 </style>

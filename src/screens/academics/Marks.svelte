@@ -37,10 +37,11 @@
 {#if adding}<AddScore id={null} onclose={() => (adding = false)} />{/if}
 
 <style>
+  section { --row: 58px; }
   .next { padding-top: 14px; }
-  .head { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; } h2 { font-size: var(--t-body); }
+  .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; } h2 { font-size: var(--t-body); line-height: normal; }
   .sum { flex: none; font-size: 1.3125rem; font-weight: 800; }
   .none { padding-block: var(--s5); border-top: 1px solid var(--line); }
-  .add { position: sticky; bottom: calc(var(--nav) + 44px); margin-top: var(--s3); padding-top: var(--s2); background: var(--bg); }
-  .add .btn { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
+  .add { position: sticky; bottom: calc(var(--nav) + 44px); margin-top: auto; padding-top: var(--s2); background: var(--bg); }
+  .add .btn { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
 </style>
