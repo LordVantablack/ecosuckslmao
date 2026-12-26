@@ -24,11 +24,3 @@ export function withShared(mine: Eval[], shared: SharedEval[], codes: string[]):
   })
   return [...mine.filter((e) => !used.has(e)), ...theirs]
 }
-
-const CODE = /^([A-Z]{2,5})[A-Z]\d{3}[A-Z]*(-\d)?$/
-/** 'CSF213' belongs to branch 'CS'. */
-export const branchOf = (key: string) => CODE.exec(key)?.[1]
-/** Whether someone may post for a course. The server checks this, and the app uses it to decide what to show. */
-export function canPost(u: { admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[] }, course: string): boolean {
-  return u.admin || u.grants.some((g) => (g.kind === 'course' ? g.value === course : g.value === branchOf(course)))
-}

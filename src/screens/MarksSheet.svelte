@@ -4,7 +4,7 @@
   import { codeKey } from '../core/cgpa'
   import { nowParts } from '../core/evals'
   import { offer, sameScheme, termOf, type Scheme } from '../core/scheme'
-  import { canPost } from '../core/shared'
+  import { canPost } from '../core/roles'
   import type { Letter } from '../core/types'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
