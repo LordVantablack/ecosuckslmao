@@ -48,7 +48,7 @@
   const head = $derived(!r ? 'No longer here' : mode === 'report' ? 'What’s wrong with it?' : mode === 'edit' ? 'Edit details' : mode === 'remove' ? 'Take it down?' : mode === 'back' ? 'Take it back?' : label(r))
 </script>
 
-<Sheet title={head} {onclose}>
+<Sheet close title={head} {onclose}>
   {#if !r}<p class="soft">This has been taken down.</p>
   {:else if mode === 'edit'}
     <DetailsForm bind:d id="fix" />
@@ -90,8 +90,9 @@
 
 <style>
   h3 { font-size: var(--t-small); font-weight: 600; } .reports { padding: var(--s3) var(--s4); background: var(--panel); }
-  .facts { padding-bottom: var(--s1); line-height: 1.45; } .meta { margin-top: 6px; font-size: 0.9375rem; line-height: 1.35; }
-  .report { gap: var(--s4); } .report .meta { margin-top: -4px; } .report .row .btn { min-height: 44px; padding: 0 14px; font-size: 0.9375rem; }
+  .facts { padding-bottom: 6px; line-height: 1.45; } .meta { margin-top: 6px; font-size: 0.9375rem; line-height: 1.35; }
+  .report { gap: var(--s4); } .report .meta { margin-top: -4px; } .report .main { margin-top: var(--s1); } label { gap: 6px; } .report .row .btn { min-height: 44px; padding: 0 14px; font-size: 0.9375rem; }
+  .btn { min-height: 52px; font-size: var(--t-body); }
   .list { display: grid; gap: 10px; }
   .go { display: grid; place-items: center; text-decoration: none; }
   .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; }

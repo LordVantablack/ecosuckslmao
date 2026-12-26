@@ -33,7 +33,7 @@
 
 <style>
   .in { display: grid; margin-bottom: 24px; padding: 14px var(--s4) var(--s2); border: 2px solid var(--ink); }
-  h2 { font-size: var(--t-body); } p { margin: var(--s1) 0 6px; font-size: 1rem; line-height: 1.4; }
+  h2 { font-size: var(--t-body); line-height: normal; } p { margin: var(--s1) 0 6px; font-size: 1rem; line-height: 1.4; }
   .links { gap: var(--s5); } .links button { min-height: 44px; padding: 0; font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   .acts { padding-block: var(--s2); }
 </style>

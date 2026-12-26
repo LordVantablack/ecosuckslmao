@@ -19,7 +19,7 @@
 {:else if sum}<p>{sum.count} {sum.count === 1 ? 'review' : 'reviews'} so far. The average shows from {ENOUGH}, so that one person can’t swing it.</p>{/if}
 
 <style>
-  .scales { margin-top: 14px; }
+  .scales { margin-top: var(--scales, 14px); }
   .score { display: flex; align-items: flex-end; gap: 14px; font-size: 1rem; line-height: 1.35; } .score b { font-size: 4.5rem; line-height: 0.86; letter-spacing: -0.03em; }
   .scale { display: grid; grid-template-columns: 84px 1fr; align-items: center; min-height: 46px; } .scale > b { font-size: 1rem; font-weight: 600; }
   .track { position: relative; height: 14px; }

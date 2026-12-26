@@ -106,7 +106,7 @@
   {/if}
 {/snippet}
 
-<Page {title} above={spaced(code)} bar {onclose}>
+<Page {title} above={spaced(code)} icon="arrow" nav {onclose}>
 <div class="in">
   <p class="about soft">{[units && `${units} ${units === 1 ? 'unit' : 'units'}`, branch].filter(Boolean).join(', ')}</p>
 
@@ -149,19 +149,19 @@
 
 <style>
   .in { display: flex; flex-direction: column; margin-top: calc(-1 * var(--s5)); }
-  .about { margin: var(--s2) 0 18px; line-height: 1.2; }
+  .about { margin: var(--s2) 0 18px; }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
   section { padding-top: var(--s3); }
   .classes { display: grid; gap: var(--gap); padding: 0; } .classes > .btn { min-height: 52px; }
-  .block { padding: var(--s4); line-height: 1.2; font-weight: 600; }
+  .block { padding: var(--s4); line-height: normal; font-weight: 600; }
   .split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); } .split > :last-child:not(:first-child) { text-align: end; }
   .first .split:first-child { align-items: flex-start; }
   .when { margin-top: var(--s1); font-size: 1.125rem; } .when b { font-weight: 700; } .first .when { margin-top: 14px; font-size: 1.625rem; }
   .days { margin-top: var(--s1); font-weight: 500; font-size: 1rem; }
-  .files { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; margin-top: var(--s5); padding: var(--s2) 14px var(--s2) var(--s4); text-align: start; line-height: 1.25; }
-  .files b, .files .soft { display: block; } .files .soft { font-size: 0.9375rem; font-weight: 500; }
+  .files { font-size: var(--t-body); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; margin-top: var(--s5); padding: var(--s2) 14px var(--s2) var(--s4); text-align: start; line-height: 1.25; }
+  .files b, .files .soft { display: block; } .files b { font-weight: 700; } .files .soft { font-size: 0.9375rem; font-weight: 500; }
   .files + .reviews { padding-top: 18px; } .about + .reviews { padding-top: 0; }
-  .acts { display: flex; gap: 10px; margin-top: 14px; } .other .acts { margin-top: var(--s3); } .acts .btn { flex: 1; min-height: 52px; }
+  .acts { display: flex; gap: 10px; margin-top: 14px; } .other { --scales: 18px; } .other .acts { margin-top: var(--s3); } .acts .btn, .classes > .btn { flex: 1; min-height: 52px; font-size: var(--t-body); }
   .note { margin-top: 10px; font-size: 0.9375rem; line-height: 1.35; }
   .go { display: inline-grid; place-items: center; margin-top: var(--s3); text-decoration: none; }
   .gone { padding: var(--s2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }

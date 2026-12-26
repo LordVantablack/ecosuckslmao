@@ -32,7 +32,7 @@
 
 {#snippet course(key: string, title: string, u: number | null)}
   {@const r = browse.ratings[key]}
-  <Row tall={60} name={title || spaced(key)} sub="{spaced(key)}{units(u)}" onclick={() => (open.course = key)}>
+  <Row tall={61} name={title || spaced(key)} sub="{spaced(key)}{units(u)}" onclick={() => (open.course = key)}>
     {#snippet lead()}<Mark code={key} />{/snippet}
     {#snippet end()}<span class="end">{#if r?.stars}<b>{r.stars}</b>{/if}{#if r}<span class="small soft">{r.count} {r.count === 1 ? 'review' : 'reviews'}</span>{/if}</span>{/snippet}
   </Row>

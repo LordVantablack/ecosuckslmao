@@ -46,7 +46,7 @@
   <div class="two pair" role="group" aria-label={label}>{#each names as n, i}<button type="button" class="btn" aria-pressed={at === i} onclick={() => pick(i)}>{n}</button>{/each}</div>
 {/snippet}
 
-<Page title={r.mine ? 'Edit your review' : 'Write a review'} above={title} {onclose}>
+<Page title={r.mine ? 'Edit your review' : 'Write a review'} above={title} icon="arrow" small {onclose}>
   <form onsubmit={send}>
     <section><h2>Overall</h2>{@render tiles('rv-stars', 'Overall, out of 5', f.stars, (n) => (f.stars = n))}</section>
     <section><h2>Would you take it again?</h2>{@render pair('Would you take it again?', ['Yes', 'No'], f.again === null ? -1 : f.again ? 0 : 1, (i) => (f.again = i === 0))}</section>
@@ -72,14 +72,15 @@
 </Page>
 
 <style>
+  label { gap: 6px; }
   form { display: grid; gap: 22px; margin-top: 2px; }
   section { display: grid; gap: 10px; }
-  h2 { font-size: var(--t-body); } h2 span { font-weight: 500; color: var(--ink-soft); }
+  h2 { font-size: var(--t-body); line-height: normal; } h2 span { font-weight: 500; color: var(--ink-soft); }
   h2 label { display: inline; font-size: inherit; color: inherit; }
   .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s2); }
   .tiles .btn { padding: 0; font-size: 1.125rem; }
   .big .btn { min-height: 60px; font-size: 1.5rem; }
-  .pair { gap: var(--s2) !important; } .pair .btn, .btn.main { min-height: 52px; }
+  .pair { gap: var(--s2) !important; } .pair .btn, .btn.main { min-height: 52px; font-size: var(--t-body); }
   .ends { display: flex; justify-content: space-between; margin-top: -6px; font-size: 0.875rem; }
   textarea { line-height: 1.4; padding: var(--s3); resize: none; }
   .under { display: flex; justify-content: space-between; gap: var(--s3); margin-top: -6px; font-size: 0.9375rem; line-height: 1.35; } .under .num { flex: none; }

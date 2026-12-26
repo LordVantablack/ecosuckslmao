@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import Icon from '../ui/Icon.svelte'
   /** One line in a list: a name, a quieter line under it, and something at either end. An arrow if there's nothing at the end. */
-  let { name, sub = '', lead, end, tall = 62, onclick }: { name: string; sub?: string; lead?: Snippet; end?: Snippet; tall?: number; onclick: () => void } = $props()
+  let { name, sub = '', lead, end, tall = 63, onclick }: { name: string; sub?: string; lead?: Snippet; end?: Snippet; tall?: number; onclick: () => void } = $props()
 </script>
 
 <button class="flat" style:min-height="{tall}px" {onclick}>

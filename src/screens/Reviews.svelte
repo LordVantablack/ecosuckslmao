@@ -38,7 +38,7 @@
   })
 </script>
 
-<Page title="Reviews" above={title} {onclose}>
+<Page title="Reviews" above={title} icon="arrow" small {onclose}>
 <div class="in">
   <div class="mine" bind:this={card}>{#if r.mine}<MyReviewCard {r} {onwrite} />{/if}</div>
   <ReviewSummary list={shown} />
@@ -60,7 +60,7 @@
 </Page>
 
 {#if reporting}
-  <Sheet title="What’s wrong with it?" onclose={() => (reporting = null)}>
+  <Sheet close title="What’s wrong with it?" onclose={() => (reporting = null)}>
     <form class="stack" onsubmit={report}>
       <label>Whoever approves reviews for this course sees this, but not who sent it.<input id="rv-report" bind:value={reason} maxlength={WHY_MAX} required autocomplete="off" /></label>
       {#if error}<p role="alert" class="error" transition:grow><Icon name="alert" /><span>{error}</span></p>{/if}
@@ -72,10 +72,10 @@
 <style>
   .mine:empty { display: none; }
   article { padding: var(--s4) 0 6px; border-top: 1px solid var(--line); background: var(--bg); }
-  .in { display: flex; flex-direction: column; margin-top: -2px; } .picks { margin: var(--s4) 0; } .meta { font-size: 0.9375rem; }
+  .in { display: flex; flex-direction: column; margin-top: -2px; --scales: 16px; } .picks { margin: var(--s4) 0; } .meta { font-size: 0.9375rem; }
   .by { display: flex; align-items: center; gap: var(--s3); line-height: 1.3; } .by p b { font-weight: 600; }
   .stars { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); font-size: 1.375rem; }
   .text { margin-top: var(--s3); text-wrap: pretty; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
   .report { min-height: 44px; padding: 0; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
-  .bar { position: sticky; inset-block-end: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; } .bar .btn { min-height: 52px; }
+  .bar { position: sticky; inset-block-end: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s5) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; } .bar .btn { min-height: 52px; font-size: var(--t-body); }
 </style>

@@ -14,7 +14,7 @@
     <b>{label(r)}</b>
     <span class="soft num">{[...(codes || r.courses.length > 1 ? r.courses.map((c) => titleOf(c) || spaced(c)) : []), ...(brief ? [when] : r.url ? [kind, what, when] : [kind, when, what])].filter(Boolean).join(', ')}</span>
   </a>
-  <button class={[r.flags && 'flagged']} aria-label="About {label(r)}, {whenOf(r)}" onclick={() => (open.resource = r.id)}>{#if r.flags}Reported{:else}<Icon name="dots" size={22} weight={2.2} />{/if}</button>
+  <button class={[r.flags && 'flagged']} aria-label="About {label(r)}, {whenOf(r)}" onclick={() => (open.resource = r.id)}>{#if r.flags}Reported{:else}<Icon name="dots" size={22} weight={1.1} />{/if}</button>
 </li>
 
 <style>

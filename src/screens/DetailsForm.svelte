@@ -50,9 +50,10 @@
 </div>
 
 <style>
+  label { gap: 6px; }
   .form { display: grid; gap: 22px; } .two + label { margin-top: -4px; }
   section { display: grid; gap: 10px; }
-  h3 { font-size: var(--t-body); font-weight: 700; }
+  h3 { line-height: normal; font-size: var(--t-body); font-weight: 700; }
   .row .btn { min-height: 44px; padding: 0 14px; font-size: 0.9375rem; }
   .tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
   .tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

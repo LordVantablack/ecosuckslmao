@@ -6,7 +6,7 @@
 </script>
 
 <span class={['btn press', value !== plain && 'on']}>
-  <span aria-hidden="true">{name}</span><Icon name="down" size={18} weight={2.4} />
+  <span aria-hidden="true">{name}</span><Icon name="drop" size={18} weight={2.4} />
   <select {id} aria-label={label} value={String(value)} onchange={(e) => onpick(options[e.currentTarget.selectedIndex]![0])}>{#each options as [v, t] (v)}<option value={String(v)}>{t}</option>{/each}</select>
 </span>
 

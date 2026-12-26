@@ -21,8 +21,9 @@
   const go = (codes: string[]) => { open.course = codes.find((c) => browse.mine.has(c)) ?? codes[0]!; open.professor = null }
 </script>
 
-<Page title={name} above="Professor" bar {onclose}>
+<Page title={name} above="Professor" icon="arrow" nav heading={false} {onclose}>
 <div class="in">
+  <h1>{name}</h1>
   {#if p?.mail}
     <div>
       <dl><div><dt>Mail</dt><dd><a href="mailto:{p.mail}">{p.mail}</a></dd></div>{#if p.room}<div><dt>Room</dt><dd>{p.room}</dd></div>{/if}</dl>
@@ -49,8 +50,9 @@
 
 <style>
   .in { display: flex; flex-direction: column; }
+  h1 { margin: var(--s2) 0 var(--s5); font-size: 2.25rem; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; }
   dl { margin: 0; }
-  dl div { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 52px; border-top: 1px solid var(--line); }
+  dl div { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 53px; border-top: 1px solid var(--line); }
   dt { color: var(--ink-soft); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } dd a { display: flex; align-items: center; min-height: 48px; text-decoration: none; }
   a { color: inherit; text-underline-offset: 3px; }
   section { display: grid; gap: var(--gap); } h2 { margin-bottom: calc(-1 * var(--gap)); } div:has(> dl) + section { padding-top: var(--s4); } .rows { gap: 0; padding-top: var(--s5); } .rows h2 { margin: 0; }

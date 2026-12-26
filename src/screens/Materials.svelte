@@ -53,7 +53,7 @@
   const counts = $derived<Record<Tab, number>>({ files: files.length, courses: courses.length, professors: profs.length, evals: evals.length })
   const NAMES = [['files', 'Files'], ['courses', 'Courses'], ['professors', 'Professors'], ['evals', 'Evals']] as const
   const many = (n: number) => (n >= 60 ? '60+' : String(n))
-  const tabs = $derived(NAMES.map(([id, name]) => [id, name, ...(q ? [id === 'courses' ? many(counts[id]) : String(counts[id])] : [])] as const))
+  const tabs = $derived(NAMES.map(([id, name]): [Tab, string, string?] => (q ? [id, name, id === 'courses' ? many(counts[id]) : String(counts[id])] : [id, name])))
   const alone = $derived(browse.reach === 'set' && browse.picked.length === 1 ? titleOf(browse.picked[0]!) : '')
   const HINT: Record<Tab, string> = { files: 'Course, topic or “midsem 2024”', courses: 'Course name or code', professors: 'Professor or course', evals: 'Course or eval' }
   let box: HTMLInputElement
