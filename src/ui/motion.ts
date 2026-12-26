@@ -65,3 +65,5 @@ export function turn(_: Element, way: number): TransitionConfig {
 export const grow = (el: Element): TransitionConfig => prefersReducedMotion.current ? { duration: 0 } : slide(el, { duration: ms('--slide'), easing: ease('--ease') })
 /** For `animate:flip={shuffle()}` on a list whose rows move, join or leave. */
 export const shuffle = () => ({ duration: prefersReducedMotion.current ? 0 : ms('--slide'), easing: ease('--ease') })
+/** A number on its way to a new value. Used by Count. */
+export const counting = () => ({ duration: prefersReducedMotion.current ? 0 : ms('--count'), easing: ease('--ease') })
