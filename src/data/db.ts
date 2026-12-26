@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { Ignored, OwnBreak, SharedBreak } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import type { SharedScheme } from '../core/scheme'
 import type { Resource } from '../core/resources'
@@ -24,6 +25,10 @@ export class CgDb extends Dexie {
   resources!: Table<Resource, string>
   synced!: Table<Synced, string>
   passes!: Table<Pass, string>
+  /** Days with no classes for everyone. */
+  breaks!: Table<SharedBreak, string>
+  ownBreaks!: Table<OwnBreak, string>
+  ignoredBreaks!: Table<Ignored, string>
   constructor(name = 'cg') {
     super(name)
     this.version(1).stores({ courses: 'id, sem', settings: 'key' })
@@ -33,5 +38,6 @@ export class CgDb extends Dexie {
     this.version(5).stores({ synced: 'key' })
     this.version(6).stores({ resources: 'id' })
     this.version(7).stores({ passes: 'id' })
+    this.version(8).stores({ breaks: 'id', ownBreaks: 'id', ignoredBreaks: 'id' })
   }
 }

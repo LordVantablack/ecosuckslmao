@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie'
 import type { Course, Grade, Letter } from '../core/types'
 import { NEW_PROFILE, type Profile } from '../core/account'
+import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBreak, type SharedBreak } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
@@ -9,7 +10,7 @@ import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
-import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
+import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeBreak, removeReview, removeScheme, saveBreak, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
@@ -21,6 +22,10 @@ class Store {
   evals = $state.raw<Eval[]>([])
   /** What others have posted, for every course. withShared picks out yours. */
   shared = $state.raw<SharedEval[]>([])
+  /** Days with no classes: for everyone, your own, and the ones for everyone you've turned off. Screens ask noClasses() instead. */
+  breaks = $state.raw<SharedBreak[]>([])
+  ownBreaks = $state.raw<OwnBreak[]>([])
+  ignored = $state.raw<Ignored[]>([])
   schemes = $state.raw<SharedScheme[]>([])
   /** Handouts, notes and papers for every course, so searching them works offline. */
   resources = $state.raw<Resource[]>([])
@@ -59,7 +64,9 @@ class Store {
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
+      ;[this.breaks, this.ownBreaks, this.ignored] = await Promise.all([db.breaks.toArray(), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])
       this.#whose(owner?.value)
+      liveQuery(() => Promise.all([db.breaks.toArray(), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])).subscribe({ next: ([all, own, off]) => { this.breaks = all; this.ownBreaks = own; this.ignored = off; this.#later() }, error: () => (this.saving = false) })
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => { this.evals = l; this.#later() }, error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => { this.courses = sort(l); this.#later() }, error: () => (this.saving = false) })
@@ -117,7 +124,44 @@ class Store {
     if (this.saving) db.evals.bulkPut(list).catch(() => (this.saving = false))
   }
 
-  #whose(owner: unknown) { this.other = typeof owner === 'string' && this.me && owner !== this.me.email && (this.courses.length || this.evals.length) ? owner : null }
+  /**
+   * Why there are no classes on this date, such as '2027-04-05', or null if classes are on as usual.
+   * Every screen that shows classes asks this. Evals and reminders show either way.
+   */
+  noClasses(date: string): Break | null { return breaksOn(date, this.breaks, this.ownBreaks, this.ignored)[0] ?? null }
+  /** Adds or changes your own days off. */
+  putBreak(d: Days, id: string = crypto.randomUUID()) {
+    const { name, first, last } = d
+    const b: OwnBreak = { id, name, first, last }
+    this.ownBreaks = [...this.ownBreaks.filter((x) => x.id !== id), b]
+    if (this.saving) db.ownBreaks.put(b).catch(() => (this.saving = false))
+  }
+  dropBreak(b: OwnBreak) {
+    this.ownBreaks = this.ownBreaks.filter((x) => x.id !== b.id)
+    if (this.saving) db.ownBreaks.delete(b.id).catch(() => (this.saving = false))
+    this.say(`Removed ${breakLabel(b)}`, () => this.putBreak(b, b.id))
+  }
+  /** "Show my classes anyway", for this student only. */
+  ignoreBreak(id: string, on = true) {
+    this.ignored = [...this.ignored.filter((x) => x.id !== id), ...(on ? [{ id }] : [])]
+    if (!this.saving) return
+    const saved: Promise<unknown> = on ? db.ignoredBreaks.put({ id }) : db.ignoredBreaks.delete(id)
+    saved.catch(() => (this.saving = false))
+  }
+  /** The owner sets days with no classes for everyone. Throws a RemoteError fit to show. */
+  async shareBreak(d: Days, old?: SharedBreak): Promise<SharedBreak> {
+    const b = await this.#fresh(() => saveBreak(d, old))
+    this.breaks = [...this.breaks.filter((x) => x.id !== b.id), b]
+    if (this.saving) await db.breaks.put(b).catch(() => {})
+    return b
+  }
+  async unshareBreak(b: SharedBreak) {
+    await this.#fresh(() => removeBreak(b))
+    this.breaks = this.breaks.filter((x) => x.id !== b.id)
+    if (this.saving) await db.breaks.delete(b.id).catch(() => {})
+  }
+
+  #whose(owner: unknown) { this.other = typeof owner === 'string' && this.me && owner !== this.me.email && (this.courses.length || this.evals.length || this.ownBreaks.length) ? owner : null }
   /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
   async pull() {
     try { this.me = await me() } catch (e) {
@@ -127,7 +171,7 @@ class Store {
     this.#set('me', this.me)
     this.#whose((await db.settings.get('owner'))?.value)
     await sync(db)
-    ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
+    ;[this.shared, this.schemes, this.resources, this.breaks] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray(), db.breaks.toArray()])
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
@@ -219,6 +263,7 @@ class Store {
     this.shared = []
     this.schemes = []
     this.resources = []
+    this.breaks = []
     this.handling = { mine: [], reported: [], gone: [] }
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
