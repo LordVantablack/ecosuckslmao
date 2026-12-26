@@ -23,6 +23,12 @@ export async function listRoles(env: Env, u: User) {
   return branches ? results.filter((r) => branches.includes(r.role === 'course' ? branchOf(r.value)! : r.value)) : results
 }
 
+/** Whose address this is, to check before giving them a role. Null if they haven't signed in yet. */
+export async function nameFor(env: Env, u: User, email: string): Promise<{ name: string | null }> {
+  if (managed(u)?.length === 0) throw new Fail(403, 'Only the owner and presidents can see this.')
+  return { name: (await env.DB.prepare('SELECT name FROM users WHERE email = ?').bind(email.trim().toLowerCase()).first<{ name: string }>())?.name ?? null }
+}
+
 export async function addRole(env: Env, u: User, x: any, now: number) {
   const { email, role, value, done } = read(x, env, u)
   const { max, name } = ROLES[role]

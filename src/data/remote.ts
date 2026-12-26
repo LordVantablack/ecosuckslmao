@@ -44,8 +44,10 @@ export interface Appointed extends HeldRole { email: string; at: number; /** nul
 export const people = () => call<Appointed[]>('GET', 'roles')
 export const appoint = (r: HeldRole & { email: string }) => call<{}>('POST', 'roles', r)
 export const unappoint = (r: HeldRole & { email: string }) => call<{}>('DELETE', 'roles', r)
-/** Newest first, 50 at a time. `before` is the last id you have. */
-export const log = (before = 0) => call<{ log: LogEntry[]; more: boolean }>('GET', `log?before=${before}`)
+/** Whose address this is. Null if they haven't signed in yet. */
+export const nameFor = (email: string) => call<{ name: string | null }>('GET', `roles/name?email=${encodeURIComponent(email)}`)
+/** Newest first, 50 at a time. `before` is the last id you have. The owner can ask for one `branch`. */
+export const log = (before = 0, branch = '') => call<{ log: LogEntry[]; more: boolean }>('GET', `log?before=${before}&branch=${encodeURIComponent(branch)}`)
 export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)
 
 /** Shares how a course is marked, taken from your own tracker without your scores. `old` is the shared one it replaces. */

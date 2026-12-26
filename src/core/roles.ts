@@ -17,14 +17,17 @@ export interface Rule {
 }
 /** Change limits, years and who appoints whom here. Nothing else needs to change with them. */
 export const ROLES: Record<Role, Rule> = {
-  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
+  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves reviews, picks the two reps, and covers for a rep who hasn’t been picked yet', max: 1, by: null, years: [3, 4, 5] },
   rep2: { name: 'Second-year rep', what: 'Posts evals and handles reported uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
   rep1: { name: 'First-year rep', what: 'Posts evals and handles reported uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
   course: { name: 'Course helper', what: 'Posts evals and handles reported uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
 }
 /** First-years of every branch take the same courses, so any first-year rep can look after them, and any president can approve their reviews. */
 const SHARED_YEARS = [1]
-export interface HeldRole { role: Role; value: string }
+/** `cover`: nobody holds this rep role, so the branch's president does its work until someone is picked. */
+export interface HeldRole { role: Role; value: string; cover?: true }
+/** The roles a president covers while they're empty. */
+export const COVERED = (Object.keys(ROLES) as Role[]).filter((r) => ROLES[r].by === 'president')
 export interface Person { admin: boolean; roles?: HeldRole[] }
 
 const CODE = /^([A-Z]{2,5})[A-Z](\d)\d{2}[A-Z]*(-\d)?$/
