@@ -15,13 +15,10 @@ export const filled = (taken: Taken[]) => taken.flatMap((t) => {
 /** How many choices are still open, with these picks. */
 export const open = (taken: Taken[]) => taken.reduce((n, t) => n + undecided(t.offering, t.picks).length, 0)
 
-/** Hour 1 is 8 AM. The end is on the hour, as people say it: a two-hour lab is "2 to 4 PM". */
+/** Hour 1 is 8 AM. The end is on the hour, as people say it: a two-hour lab is "2 PM to 4 PM". */
 const hour = (h: number) => clock(h + 7, 0).replace(':00', '')
-function hours(from: number, to: number) {
-  const a = hour(from), b = hour(to)
-  return to - from === 1 ? a : a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`
-}
-/** "Mon, Wed, Fri, 10 AM", or "Mon, 10 AM and Thu, 2 to 4 PM" */
+const hours = (from: number, to: number) => (to - from === 1 ? hour(from) : `${hour(from)} to ${hour(to)}`)
+/** "Mon, Wed, Fri, 10 AM", or "Mon, 10 AM and Thu, 2 PM to 4 PM" */
 export function slotsText(slots: Slot[]): string {
   if (!slots.length) return 'Time not listed'
   const by = new Map<string, number[]>()
