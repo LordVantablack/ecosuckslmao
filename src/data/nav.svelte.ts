@@ -26,8 +26,11 @@ export class Nav {
     w.addEventListener('popstate', () => this.#moved())
     this.#match()
   }
+  /** Closes anything open on top first. Going where they already are scrolls to the top. */
   go(p: Place) {
-    if (p === this.place) return this.#w?.scrollTo({ top: 0, behavior: 'smooth' })
+    const open = this.#layers.length > 0
+    while (this.#layers.length) this.#layers.pop()!.close()
+    if (p === this.place) { if (open) this.#later(); else this.#w?.scrollTo({ top: 0, behavior: 'smooth' }); return }
     if (this.#w) this.#scroll[this.place] = this.#w.scrollY
     this.place = p
     this.#later()

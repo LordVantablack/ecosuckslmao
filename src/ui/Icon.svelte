@@ -7,8 +7,11 @@
     materials: 'M6 4h9l4 4v12H6zM14.5 4v4.5H19M9.5 13h6M9.5 16.5h6',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     back: 'M15 5l-7 7 7 7',
+    arrow: 'M19 12H5M11 6l-6 6 6 6',
     next: 'M9 5l7 7-7 7',
-    down: 'M5 9l7 7 7-7',
+    down: 'M6 9.5l6 6 6-6',
+    drop: 'M7 10l5 5 5-5',
+    dots: 'M12 5h.01M12 12h.01M12 19h.01',
     close: 'M6 6l12 12M18 6L6 18',
     check: 'M5 12.5l4.5 4.5L19 7.5',
     plus: 'M12 5v14M5 12h14',
@@ -26,6 +29,7 @@
     offline: 'M3 3l18 18M8.5 8.2A9.6 9.6 0 0 0 5 10.5M2 7.4A14 14 0 0 1 5 5.4M12 5c3.8 0 7.3 1.4 10 3.6M16 11.5c1.1.5 2.1 1.2 3 2M9 15.5a5 5 0 0 1 5.5-.6M12 19h.01',
     upload: 'M12 19V6M6.5 11 12 5.5l5.5 5.5',
     alert: 'M12 4 22 20H2zM12 10v4M12 17v.01',
+    warn: 'M12 3 2.5 20h19zM12 10v4.5M12 17.3v.1',
   } as const
   export type IconName = keyof typeof ICONS
 </script>
@@ -34,6 +38,6 @@
   let { name, size = 24, weight = 2 }: { name: IconName; size?: number; weight?: number } = $props()
 </script>
 
-<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' ? weight * 2 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' || name === 'dots' ? 4 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
 
 <style>svg { flex: none; display: block; }</style>

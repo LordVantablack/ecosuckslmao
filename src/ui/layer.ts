@@ -18,7 +18,10 @@ export const layer = (close: () => void) => (el: HTMLDialogElement) => {
   on('cancel', cancel)
   on('close', ask)
   on('outrostart', going, true)
+  el.tabIndex = -1
   el.showModal()
+  // Otherwise the first field takes it, and a phone's keyboard covers what just opened.
+  if (!el.querySelector('[autofocus]')) el.focus({ preventScroll: true })
   return () => {
     left()
     stop.abort()
