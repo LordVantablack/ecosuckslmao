@@ -46,6 +46,9 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
 - **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit.
 
+## Home
+`src/core/home.ts` works out what Home shows from the week, the evals and the time: what leads, the rest of the day, free hours, clashes and what's coming up. The next class leads, unless an eval comes first or shares its day. `src/core/sections.ts` does the same for "Set up timetable" (`src/screens/Sections.svelte`), which only asks about classes with more than one section. A timetable counts as out when its term matches the student's semester and its last compre hasn't passed.
+
 ## Rules it follows
 - A 10, A- 9, B 8, B- 7, C 6, C- 5, D 4, E 2 (Academic Regulations, April 2023, 4.11).
 - NC, W, RC, I, GA, GD, PR and CLR never affect SGPA or CGPA.

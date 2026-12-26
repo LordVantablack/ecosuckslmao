@@ -166,4 +166,5 @@ export function stage(out: boolean, taken: Taken[], skipped: boolean): 'none' | 
 export const className = (title: string, kind: Kind) =>
   kind === 'L' ? title : kind === 'T' ? `${title} tutorial` : /\blab(oratory)?\b/i.test(title) ? title : `${title} lab`
 /** "Data Structures midsem", with the course's name in place of its code. */
-export const evalName = (e: Eval, title: string) => (e.kind === 'Reminder' || !title ? e.title || e.kind : `${title} ${e.title || e.kind.toLowerCase()}`)
+export const evalName = (e: Eval, title: string) =>
+  (e.kind === 'Reminder' || !title ? e.title || e.kind : `${title} ${e.title || e.kind.toLowerCase()}`).replace(/ (\d+)$/, '\u00a0$1') // keeps "Quiz 2" on one line

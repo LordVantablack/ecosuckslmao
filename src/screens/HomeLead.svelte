@@ -32,7 +32,7 @@
   .eval { --tint: color-mix(in srgb, var(--scrim) 40%, transparent); }
   .mark { position: absolute; right: 18px; top: 18px; }
   .status { padding-inline-end: 60px; font-weight: 600; }
-  h2 { margin-top: 6px; padding-inline-end: 60px; font-size: 1.6875rem; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  h2 { margin-top: 6px; padding-inline-end: 60px; font-size: 1.6875rem; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
   .was { margin-top: var(--s3); display: flex; justify-content: space-between; align-items: center; } .was s { font-size: 1.5rem; }
   .when { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); }
   .big { font-size: clamp(2.4rem, 13.3vw, 3.25rem); line-height: 0.95; letter-spacing: -0.025em; white-space: nowrap; }

@@ -158,6 +158,6 @@ describe('Set up timetable', () => {
 
 it('names classes, evals and the semester to wait for', () => {
   expect([className('Databases', 'L'), className('Databases', 'T'), className('Databases', 'P'), className('Physics Laboratory', 'P')]).toEqual(['Databases', 'Databases tutorial', 'Databases lab', 'Physics Laboratory'])
-  expect([evalName(ev('a', MON), 'Data Structures'), evalName({ ...ev('a', MON), title: 'Quiz 2' }, 'Data Structures'), evalName({ ...ev('a', MON, '', '', 'Reminder'), title: 'Buy a file' }, '')]).toEqual(['Data Structures quiz', 'Data Structures Quiz 2', 'Buy a file'])
+  expect([evalName(ev('a', MON), 'Data Structures'), evalName({ ...ev('a', MON), title: 'Quiz 2' }, 'Data Structures'), evalName({ ...ev('a', MON, '', '', 'Reminder'), title: 'Buy a file' }, '')]).toEqual(['Data Structures quiz', 'Data Structures Quiz\u00a02', 'Buy a file'])
   expect([termName('2-2', '2026-12-26'), termName('2-2', '2027-01-04'), termName('3-1', '2027-08-04')]).toEqual(['second semester 2026-27', 'second semester 2026-27', 'first semester 2027-28'])
 })

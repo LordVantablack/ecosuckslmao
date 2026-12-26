@@ -85,9 +85,9 @@
   {@const on = shown === key(b)}
   <div class={['lesson', on && 'on']}>
     <button class="line flat" aria-expanded={on} onclick={() => (shown = on ? '' : key(b))}>
-      <Mark code={b.code} /><span class="name">{nameOf(b)}</span><span class="time">{startOf(b.from)}</span><b class="room">{b.room || 'No room'}</b>
+      <Mark code={b.code} /><span class="name">{nameOf(b)}</span><span class="end"><span class="time">{startOf(b.from)}</span><b class="room">{b.room || 'No room'}</b></span>
     </button>
-    {#if on}<div class="more" transition:grow><p>{KINDS[b.kind]} {b.kind}{b.section}, until {endOf(b.to)}{#if b.teacher}<br />{b.teacher}{/if}</p><div class="acts">{@render acts(b.code)}</div></div>{/if}
+    {#if on}<div class="more" transition:grow><div class="about"><p>{KINDS[b.kind]} {b.kind}{b.section}, until {endOf(b.to)}{#if b.teacher}<br />{b.teacher}{/if}</p>{#if asked.has(b.id)}<button class="link" onclick={() => (sections = { only: b.id })}>Change section</button>{/if}</div><div class="acts">{@render acts(b.code)}</div></div>{/if}
   </div>
 {/snippet}
 
@@ -206,8 +206,11 @@
 
   .line { width: 100%; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
   .name { flex: 1; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .time { flex: none; font-size: 0.9375rem; color: var(--ink-soft); } .room { flex: none; min-width: 46px; text-align: end; font-size: 1rem; }
+  .end { flex: none; display: flex; align-items: center; gap: var(--s3); }
+  @media (max-width: 374px) { .end { flex-direction: column; align-items: end; gap: 0; } }
+  .clash .end { flex-direction: column; align-items: end; gap: 0; }
   .lesson { margin-inline: calc(-1 * var(--s5)); padding-inline: var(--s5); transition: background-color var(--quick); } .on { background: var(--panel); }
-  .more { padding-bottom: 14px; } .more p { margin: 0 0 var(--s3) 48px; font-size: 0.9375rem; color: var(--ink-soft); }
+  .more { padding-bottom: 14px; } .about { margin: 0 0 var(--s3) 48px; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); } .more p { font-size: 0.9375rem; color: var(--ink-soft); }
   .acts { display: flex; gap: var(--s2); } .acts > :global(button) { flex: 1 1 0; }
   .more .acts > :global(button) { min-height: 46px; background: var(--bg); font-size: 1rem; font-weight: 700; }
   .free { height: 28px; margin-inline-start: 48px; display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: var(--ink-soft); } .free i { flex: 1; height: 1px; background: var(--line); }

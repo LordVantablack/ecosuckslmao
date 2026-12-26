@@ -53,7 +53,7 @@
       {:else}
         <div class="lines">{#each g.options as s (s[1])}<button class="opt long" aria-pressed={s === on} onclick={() => pick(g, s[1])}>{@render line(s)}</button>{/each}</div>
       {/if}
-      {#if clash && on}<div transition:grow><p class="clash" role="alert"><Icon name="alert" size={22} /><span>Clashes with {className(title(clash.code), clash.kind)} on {clashAt(clash)}. Check your {on[0]}{on[1]} on ERP.</span></p></div>{/if}
+      {#if clash && on}<div class="warn" transition:grow onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}><p class="clash" role="alert"><Icon name="alert" size={22} /><span>Clashes with {className(title(clash.code), clash.kind)} on {clashAt(clash)}. Check your {on[0]}{on[1]} on ERP.</span></p></div>{/if}
     </div>
   {/each}
   {#each fixed as s (s[0])}
@@ -62,12 +62,10 @@
   {#if only && !groups.length && !fixed.length}<p class="soft">This course isn’t in the timetable, so it has no classes to show.</p>{/if}
   {#if !only && rest.length}<p class="soft small">{already}</p>{/if}
 
-  <div class="foot">
-    {#if only}
-      <button class="btn main" onclick={finish}>Done</button><button class="btn" onclick={drop}>Drop this course</button>
-      <p class="small soft">Dropping it takes its classes, evals and marks out of the app. You can undo it right after.</p>
-    {:else}<button class="btn main" onclick={finish}>{skipped ? `Show my classes, skip ${skipped}` : 'Show my classes'}</button>{/if}
-  </div>
+  {#if only}
+    <div class="stack"><button class="btn" onclick={drop}>Drop this course</button><p class="small soft">Its classes, exams and marks go with it. You can undo it right after.</p></div>
+  {/if}
+  <div class="foot"><button class="btn main" onclick={finish}>{only ? 'Done' : skipped ? `Show my classes, skip ${skipped}` : 'Show my classes'}</button></div>
 </Page>
 
 <style>
@@ -80,6 +78,7 @@
   .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .grid .opt { min-height: 46px; padding: 0; font-size: 1rem; font-weight: 700; --press: 0.92; }
   .told { min-height: 50px; padding-top: var(--s2); } .told p { display: flex; justify-content: space-between; gap: var(--s3); font-size: 1rem; line-height: 1.25; }
   .clash { margin-top: var(--s2); padding: 10px 14px; display: flex; gap: 10px; border: 2px solid var(--ink); font-size: 0.9375rem; }
-  .foot { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s2); background: var(--bg); border-top: 1px solid var(--line); }
+  .warn { scroll-margin-bottom: 110px; }
+  .foot { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); border-top: 1px solid var(--line); }
   .foot .main { min-height: 54px; font-size: 1.125rem; }
 </style>
