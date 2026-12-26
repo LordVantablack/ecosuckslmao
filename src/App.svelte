@@ -14,6 +14,7 @@
   import Home from './screens/Home.svelte'
   import Materials from './screens/Materials.svelte'
   import More from './screens/More.svelte'
+  import ProfessorPage from './screens/ProfessorPage.svelte'
   import ResourceSheet from './screens/ResourceSheet.svelte'
   import Setup from './screens/Setup.svelte'
   import SignIn from './screens/SignIn.svelte'
@@ -68,6 +69,7 @@
 <Nav />
 
 {#if open.course}{#key open.course}<CoursePage code={open.course} onclose={() => (open.course = null)} />{/key}{/if}
+{#if open.professor}{#key open.professor}<ProfessorPage name={open.professor} onclose={() => (open.professor = null)} />{/key}{/if}
 {#if open.upload}<Upload course={typeof open.upload === 'string' ? open.upload : ''} onclose={() => (open.upload = false)} />{/if}
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 {/if}

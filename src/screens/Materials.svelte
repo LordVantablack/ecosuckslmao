@@ -1,80 +1,88 @@
 <script lang="ts">
-  import { BRANCHES, inBranch } from '../core/branches'
-  import { KINDS, findResources, spaced, yearText, type Kind, type Sort } from '../core/resources'
+  import { codeKey } from '../core/cgpa'
+  import { allEvals, isPast, nowParts } from '../core/evals'
+  import { examsOf, findEvals, findProfessors, professors } from '../core/materials'
+  import { findResources } from '../core/resources'
+  import { withShared } from '../core/shared'
+  import type { Taken, Timetable } from '../core/timetable'
+  import { browse, type Tab } from '../data/browse.svelte'
   import { loadCatalog, loadTitles, search, type Entry } from '../data/catalog'
-  import { SIGN_IN } from '../data/remote'
   import { open } from '../data/open.svelte'
   import { store } from '../data/store.svelte'
-  import Mark from '../ui/Mark.svelte'
-  import ResourceRow from './ResourceRow.svelte'
+  import { loadTimetable } from '../data/timetable'
+  import { fade } from '../ui/motion'
+  import Icon from '../ui/Icon.svelte'
+  import Tray from '../ui/Tray.svelte'
+  import MaterialCourses from './MaterialCourses.svelte'
+  import MaterialEvals from './MaterialEvals.svelte'
+  import MaterialFiles from './MaterialFiles.svelte'
+  import MaterialProfessors from './MaterialProfessors.svelte'
 
-  let all = $state.raw<Entry[]>([])
+  let catalog = $state.raw<Entry[]>([])
   let titles = $state.raw(new Map<string, string>())
-  loadCatalog().then((l) => (all = l), () => {})
+  let table = $state.raw<Timetable | null>(null)
+  loadCatalog().then((l) => (catalog = l), () => {})
   loadTitles().then((m) => (titles = m), () => {})
+  loadTimetable().then((t) => (table = t.all), () => {})
+  const titleOf = (k: string) => titles.get(k) ?? ''
 
-  let q = $state('')
-  /** '' for everything, 'mine', 'set' for hand-picked courses, or a branch code */
-  let scope = $state('')
-  let year = $state('')
-  let picked = $state<string[]>([])
-  let kind = $state<Kind | ''>('')
-  let from = $state(0)
-  let sort = $state<Sort>('year')
-  let limit = $state(40)
-
-  const mine = $derived(new Set(store.codes.map((c) => c.replace(/\s+/g, ''))))
-  const course = $derived.by(() => {
-    if (!scope) return undefined
-    if (scope === 'mine') return (c: string) => mine.has(c)
-    if (scope === 'set') return (c: string) => picked.includes(c)
-    const memo = new Map<string, boolean>(), [b, y] = [scope, year]
-    return (c: string) => { if (!memo.has(c)) memo.set(c, inBranch(c, b, y)); return memo.get(c)! }
+  const now = nowParts()
+  const q = $derived(browse.q.trim())
+  const taken = $derived.by((): Taken[] => {
+    if (!table) return []
+    const by = new Map(Object.entries(table.courses).map(([k, o]) => [codeKey(k), o]))
+    return store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC').flatMap((c) => { const offering = by.get(codeKey(c.code)); return offering ? [{ id: c.id, code: c.code, offering, picks: c.picks ?? {} }] : [] })
   })
-  const found = $derived(findResources(store.resources, { q, kind, year: from || undefined, course, sort }, (k) => titles.get(k) ?? ''))
-  const courses = $derived(search(all, q, 6).map((e) => [e[0].replace(/\s+/g, ''), e[1]] as const))
-  const years = $derived([...new Set(store.resources.map((r) => r.year))].sort((a, b) => b - a))
-  $effect(() => { void [q, scope, year, kind, from, sort]; limit = 40 })
+  const known = $derived(withShared(store.evals, store.shared, store.codes).filter((e) => e.kind !== 'Reminder'))
+  const mine = $derived(allEvals(known, taken))
+  const every = $derived(table ? examsOf(table, [...known, ...store.shared.filter((s) => !browse.mine.has(codeKey(s.code)))]) : mine)
+  const people = $derived(table ? professors(table, store.people) : [])
+
+  const files = $derived(findResources(store.resources, { q, kind: browse.kind, year: browse.from || undefined, course: browse.course, sort: browse.sort === 'eval' ? 'year' : browse.sort }, titleOf))
+  const courses = $derived(q ? search(catalog, q, 60) : [])
+  const profs = $derived(findProfessors(people, q, q || !browse.profBranch ? undefined : browse.within(browse.profBranch, '')))
+  // A search covers every course's evals, for the same reason it covers every course's files.
+  const pool = $derived(browse.evalsOf === 'mine' && !q ? mine : browse.evalsOf === 'all' || browse.evalsOf === 'mine' ? every : every.filter((e) => browse.within(browse.evalsOf, '')(codeKey(e.code))))
+  const evals = $derived(findEvals(pool, q, browse.evalKind, titleOf).filter((e) => !isPast(e, now)))
+
+  const counts = $derived<Record<Tab, number>>({ files: files.length, courses: courses.length, professors: profs.length, evals: evals.length })
+  const NAMES = [['files', 'Files'], ['courses', 'Courses'], ['professors', 'Professors'], ['evals', 'Evals']] as const
+  const many = (n: number) => (n >= 60 ? '60+' : String(n))
+  const tabs = $derived(NAMES.map(([id, name]) => [id, q ? `${name}\n${id === 'courses' ? many(counts[id]) : counts[id]}` : name] as const))
+  const HINT: Record<Tab, string> = { files: 'Course, topic or “midsem 2024”', courses: 'Course name or code', professors: 'Professor or course', evals: 'Course or eval' }
+  let box: HTMLInputElement
 </script>
 
 <div class="wrap">
-  <h1>Materials</h1>
-  <input type="search" id="q" bind:value={q} autocomplete="off" enterkeyhint="search" aria-label="Search courses, notes and papers" placeholder="Course, topic, or “midsem 2024”" />
+  <header><h1>Materials</h1>{#if store.me}<button class="btn main up" onclick={() => (open.upload = browse.whose === 'set' && browse.picked.length === 1 ? browse.picked[0]! : true)}><Icon name="upload" size={18} weight={2.6} />Upload</button>{/if}</header>
+  <div class="find">
+    <Icon name="search" size={22} weight={2.2} />
+    <input type="search" id="q" bind:this={box} bind:value={browse.q} autocomplete="off" enterkeyhint="search" aria-label="Search materials" placeholder={HINT[browse.tab]} />
+    {#if browse.q}<button class="clear" aria-label="Clear search" transition:fade onclick={() => { browse.q = ''; box.focus() }}><Icon name="close" size={20} weight={2.4} /></button>{/if}
+  </div>
+  <div class="tabs"><Tray label="Materials" options={tabs} value={browse.tab} onpick={(t) => (browse.tab = t)} /></div>
 
-  {#if courses.length}
-    <section class="stack" aria-labelledby="s-courses"><h2 id="s-courses">Courses</h2>
-      <ul>{#each courses as [c, t] (c)}<li><Mark code={c} /><button class="hit flat" onclick={() => (open.course = c)}><b>{spaced(c)}</b><span class="soft">{t}</span></button>
-        {#if scope === 'set'}<button class="btn" aria-pressed={picked.includes(c)} onclick={() => { picked = picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c]; q = '' }}>{picked.includes(c) ? 'Picked' : 'Pick'}</button>{/if}</li>{/each}</ul>
-    </section>
-  {/if}
-
-  <section class="stack" aria-labelledby="s-notes">
-    <div class="head"><h2 id="s-notes">Notes and papers</h2>{#if store.me}<button class="btn" onclick={() => (open.upload = true)}>Add</button>{/if}</div>
-    {#if store.me}
-      <div class="filters">
-        <label>For<select id="s-scope" bind:value={scope}><option value="">All courses</option><option value="mine">My courses</option><option value="set">Courses I pick</option><optgroup label="Branches">{#each BRANCHES as [b, n]}<option value={b}>{n}</option>{/each}</optgroup></select></label>
-        <label>Type<select id="s-kind" bind:value={kind}><option value="">Any</option>{#each KINDS as [k, t]}<option value={k}>{t}</option>{/each}</select></label>
-        <label>From<select id="s-from" bind:value={from}><option value={0}>Any year</option>{#each years as y}<option value={y}>{yearText(y)}</option>{/each}</select></label>
-        <label>Sort by<select id="s-sort" bind:value={sort}><option value="year">Year</option><option value="course">Course</option><option value="new">Newest added</option></select></label>
-      </div>
-      {#if scope && scope !== 'mine' && scope !== 'set'}<div class="row" role="group" aria-label="Courses from">{#each [['', 'All'], ['1', '1st year'], ['2', '2nd year'], ['3', '3rd year']] as [y, t]}<button class="btn" aria-pressed={year === y} onclick={() => (year = y!)}>{t}</button>{/each}</div>{/if}
-      {#if scope === 'set'}<div class="row">{#each picked as c}<button class="btn" aria-label="Remove {spaced(c)}" onclick={() => (picked = picked.filter((x) => x !== c))}>{spaced(c)} ✕</button>{:else}<p class="soft">Search for a course above, then tap Pick.</p>{/each}</div>{/if}
-      {#if found.length}
-        <p class="small soft" role="status">{found.length} found</p>
-        <ul>{#each found.slice(0, limit) as r (r.id)}<ResourceRow {r} codes />{/each}</ul>
-        {#if found.length > limit}<div><button class="btn" onclick={() => (limit += 40)}>Show more</button></div>{/if}
-      {:else if scope !== 'set' || picked.length}<p class="soft" role="status">{store.resources.length ? 'Nothing matches that yet.' : 'Nobody has added any yet.'}</p>{/if}
-    {:else if !__PREVIEW__}<p class="soft">Sign in to search handouts, notes and past papers too.</p><div><a class="btn main link" href={SIGN_IN}>Sign in with BITS mail</a></div>
-    {:else}<p class="soft">These show up here in the full app.</p>{/if}
-  </section>
+  {#key browse.tab}
+    <div class="body" in:fade>
+      {#if browse.tab === 'files'}<MaterialFiles found={files} evals={mine} {titleOf} years={[...new Set(store.resources.map((r) => r.year))].sort((a, b) => b - a)} />
+      {:else if browse.tab === 'courses'}<MaterialCourses {catalog} found={courses} />
+      {:else if browse.tab === 'professors'}<MaterialProfessors found={profs} />
+      {:else}<MaterialEvals found={evals} {titleOf} />{/if}
+    </div>
+  {/key}
 </div>
 
 <style>
-  .wrap { display: grid; gap: var(--s5); max-width: 720px; padding-block: var(--s5) var(--s6); }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
-  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
-  ul { margin: 0; padding: 0; list-style: none; }
-  li { display: flex; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); } li .btn { flex: none; }
-  .hit { flex: 1; display: grid; min-height: 60px; align-content: center; text-align: start; padding: var(--s2) 0; }
-  .link { display: inline-grid; place-items: center; text-decoration: none; }
+  .wrap { display: grid; gap: var(--s3); padding-block: var(--s2) var(--s6); }
+  header { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+  h1 { font-size: 1.25rem; }
+  .up { display: flex; align-items: center; gap: var(--s1); min-height: 44px; padding: 0 14px 0 10px; }
+  .find { position: relative; display: grid; align-items: center; }
+  .find > :global(svg) { position: absolute; inset-inline-start: var(--s3); pointer-events: none; }
+  .find input { min-height: 50px; padding-inline: 44px 48px; appearance: none; }
+  .find input::-webkit-search-cancel-button { display: none; }
+  .clear { position: absolute; inset-inline-end: 2px; width: 46px; height: 46px; display: grid; place-items: center; }
+  .tabs :global(button) { white-space: pre-line; padding-block: 5px; } /* the count sits under the name */
+  .body { display: grid; gap: var(--s3); align-content: start; }
+  @media (min-width: 900px) { .tabs { width: 480px; } }
 </style>

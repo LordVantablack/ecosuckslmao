@@ -72,5 +72,5 @@ export function recentTerms(now: string): string[] {
 export function summary(l: ReviewBody[]) {
   if (!l.length) return null
   const mean = (k: 'stars' | keyof Rates) => { const n = l.map((r) => r[k]).filter(Boolean); return n.length ? (n.reduce((a, b) => a + b, 0) / n.length).toFixed(1) : '' }
-  return { count: l.length, stars: mean('stars'), rates: RATES.flatMap(([k, name]) => (mean(k) ? [`${name} ${mean(k)}`] : [])), again: Math.round((100 * l.filter((r) => r.again).length) / l.length) }
+  return { count: l.length, stars: mean('stars'), means: { grading: mean('grading'), workload: mean('workload'), teaching: mean('teaching') }, again: Math.round((100 * l.filter((r) => r.again).length) / l.length) }
 }

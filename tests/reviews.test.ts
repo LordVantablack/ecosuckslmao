@@ -62,7 +62,7 @@ async function president() {
 it('checks reviews the same way everywhere', () => {
   expect(cleanReview({ ...review, course: 'cs f213', extra: 1, grade: 'A' })).toEqual(review)
   for (const bad of [{ stars: 0 }, { stars: 4.5 }, { again: null }, { course: 'nope' }, { text: 'x'.repeat(601) }, { prof: 'x'.repeat(61) }, { term: '2-1' }, { teaching: 6 }, { grading: '3' }]) expect(cleanReview({ ...review, ...bad })).toBeNull()
-  expect(summary([review, { ...review, stars: 1, again: false, teaching: 2 }])).toEqual({ count: 2, stars: '2.5', again: 50, rates: ['Grading 3.0', 'Teaching 3.5'] })
+  expect(summary([review, { ...review, stars: 1, again: false, teaching: 2 }])).toEqual({ count: 2, stars: '2.5', again: 50, means: { grading: '3.0', workload: '', teaching: '3.5' } })
   expect(recentTerms('2026-2').slice(0, 5)).toEqual(['2026-2', '2026-1', '2025-S', '2025-2', '2025-1'])
   expect(termName('2025-S')).toBe('2025-26, summer term')
 })
