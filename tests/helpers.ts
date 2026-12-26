@@ -15,5 +15,5 @@ export function rng(seed: number) {
 /** Sets up an empty test database the way Cloudflare would. */
 export async function migrate(db: any) {
   for (const f of readdirSync('server/migrations').sort())
-    for (const s of readFileSync(`server/migrations/${f}`, 'utf8').replace(/--.*$/gm, '').split(';')) if (s.trim()) await db.prepare(s).run()
+    for (const s of readFileSync(`server/migrations/${f}`, 'utf8').replace(/--.*$/gm, '').split(/;(?!\s*END)/)) if (s.trim()) await db.prepare(s).run()
 }

@@ -6,6 +6,8 @@
   "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   // Create the database with: npx wrangler d1 create cg
   "d1_databases": [{ "binding": "DB", "database_name": "cg", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "server/migrations" }],
+  // Shared PDFs. Create it with: npx wrangler r2 bucket create cg-files
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "cg-files" }],
   // Create the queue with: npx wrangler queues create cg-jobs
   // One job per run, because the free plan allows 50 outside requests per run and a job uses up to 45.
   "queues": {

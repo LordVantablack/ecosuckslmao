@@ -3,6 +3,10 @@ let list: Promise<Entry[]> | null = null
 /** Loaded the first time someone adds a course, not at startup. */
 export const loadCatalog = () => (list ??= import('./catalog.json').then((m) => m.default as Entry[]))
 
+let names: Promise<Map<string, string>> | null = null
+/** Course names by key, like 'CSF213' */
+export const loadTitles = () => (names ??= loadCatalog().then((l) => new Map(l.map((e) => [e[0].replace(/\s+/g, ''), e[1]]))))
+
 export function search(all: Entry[], q: string, limit = 20): Entry[] {
   const text = q.trim().toUpperCase()
   if (!text) return []

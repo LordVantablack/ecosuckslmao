@@ -22,11 +22,11 @@ beforeAll(async () => {
   fake = (await generateKeyPair('RS256')).privateKey
   keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), alg: 'RS256' }] })
   mf = await getPlatformProxy({ persist: false })
-  env = { DB: (mf.env as any).DB, JOBS, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
+  env = { DB: (mf.env as any).DB, JOBS, FILES: (mf.env as any).FILES, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -217,4 +217,124 @@ it('shows only your courses, and joins a shared exam with your own notes', () =>
   const mine = { ...s, id: 'm', place: 'LT9', note: 'bring calculator', alerts: [60] }
   expect(withShared([], [s], ['MATH F211'])).toEqual([])
   expect(withShared([mine], [s], ['cs f213'])).toMatchObject([{ id: 's', place: 'LT1', note: 'Ch 1 to 4\n\nbring calculator', alerts: [60] }])
+})
+
+// --- handouts, notes and papers -----------------------------------------------
+const pdf = (s: string) => new TextEncoder().encode(`%PDF-1.7\n${s}\n%%EOF\n`)
+const hash = async (b: Uint8Array) => Buffer.from(await crypto.subtle.digest('SHA-256', b as BufferSource)).toString('hex')
+const paper = { courses: ['CS F213'], kind: 'paper', exam: 'Midsem', year: 2025, sem: 1, title: '' }
+const numbers = (n: number) => Array.from({ length: 16 }, (_, k) => k * 2 ** 32 + n)
+async function people() {
+  const { prez, student } = await cast()
+  const cookie = (await signIn('student')).cookie, chief = (await signIn('prez')).cookie
+  const put = (c: string) => async (id: string, b: Uint8Array) => { const r = await send(`/api/resources/${id}/file`, { method: 'PUT', headers: { cookie: c, origin: SITE, 'content-length': String(b.length) }, body: b as BodyInit }); return { status: r.status, data: (await r.json()) as any } }
+  const get = (c: string) => (id: string) => send(`/api/resources/${id}/file`, { headers: { cookie: c } })
+  const upload = async (b: Uint8Array, x: object = {}, f: object = {}, who = student, c = cookie) => {
+    const a = await who('POST', 'resources', { ...paper, ...x, file: { sha: await hash(b), size: b.length, pages: 2, ...f } })
+    return a.status === 200 ? put(c)(a.data.id, b) : a
+  }
+  return { prez, student, other: await user('other'), otherCookie: (await signIn('other')).cookie, put, get, upload, cookie, chief }
+}
+const actions = async () => (await env.DB.prepare('SELECT action, name FROM log ORDER BY id').all()).results.map((r: any) => `${r.name} ${r.action}`)
+
+it('a student’s PDF waits for approval, and only then can everyone open it', async () => {
+  const p = await people()
+  const from = (await actions()).length
+  const { status, data: r } = await p.upload(pdf('one'), {}, { terms: 'Heap <script> heap' })
+  expect([status, r]).toMatchObject([200, { state: 'waiting', mine: true, courses: ['CSF213'], pages: 2, terms: 'heap script heap' }])
+  expect((await p.other('GET', 'resources')).data.resources).toEqual([])
+  expect((await p.get(p.otherCookie)(r.id)).status).toBe(404)
+  expect((await p.get(p.cookie)(r.id)).status).toBe(200)
+  expect((await p.student('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).status).toBe(403)
+  const seen = (await p.prez('GET', 'resources/handled')).data
+  expect(seen.waiting.map((x: any) => [x.id, x.by])).toEqual([[r.id, 'student']])
+  expect((await p.other('GET', 'resources/handled')).data).toEqual({ mine: [], waiting: [], reported: [], gone: [] })
+  expect((await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).data.state).toBe('live')
+  const list = (await p.other('GET', 'resources')).data
+  expect(list.resources).toHaveLength(1)
+  expect(JSON.stringify(list)).not.toMatch(/student|same|sha/)
+  const file = await p.get(p.otherCookie)(r.id)
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(pdf('one'))
+  expect(file.headers.get('content-type')).toBe('application/pdf')
+  expect(file.headers.get('content-disposition')).toBe('inline; filename="CS F213 Midsem paper, 2025-26 Sem 1.pdf"')
+  expect((await send(`/api/resources/${r.id}/file`)).status).toBe(401)
+  expect((await actions()).slice(from)).toEqual(['student resource.submit', 'prez resource.approve'])
+})
+it('blocks repeat files and links, however they come back', async () => {
+  const p = await people()
+  const original = await hash(pdf('big original'))
+  await p.upload(pdf('shrunk'), {}, { from: original, sketch: numbers(5) })
+  const again = [
+    await p.upload(pdf('shrunk'), { courses: ['MATH F211'] }), // the copy we keep
+    await p.upload(pdf('shrunk differently'), {}, { from: original }), // the same original, shrunk by another phone
+    await p.upload(pdf('big original')),
+  ]
+  expect(again.map((r) => r.status)).toEqual([409, 409, 409])
+  expect(again[0]!.data.error).toBe('Already sent, and waiting for approval: CS F213 Midsem paper, 2025-26 Sem 1.')
+  const near = await p.upload(pdf('re-saved'), {}, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })
+  expect([near.status, near.data.alike]).toEqual([409, true])
+  // another year's handout can be nearly the same, so only a perfect match is questioned
+  expect((await p.upload(pdf('last year'), { year: 2024 }, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })).status).toBe(200)
+  expect((await p.upload(pdf('re-saved'), { different: true }, { sketch: numbers(5) })).status).toBe(200)
+  const link = { ...paper, url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing' }
+  expect((await p.student('POST', 'resources', link)).data).toMatchObject({ state: 'waiting' })
+  expect((await p.student('POST', 'resources', { ...link, url: 'drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUv' })).status).toBe(409)
+  expect((await p.student('POST', 'resources', { ...link, url: 'javascript:alert(1)' })).status).toBe(400)
+})
+it('refuses files that aren’t what they claim, and keeps nothing of them', async () => {
+  const p = await people()
+  const start = async (b: Uint8Array, f: object = {}) => p.student('POST', 'resources', { ...paper, file: { sha: await hash(b), size: b.length, ...f } })
+  const zip = new TextEncoder().encode('PK\x03\x04 not a pdf at all')
+  expect((await p.upload(zip)).data.error).toMatch(/isn’t a PDF/)
+  const a = await start(pdf('honest'))
+  expect((await p.put(p.cookie)(a.data.id, pdf('sneaky'))).data.error).toMatch(/one piece/)
+  const b = await start(pdf('mine'))
+  expect((await p.put(p.otherCookie)(b.data.id, pdf('mine'))).status).toBe(404)
+  expect((await start(pdf('x'), { size: 11e6 })).status).toBe(413)
+  expect((await p.upload(pdf('mine'))).status).toBe(200) // an unfinished try doesn't block the next
+  expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM resources').first()).n).toBe(1)
+  for (const id of [a.data.id, b.data.id]) expect(await env.FILES.get(id)).toBeNull()
+})
+it('stops before the free storage runs out, and frees space a month after a removal', async () => {
+  const p = await people()
+  const { tidy } = await import('../server/resources' as string)
+  env.FILE_LIMIT_MB = '0.00005'
+  try {
+    const r = await p.upload(pdf('fits'), {}, {}, p.prez, p.chief)
+    expect(r.data.state).toBe('live') // people who can approve publish straight away
+    const full = await p.upload(pdf('does not fit any more'))
+    expect([full.status, full.data.error]).toEqual([507, expect.stringContaining('Storage is full')])
+    expect((await p.student('POST', 'resources', { ...paper, url: 'site.com/a' })).status).toBe(200)
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', version: 1 })).status).toBe(400)
+    await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', reason: 'Wrong course', version: 1 })
+    expect((await p.other('GET', 'resources?since=1')).data.resources).toEqual([{ id: r.data.id, deleted: true }])
+    await tidy(env, now + 29 * DAY)
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', version: 2 })).data.state).toBe('live')
+    await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', reason: 'Wrong course', version: 3 })
+    await tidy(env, now + 31 * DAY)
+    expect(await env.FILES.get(r.data.id)).toBeNull()
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', version: 4 })).status).toBe(410)
+    expect((await p.upload(pdf('fits now'))).status).toBe(200)
+  } finally { delete env.FILE_LIMIT_MB }
+})
+it('approvers fix details, handle reports and stay within their courses', async () => {
+  const p = await people()
+  const { data: r } = await p.upload(pdf('a'))
+  const { data: m } = await p.upload(pdf('b'), { courses: ['MATH F211'] })
+  expect((await p.prez('GET', 'resources/handled')).data.waiting.map((x: any) => x.id)).toEqual([r.id])
+  expect((await p.prez('PUT', `resources/${m.id}/state`, { state: 'live', version: 1 })).status).toBe(403)
+  expect((await p.prez('PUT', `resources/${r.id}`, { ...paper, courses: ['MATH F211'], version: 1 })).status).toBe(403)
+  expect((await p.prez('PUT', `resources/${r.id}`, { ...paper, exam: 'Compre', version: 1 })).data).toMatchObject({ exam: 'Compre', version: 2, state: 'waiting' })
+  expect((await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).status).toBe(409)
+  await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 2 })
+  await p.other('POST', `resources/${r.id}/flags`, { reason: 'pages missing' })
+  expect((await p.prez('GET', `resources/${r.id}/flags`)).data).toMatchObject([{ reason: 'pages missing' }])
+  expect((await p.other('GET', `resources/${r.id}/flags`)).status).toBe(403)
+  expect((await p.prez('GET', 'resources/handled')).data.reported).toHaveLength(1)
+  await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 3 })
+  expect((await p.prez('GET', 'resources/handled')).data.reported).toEqual([])
+  expect((await p.other('DELETE', `resources/${m.id}`)).status).toBe(403)
+  expect((await p.student('DELETE', `resources/${m.id}`)).status).toBe(200)
+  expect(await env.FILES.get(m.id)).toBeNull()
+  await expect(env.DB.prepare("DELETE FROM log").run()).rejects.toThrow(/permanent/)
 })

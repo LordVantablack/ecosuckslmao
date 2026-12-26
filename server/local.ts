@@ -2,6 +2,7 @@ import { exportJWK, generateKeyPair, createLocalJWKSet, SignJWT } from 'jose'
 import { startSignIn } from './auth'
 import { handle } from './index'
 import type { Env } from './http'
+import { tidy } from './resources'
 import { remind, run, type Job } from './notify'
 
 /**
@@ -77,6 +78,6 @@ export default {
     const route = `${req.method} ${new URL(req.url).pathname}`
     return plainCookies(await (route === 'GET /api/auth/start' ? choose(req, env) : route === 'POST /api/local/sign-in' ? pretend(req, env) : handle(req, env)))
   },
-  scheduled: (_, env) => remind(env, Date.now()),
+  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()) },
   queue: async (batch, env) => { for (const m of batch.messages) await run(env, m.body) },
 } satisfies ExportedHandler<Env, Job>

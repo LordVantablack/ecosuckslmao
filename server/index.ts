@@ -4,6 +4,7 @@ import { addGrant, listGrants, removeGrant } from './grants'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listSchemes, saveScheme } from './schemes'
+import { addResource, decide, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -16,7 +17,9 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
     if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'That request came from another site.')
     if (route === 'POST /api/auth/signout') return json({}, 200, { 'set-cookie': await signOut(req, env) })
     const { user, session, renew } = await whoIs(req, env, now)
-    return json(await signedIn(), 200, renew ? { 'set-cookie': renew } : {})
+    const out = await signedIn()
+    if (out instanceof Response) { if (renew) out.headers.append('set-cookie', renew); return out }
+    return json(out, 200, renew ? { 'set-cookie': renew } : {})
 
     async function signedIn(): Promise<unknown> {
       const [, id = '', part = ''] = /^\/api\/posts\/([\w-]{1,80})(\/flags)?$/.exec(url.pathname) ?? []
@@ -28,6 +31,19 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (id && !part && req.method === 'DELETE') return (await removePost(env, user, id, (await readJson(req))?.version, now), {})
       if (id && part && req.method === 'POST') return (await flagPost(env, user, id, (await readJson(req))?.reason, now), {})
       if (id && part && req.method === 'GET') return listFlags(env, user, id)
+      if (route === 'GET /api/resources') return listResources(env, user, since)
+      if (route === 'POST /api/resources') return addResource(env, user, await readJson(req), now)
+      if (route === 'GET /api/resources/handled') return listHandled(env, user)
+      const [, rid = '', act = ''] = /^\/api\/resources\/([\da-f-]{36})(\/file|\/state|\/flags)?$/.exec(url.pathname) ?? []
+      if (rid) switch (req.method + act) {
+        case 'PUT/file': return sendFile(env, user, rid, req, now)
+        case 'GET/file': return openFile(env, user, rid)
+        case 'PUT/state': return decide(env, user, rid, await readJson(req), now)
+        case 'POST/flags': return (await flagResource(env, user, rid, (await readJson(req))?.reason, now), {})
+        case 'GET/flags': return resourceFlags(env, user, rid)
+        case 'PUT': return editResource(env, user, rid, await readJson(req), now)
+        case 'DELETE': return (await withdraw(env, user, rid, now), {})
+      }
       if (route === 'PUT /api/push') return (await saveDevice(env, user, session, await readJson(req), now), {})
       if (route === 'DELETE /api/push') return (await removeDevice(env, user, (await readJson(req))?.endpoint), {})
       if (route === 'GET /api/schemes') return listSchemes(env, since, now)
@@ -40,7 +56,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       throw new Fail(404, 'There’s nothing here.')
     }
   } catch (err) {
-    if (err instanceof Fail) return json({ error: err.message }, err.status)
+    if (err instanceof Fail) return json({ error: err.message, ...err.more }, err.status)
     console.error(err)
     return json({ error: 'Something went wrong on our side. Try again.' }, 500)
   }
@@ -50,7 +66,7 @@ const plain = (s: string) => { try { return decodeURIComponent(s) } catch { thro
 
 export default {
   fetch: (req, env) => handle(req, env),
-  scheduled: (_, env) => remind(env, Date.now()),
+  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()) },
   // One job per run (see wrangler.jsonc). If it throws, Cloudflare tries it again.
   queue: async (batch, env) => { for (const m of batch.messages) await run(env, m.body) },
 } satisfies ExportedHandler<Env, Job>

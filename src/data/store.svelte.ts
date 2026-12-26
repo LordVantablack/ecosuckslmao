@@ -4,9 +4,10 @@ import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
+import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
-import { RemoteError, edit, me, post, remove, removeScheme, shareScheme, signOut, sync, type Me } from './remote'
+import { RemoteError, edit, handled, me, post, remove, removeScheme, shareScheme, signOut, sync, type Handling, type Me } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -17,6 +18,10 @@ class Store {
   /** What others have posted, for every course. withShared picks out yours. */
   shared = $state.raw<SharedEval[]>([])
   schemes = $state.raw<SharedScheme[]>([])
+  /** Handouts, notes and papers for every course, so searching them works offline. */
+  resources = $state.raw<Resource[]>([])
+  /** Your own uploads, and any you can approve or fix. Fetched when a screen needs it. */
+  handling = $state.raw<Handling>({ mine: [], waiting: [], reported: [], gone: [] })
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
   /** How long before an eval to send a notification, in minutes. */
@@ -42,7 +47,7 @@ class Store {
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
-      ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
+      ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => (this.evals = l), error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => (this.courses = sort(l)), error: () => (this.saving = false) })
@@ -108,7 +113,7 @@ class Store {
     }
     this.#set('me', this.me)
     await sync(db)
-    ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
+    ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
     // Courses may have changed since notifications were turned on.
@@ -132,6 +137,8 @@ class Store {
     this.#set('me', null)
     this.shared = []
     this.schemes = []
+    this.resources = []
+    this.handling = { mine: [], waiting: [], reported: [], gone: [] }
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
   async share(c: Course) {
@@ -148,6 +155,19 @@ class Store {
     await this.#fresh(() => removeScheme(s))
     this.schemes = this.schemes.filter((x) => x.course !== s.course)
     if (this.saving) await db.schemes.delete(s.course).catch(() => {})
+  }
+  async loadHandling() { this.handling = await handled() }
+  /** Runs a change to a resource, shows its result at once, and refreshes the approval lists. Throws a RemoteError fit to show. */
+  async handle(run: () => Promise<Handled | {}>): Promise<Handled | null> {
+    const out = await this.#fresh(run)
+    const r = 'state' in out ? out : null
+    if (r) {
+      const { state, reason, by, mine, ...plain } = r
+      this.resources = [...this.resources.filter((x) => x.id !== r.id), ...(state === 'live' ? [plain] : [])]
+      if (this.saving) await (state === 'live' ? db.resources.put(plain) : db.resources.delete(r.id)).catch(() => {})
+    }
+    await this.loadHandling().catch(() => {})
+    return r
   }
   /** If someone else got there first, fetches their version before passing the error on. */
   async #fresh<T>(run: () => Promise<T>): Promise<T> {
