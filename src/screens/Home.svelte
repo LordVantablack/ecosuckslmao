@@ -21,6 +21,7 @@
   import Sheet from '../ui/Sheet.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import EvalForm from './EvalForm.svelte'
+  import BreakSheet from './BreakSheet.svelte'
   import EvalSheet from './EvalSheet.svelte'
   import HomeLead from './HomeLead.svelte'
   import Seating from './Seating.svelte'
@@ -39,8 +40,10 @@
   const offered = $derived(out ? list.flatMap((c): Taken[] => { const o = term.find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }) : [])
   const at = $derived(stage(out, offered, store.seen.includes(`sections ${term.name}`)))
   const evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), offered))
-  const h = $derived(home(now, { blocks: at === 'ready' ? week(offered) : [], evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7 }))
   const todo = $derived(at === 'ready' ? waiting(offered) : [])
+  const h = $derived(home(now, { blocks: at === 'ready' ? week(offered) : [], evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7, open: todo.length > 0 }))
+  /** Once the last class ends, "Classes over" at the top says it. */
+  const over = $derived(h.aside !== 'Classes over')
   const asked = $derived(new Set(choices(offered).map((c) => c.id)))
 
   const title = (code: string) => store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || (code && spaced(codeKey(code)))
@@ -54,6 +57,7 @@
   let past = $state(false)
   let looking = $state<string | null>(null)
   const current = $derived(evals.find((e) => e.id === looking))
+  let days = $state.raw<ReturnType<typeof store.noClasses>>(null)
   let seats = $state.raw<Eval | null>(null)
   let form = $state.raw<{ e: Eval | null; course?: string } | null>(null)
   let sections = $state.raw<{ only?: string } | null>(null)
@@ -87,13 +91,13 @@
     <button class="line flat" aria-expanded={on} onclick={() => (shown = on ? '' : key(b))}>
       <Mark code={b.code} /><span class="name">{nameOf(b)}</span><span class="end"><span class="time">{startOf(b.from)}</span><b class="room">{b.room || 'No room'}</b></span>
     </button>
-    {#if on}<div class="more" transition:grow><div class="about"><p>{KINDS[b.kind]} {b.kind}{b.section}, until {endOf(b.to)}{#if b.teacher}<br />{b.teacher}{/if}</p>{#if asked.has(b.id)}<button class="link" onclick={() => (sections = { only: b.id })}>Change section</button>{/if}</div><div class="acts">{@render acts(b.code)}</div></div>{/if}
+    {#if on}<div class="more" transition:grow><p>{KINDS[b.kind]} {b.kind}{b.section}, until {endOf(b.to)}</p><div class="acts">{@render acts(b.code)}</div></div>{/if}
   </div>
 {/snippet}
 
 {#snippet courses()}
   <section aria-labelledby="h-courses"><h2 id="h-courses">Your courses</h2>
-    <ul>{#each list as c (c.id)}<li><button class="line flat" onclick={() => (open.course = codeKey(c.code))}><Mark code={c.code} /><span class="name">{c.title || c.code}</span><span class="time">{c.code}</span></button></li>{/each}</ul>
+    <ul>{#each list as c (c.id)}<li><button class="line flat course" onclick={() => (open.course = codeKey(c.code))}><Mark code={c.code} size={34} /><span class="name">{c.title || c.code}</span><span class="time">{c.code}</span></button></li>{/each}</ul>
   </section>
 {/snippet}
 
@@ -123,7 +127,7 @@
       {/key}
     {/if}
 
-    {#if h.hidden}<p class="block done strip" transition:grow>{breakLabel(h.hidden)}</p>{/if}
+    {#if h.hidden}<button class="block done strip" transition:grow onclick={() => (days = h.hidden)}>{breakLabel(h.hidden)}<Icon name="next" size={18} weight={2.4} /></button>{/if}
 
     {#if !list.length}
       <section class="block card"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
@@ -140,7 +144,7 @@
 
     {#if at !== 'ready' && list.length}{@render courses()}{/if}
 
-    {#if h.rows.length || todo.length || h.done.length}
+    {#if h.rows.length || todo.length || (h.done.length && over)}
       <section aria-labelledby="h-list">
         <h2 id="h-list">{h.title || (h.done.length ? 'Today' : 'Still to pick')}</h2>
         <ul>
@@ -155,9 +159,9 @@
             </li>
           {/each}
           {#each todo as t (t.id + t.kind)}
-            <li animate:flip={shuffle()} transition:grow><button class="line flat" onclick={() => (sections = { only: t.id })}><Mark code={t.code} /><span class="name">{nameOf(t)}</span><span class="link">Pick section</span></button></li>
+            <li animate:flip={shuffle()} transition:grow><button class="line flat todo" onclick={() => (sections = { only: t.id })}><Mark code={t.code} /><span class="name">{nameOf(t)}</span><span class="link">Pick section</span></button></li>
           {/each}
-          {#if h.done.length}
+          {#if h.done.length && over}
             <li transition:grow>
               <button class="line flat over" aria-expanded={past} onclick={() => (past = !past)}><span class="tick"><Icon name="check" size={20} /></span>{h.done.length} {h.done.length === 1 ? 'class' : 'classes'} done</button>
               {#if past}<div transition:grow>{#each h.done as b (key(b))}{@render lesson(b)}{/each}</div>{/if}
@@ -179,7 +183,7 @@
           </button></li>
         {/each}
       </ul>
-    {:else}<p class="soft">{h.lead?.type === 'eval' ? 'Nothing after that yet.' : 'No evals yet. New ones will show up here.'}</p>{/if}
+    {:else}<p class="none">{h.lead?.type === 'eval' ? 'Nothing after that yet.' : 'No evals yet. New ones will show up here.'}</p>{/if}
     {#if ask}
       <div class="block ask" transition:grow><b>Want a reminder before evals?</b><div class="acts"><button class="btn main" disabled={busy} onclick={remind}>Turn on</button><button class="btn" disabled={busy} onclick={() => store.see('reminders')}>Not now</button></div></div>
     {/if}
@@ -190,41 +194,45 @@
 {#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(x) => { form = { e: x }; looking = null }} />{/if}
 {#if form}<EvalForm e={form.e} course={form.course} onclose={() => (form = null)} />{/if}
 {#if seats}<Sheet title={evalOf(seats)} onclose={() => (seats = null)}><Seating of={seatingKey(seats)!} />{#if seats.seatLink}<a href={seats.seatLink} target="_blank" rel="noopener noreferrer">Open the seating link</a>{/if}</Sheet>{/if}
+{#if days}<BreakSheet b={days} onclose={() => (days = null)} />{/if}
 {#if sections}<Sections only={sections.only} onclose={() => (sections = null)} />{/if}
 
 <style>
-  .wrap { padding-bottom: var(--s5); }
-  header { min-height: 56px; padding-block: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); }
+  .wrap { padding-bottom: 14px; line-height: normal; }
+  header { min-height: 56px; padding-block: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2); }
   h1 { font-size: 1.25rem; }
   .aside { display: flex; align-items: center; gap: 7px; font-size: 0.9375rem; color: var(--ink-soft); }
-  section > h2, .head h2 { font-size: 1rem; line-height: 44px; }
+  section > h2, .head h2 { min-height: 44px; display: flex; align-items: center; font-size: 1rem; line-height: normal; }
   ul { margin: 0; padding: 0; list-style: none; }
   .day > section.card:first-child { margin-top: 0; }
-  .strip { margin-top: 10px; min-height: 44px; padding: 0 14px; display: flex; align-items: center; background: var(--panel-strong); color: var(--ink); font-size: 1rem; font-weight: 700; }
+  .strip { line-height: normal; margin-block: 10px var(--s1); min-height: 44px; padding: 0 14px; width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: start; background: var(--panel-strong); color: var(--ink); font-size: 1rem; font-weight: 700; }
 
-  .card h2 { font-size: 1.375rem; line-height: 1.15; } section.card { margin-block: 10px var(--s1); padding: var(--s4); display: grid; } section.card p:not(.error) { margin-top: 6px; color: var(--ink-soft); } section.card .btn { margin-top: 14px; }
+  section.card > h2 { min-height: 0; font-size: 1.375rem; line-height: 1.15; } section.card { margin-block: 10px 0; line-height: 1.35; padding: var(--s4); display: grid; } section.card p:not(.error) { margin-top: 6px; font-size: 1rem; color: var(--ink-soft); } section.card .btn { min-height: 46px; margin-top: 14px; font-size: 1rem; }
 
   .line { width: 100%; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
+  .course { min-height: 46px; }
+  .todo { padding-block: 2px; }
   .name { flex: 1; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .time { flex: none; font-size: 0.9375rem; color: var(--ink-soft); } .room { flex: none; min-width: 46px; text-align: end; font-size: 1rem; }
   .end { flex: none; display: flex; align-items: center; gap: var(--s3); }
   @media (max-width: 374px) { .end { flex-direction: column; align-items: end; gap: 0; } }
-  .clash .end { flex-direction: column; align-items: end; gap: 0; }
-  .lesson { margin-inline: calc(-1 * var(--s5)); padding-inline: var(--s5); transition: background-color var(--quick); } .on { background: var(--panel); }
-  .more { padding-bottom: 14px; } .about { margin: 0 0 var(--s3) 48px; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); } .more p { font-size: 0.9375rem; color: var(--ink-soft); }
+  .lesson { margin-inline: calc(-1 * var(--s5)); padding-inline: var(--s5); transition: background-color var(--quick), margin var(--move); } .on { margin-block: 2px 6px; background: var(--panel); }
+  .more { padding-bottom: 14px; } .more p { margin: 0 0 var(--s3) 48px; line-height: 1.4; font-size: 0.9375rem; color: var(--ink-soft); }
   .acts { display: flex; gap: var(--s2); } .acts > :global(button) { flex: 1 1 0; }
   .more .acts > :global(button) { min-height: 46px; background: var(--bg); font-size: 1rem; font-weight: 700; }
   .free { height: 28px; margin-inline-start: 48px; display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: var(--ink-soft); } .free i { flex: 1; height: 1px; background: var(--line); }
-  .clash { margin-block: var(--s1); border: 2px solid var(--ink); padding: 0 14px var(--s1); } .clash .lesson { margin-inline: -14px; padding-inline: 14px; }
-  .head { display: flex; align-items: center; gap: 10px; min-height: 44px; } .head > :nth-last-child(2) { flex: 1; }
+  .clash { margin-block: var(--s1); border: 2px solid var(--ink); padding: var(--s1) 14px; } .clash .lesson { margin-inline: -14px; padding-inline: 14px; }
+  .head { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; } .head > :nth-last-child(2) { flex: 1; }
   .link { flex: none; min-height: 44px; padding: 0; display: flex; align-items: center; font-size: 0.9375rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .over { min-height: 44px; font-size: 0.9375rem; color: var(--ink-soft); } .tick { width: 36px; display: grid; place-items: center; }
 
+  .none { margin-bottom: var(--s4); font-size: 1rem; line-height: 1.35; color: var(--ink-soft); }
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cards.one { grid-template-columns: minmax(0, 1fr); }
-  .cards li { display: grid; } button.card { min-height: 104px; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; }
-  .ask { margin-top: 14px; padding: var(--s4); } .ask .acts { margin-top: var(--s3); } .ask .btn:not(.main) { background: var(--bg); }
+  .cards li { display: grid; } button.card { min-height: 104px; line-height: normal; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; }
+  .ask { margin-top: 14px; padding: var(--s4); line-height: normal; } .ask > b { display: block; line-height: 1.3; } .ask .acts { margin-top: var(--s3); } .ask .btn { min-height: 46px; font-size: 1rem; } .ask .btn:not(.main) { background: var(--bg); }
   @media (min-width: 900px) {
     h1 { font-size: 1.625rem; }
-    .wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 48px; align-items: start; } header { grid-column: 1 / -1; }
+    .wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 48px; align-items: start; padding-top: 0; } header { grid-column: 1 / -1; }
+    .day > :global(.lead) { margin-bottom: var(--s2); }
     .coming { margin-top: -10px; } .cards { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
