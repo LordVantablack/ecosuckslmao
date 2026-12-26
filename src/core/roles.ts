@@ -17,12 +17,12 @@ export interface Rule {
 }
 /** Change limits, years and who appoints whom here. Nothing else needs to change with them. */
 export const ROLES: Record<Role, Rule> = {
-  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves its reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
+  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
   rep2: { name: 'Second-year rep', what: 'Posts evals and approves uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
   rep1: { name: 'First-year rep', what: 'Posts evals and approves uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
   course: { name: 'Course helper', what: 'Posts evals and approves uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
 }
-/** First-years of every branch take the same courses, so any first-year rep can look after them. */
+/** First-years of every branch take the same courses, so any first-year rep can look after them, and any president can approve their reviews. */
 const SHARED_YEARS = [1]
 export interface HeldRole { role: Role; value: string }
 export interface Person { admin: boolean; roles?: HeldRole[] }
@@ -40,8 +40,14 @@ export function canPost(p: Person, course: string): boolean {
 }
 /** Approve or turn down uploaded notes, handouts and papers. */
 export const canApproveUploads = canPost
-/** Approve or turn down course reviews. */
-export const canApproveReviews = (p: Person, course: string) => p.admin || has(p, 'president', branchOf(course))
+/**
+ * Approve or turn down course reviews. A branch's president does its courses. First-year courses, and any without
+ * a president of their own such as HUELs, go to every president. `presided` is the branches that have one.
+ */
+export function canApproveReviews(p: Person, course: string, presided: string[]): boolean {
+  if (p.admin || has(p, 'president', branchOf(course))) return true
+  return !!managed(p)?.length && (SHARED_YEARS.includes(yearOf(course)) || !presided.includes(branchOf(course) ?? ''))
+}
 /** Add or remove someone in this role. */
 export const canManage = (p: Person, role: Role, value: string) => p.admin || (ROLES[role].by === 'president' && has(p, 'president', value))
 /** Branches whose people and log they can see. Null means all of them. */

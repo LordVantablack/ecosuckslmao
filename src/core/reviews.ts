@@ -1,8 +1,11 @@
 import { codeKey } from './cgpa'
 import { branchOf } from './roles'
 
+/** Optional ratings from 1 to 5, where 5 is always the good end. 0 means they skipped it. */
+export const RATES = [['grading', 'Grading', 'harsh', 'fair'], ['workload', 'Workload', 'heavy', 'light'], ['teaching', 'Teaching', 'poor', 'great']] as const
+export type Rates = Record<(typeof RATES)[number][0], number>
 /** What someone says about a course. There is no name, grade or date in it, on purpose. */
-export interface ReviewBody {
+export interface ReviewBody extends Rates {
   course: string
   stars: number
   /** Would they take it again? */
@@ -12,7 +15,11 @@ export interface ReviewBody {
   term: string
   text: string
 }
-export interface Review extends ReviewBody { id: string; version: number }
+/** Who wrote it, if they chose to say. Always from their BITS account, never typed. */
+export interface Writer { name: string; id: string }
+export interface Review extends ReviewBody { id: string; version: number; by: Writer | null }
+/** 'f20230123@goa...' is 'f20230123'. */
+export const idOf = (email: string) => email.split('@')[0]!
 export type ReviewState = 'waiting' | 'shown' | 'turned-down'
 /** Your own review, with where it has got to. */
 export interface MyReview extends Review { state: ReviewState; why: string }
@@ -38,7 +45,9 @@ export function cleanReview(x: any): ReviewBody | null {
   const term = x?.term ?? ''
   if (!branchOf(course) || ![1, 2, 3, 4, 5].includes(x?.stars) || typeof x.again !== 'boolean' || prof === null || words === null) return null
   if (term !== '' && !(typeof term === 'string' && /^20\d\d-[12S]$/.test(term))) return null
-  return { course, stars: x.stars, again: x.again, prof, term, text: words }
+  const rates = Object.fromEntries(RATES.map(([k]) => [k, x[k] ?? 0])) as Rates
+  if (!Object.values(rates).every((n) => [0, 1, 2, 3, 4, 5].includes(n))) return null
+  return { course, stars: x.stars, again: x.again, ...rates, prof, term, text: words }
 }
 
 /** '2026-1' is the first semester of 2026-27. */
@@ -58,5 +67,6 @@ export function recentTerms(now: string): string[] {
 
 export function summary(l: ReviewBody[]) {
   if (!l.length) return null
-  return { count: l.length, stars: (l.reduce((n, r) => n + r.stars, 0) / l.length).toFixed(1), again: Math.round((100 * l.filter((r) => r.again).length) / l.length) }
+  const mean = (k: 'stars' | keyof Rates) => { const n = l.map((r) => r[k]).filter(Boolean); return n.length ? (n.reduce((a, b) => a + b, 0) / n.length).toFixed(1) : '' }
+  return { count: l.length, stars: mean('stars'), rates: RATES.flatMap(([k, name]) => (mean(k) ? [`${name} ${mean(k)}`] : [])), again: Math.round((100 * l.filter((r) => r.again).length) / l.length) }
 }

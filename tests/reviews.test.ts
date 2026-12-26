@@ -22,7 +22,7 @@ beforeAll(async () => {
   env = { DB: (mf.env as any).DB, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `vanta@${DOMAIN}`, REVIEW_KEY: 'ab'.repeat(32) }
   await migrate(env.DB)
 })
-beforeEach(async () => { for (const t of ['review_reports', 'reviews', 'review_passes', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run() })
+beforeEach(async () => { for (const t of ['review_reports', 'review_named', 'reviews', 'review_passes', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run() })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
 
@@ -52,7 +52,7 @@ async function phone(who: string) {
     proof: async (course: string) => proof((await db.passes.get(passId(email, course)))!),
   }
 }
-const review = { course: 'CSF213', stars: 4, again: true, prof: 'Some Prof', term: '2026-1', text: 'Start the labs early.' }
+const review = { course: 'CSF213', stars: 4, again: true, grading: 3, workload: 0, teaching: 5, prof: 'Some Prof', term: '2026-1', text: 'Start the labs early.' }
 async function president() {
   const p = await phone('prez')
   await env.DB.prepare("INSERT INTO roles VALUES (?, 'president', 'CS', 'x', 0)").bind(p.email).run()
@@ -61,8 +61,8 @@ async function president() {
 
 it('checks reviews the same way everywhere', () => {
   expect(cleanReview({ ...review, course: 'cs f213', extra: 1, grade: 'A' })).toEqual(review)
-  for (const bad of [{ stars: 0 }, { stars: 4.5 }, { again: null }, { course: 'nope' }, { text: 'x'.repeat(601) }, { prof: 'x'.repeat(61) }, { term: '2-1' }]) expect(cleanReview({ ...review, ...bad })).toBeNull()
-  expect(summary([review, { ...review, stars: 1, again: false }])).toEqual({ count: 2, stars: '2.5', again: 50 })
+  for (const bad of [{ stars: 0 }, { stars: 4.5 }, { again: null }, { course: 'nope' }, { text: 'x'.repeat(601) }, { prof: 'x'.repeat(61) }, { term: '2-1' }, { teaching: 6 }, { grading: '3' }]) expect(cleanReview({ ...review, ...bad })).toBeNull()
+  expect(summary([review, { ...review, stars: 1, again: false, teaching: 2 }])).toEqual({ count: 2, stars: '2.5', again: 50, rates: ['Grading 3.0', 'Teaching 3.5'] })
   expect(recentTerms('2026-2').slice(0, 5)).toEqual(['2026-2', '2026-1', '2025-S', '2025-2', '2025-1'])
   expect(termName('2025-S')).toBe('2025-26, summer term')
 })
@@ -135,7 +135,8 @@ it('nothing sent with a review, or kept about it, says who wrote it', async () =
   // Nothing the server saw when it gave the passes turns up in the review, and its key can't find it either.
   const row = await env.DB.prepare('SELECT * FROM reviews').first()
   for (const p of asked) expect(JSON.stringify([row, unsigned])).not.toContain(p.blinded)
-  expect(Object.keys(row).sort()).toEqual(['body', 'course', 'id', 'pass', 'state', 'version', 'why'])
+  expect(Object.keys(row).sort()).toEqual(['author', 'body', 'course', 'id', 'pass', 'state', 'version', 'why'])
+  expect(row.author).toBeNull()
   expect(JSON.stringify(row)).not.toMatch(/g-a|bits-pilani/)
   // The log names the moderator only.
   await prez.do(async () => remote.decide((await remote.reviewQueue())[0]!, 'approve'))
@@ -144,17 +145,61 @@ it('nothing sent with a review, or kept about it, says who wrote it', async () =
   expect(JSON.stringify(log)).not.toContain(a.email)
 })
 
-it('only the owner and that branch’s president can approve', async () => {
-  const [a, vanta, prez] = [await phone('a'), await phone('vanta'), await president()]
-  await env.DB.prepare("INSERT INTO roles VALUES (?, 'course', 'MATHF211', 'x', 0)").bind(a.email).run()
-  await a.get('MATHF211')
-  const pf = await a.proof('MATHF211')
-  await a.do(() => remote.writeReview(pf, { ...review, course: 'MATHF211' }))
-  expect(await prez.do(remote.reviewQueue)).toEqual([])
-  expect(await a.do(remote.reviewQueue)).toEqual([])
-  const [r] = await vanta.do(remote.reviewQueue)
-  for (const p of [a, prez]) await expect(p.do(() => remote.decide(r!, 'approve'))).rejects.toMatchObject({ status: 403 })
-  await vanta.do(() => remote.decide(r!, 'approve'))
+it('goes to the course’s own president, or any president if it has none or is first year', async () => {
+  const [a, vanta, prez, eee, rep] = [await phone('a'), await phone('vanta'), await president(), await phone('eee'), await phone('rep')]
+  const role = (p: typeof a, r: string, v: string) => env.DB.prepare('INSERT INTO roles VALUES (?, ?, ?, ?, 0)').bind(p.email, r, v, 'x').run()
+  await role(eee, 'president', 'EEE'); await role(rep, 'rep2', 'CS'); await role(a, 'course', 'HSSF222')
+  const courses = ['CSF111', 'CSF213', 'EEEF211', 'HSSF222', 'MATHF111']
+  await a.get(...courses)
+  for (const course of courses) { const pf = await a.proof(course); await a.do(() => remote.writeReview(pf, { ...review, course })) }
+  const sees = async (p: typeof a) => (await p.do(remote.reviewQueue)).map((r) => r.course)
+  expect(await sees(vanta)).toEqual(courses)
+  expect(await sees(prez)).toEqual(['CSF111', 'CSF213', 'HSSF222', 'MATHF111'])
+  expect(await sees(eee)).toEqual(['CSF111', 'EEEF211', 'HSSF222', 'MATHF111'])
+  expect([await sees(rep), await sees(a)]).toEqual([[], []])
+  const all = await vanta.do(remote.reviewQueue)
+  const pick = (c: string) => all.find((r) => r.course === c)!
+  for (const [p, c] of [[eee, 'CSF213'], [prez, 'EEEF211'], [rep, 'CSF213'], [a, 'HSSF222']] as const) await expect(p.do(() => remote.decide(pick(c), 'approve'))).rejects.toMatchObject({ status: 403 })
+  await eee.do(() => remote.decide(pick('HSSF222'), 'approve'))
+  await vanta.do(() => remote.decide(pick('EEEF211'), 'approve'))
+})
+
+it('a named review shows the account’s own name, and can never go back to anonymous', async () => {
+  const [a, b, prez] = [await phone('a'), await phone('b'), await president()]
+  await a.get('CSF213'); await b.get('CSF213')
+  const [pf, other] = [await a.proof('CSF213'), await b.proof('CSF213')]
+  const before = (await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM log').first()).n
+  await a.do(() => remote.writeReview(pf, review))
+  // Naming it later keeps it to one review, and nothing typed can change the name.
+  const r = await a.do(() => remote.writeNamed(pf, { ...review, by: { name: 'Someone Else', id: 'f1' }, name: 'x' } as any))
+  expect(r).toMatchObject({ named: true, review: { by: { name: 'a', id: 'a' }, state: 'waiting' } })
+  expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM reviews').first()).n).toBe(1)
+  await prez.do(async () => remote.decide((await remote.reviewQueue())[0]!, 'approve'))
+  expect((await b.do(() => remote.reviewsOf('CSF213'))).reviews).toMatchObject([{ by: { name: 'a', id: 'a' } }])
+  const log = (await env.DB.prepare('SELECT * FROM log WHERE id > ?').bind(before).all()).results
+  expect(log).toHaveLength(1)
+  expect(JSON.stringify(log)).not.toContain(a.email)
+  // Not by editing, and not by deleting it first.
+  await expect(a.do(() => remote.writeReview(pf, review))).rejects.toMatchObject({ status: 409 })
+  await a.do(() => remote.removeReview(pf))
+  await expect(a.do(() => remote.writeReview(pf, review))).rejects.toMatchObject({ status: 409 })
+  expect(await a.do(() => remote.myReview(pf))).toEqual({ review: null, named: true })
+  await a.do(() => remote.writeNamed(pf, review))
+  // Nobody can put their name on someone else's named review, or have two.
+  await expect(b.do(() => remote.writeNamed(pf, review))).rejects.toMatchObject({ status: 409 })
+  await expect(a.do(() => remote.writeNamed(other, review))).rejects.toMatchObject({ status: 409 })
+  expect((await b.do(() => remote.myReview(other))).named).toBe(false)
+})
+
+it('deleting an account takes its named reviews and leaves anonymous ones', async () => {
+  const a = await phone('a')
+  await a.get('CSF213', 'MATHF211')
+  const [cs, math] = [await a.proof('CSF213'), await a.proof('MATHF211')]
+  await a.do(() => remote.writeNamed(cs, review))
+  await a.do(() => remote.writeReview(math, { ...review, course: 'MATHF211' }))
+  await a.do(() => remote.call('DELETE', 'account'))
+  expect((await env.DB.prepare('SELECT course FROM reviews').all()).results).toEqual([{ course: 'MATHF211' }])
+  await expect(a.do(() => remote.writeReview(cs, review))).rejects.toMatchObject({ status: 409 })
 })
 
 it('reports reach the president, who can keep or hide the review', async () => {

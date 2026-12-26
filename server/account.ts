@@ -25,7 +25,7 @@ export async function saveItems(env: Env, u: User, x: any) {
     ON CONFLICT (user_id, kind, id) DO UPDATE SET seq = excluded.seq, body = excluded.body WHERE body != excluded.body`).bind(u.id, JSON.stringify(items)).run()
 }
 
-/** Everything we hold about them goes, and every device is signed out. What they posted for others stays, under their name, including approved uploads,
+/** Everything we hold about them goes, and every device is signed out. Reviews with their name go too. What else they posted for others stays, under their name, including approved uploads,
  * and so does review_passes, or deleting and rejoining would allow a second review. */
 export async function deleteAccount(env: Env, u: User) {
   await forgetUploads(env, u)
@@ -33,6 +33,8 @@ export async function deleteAccount(env: Env, u: User) {
     env.DB.prepare('DELETE FROM items WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM flags WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM review_reports WHERE user_id = ?').bind(u.id),
+    // Only named ones: nothing says which anonymous reviews are theirs.
+    env.DB.prepare('DELETE FROM reviews WHERE author = ?').bind(u.id),
     env.DB.prepare('DELETE FROM device_courses WHERE device IN (SELECT id FROM devices WHERE user_id = ?)').bind(u.id),
     env.DB.prepare('DELETE FROM devices WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
