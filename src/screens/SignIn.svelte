@@ -37,7 +37,7 @@
 {#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 
 <style>
-  section { min-height: 90dvh; align-content: center; max-width: 420px; margin: 0 auto; }
+  section { min-height: 90dvh; align-content: center; max-width: 420px; margin: 0 auto; padding: 0 var(--s4); }
   .go { display: grid; place-items: center; text-decoration: none; }
   .why { min-height: var(--tap); text-decoration: underline; }
   .err { color: var(--bad); }
