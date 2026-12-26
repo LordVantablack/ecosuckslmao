@@ -42,7 +42,7 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links or errors. Courses are told apart by their pattern, `<Mark code>`.
 - **Corners:** buttons are 10px, trays and sheets 14px, everything else is square.
 - **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
-- **Shared pieces** in `src/ui`: `Page` (a whole screen on top, `kind` colours its top), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`.
+- **Shared pieces** in `src/ui`: `Page` (a whole screen on top, `kind` colours its top), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
 - **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
 - **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit.
 
