@@ -24,6 +24,13 @@ it('refuses files that only pretend to be PDFs', () => {
   expect(pdfProblem(bytes(' %PDF-1.7\n%%EOF'))).toMatch(/isn’t a PDF/)
   expect(pdfProblem(bytes('%PDF-1.7\nhalf of'))).toMatch(/cut off/)
   expect(pdfProblem(bytes('%PDF-1.7\n%%EOF\nPK\x05\x06' + '\0'.repeat(18)))).toMatch(/zip/)
+  const inside = (x: string) => pdfProblem(bytes(`%PDF-1.7\n<< ${x} >>\n%%EOF`))
+  expect(inside('/S /JavaScript /JS (x)')).toMatch(/script/)
+  expect(inside('/S/J#61vaScript')).toMatch(/script/)
+  expect(inside('/#4aavaScript 5 0 R')).toMatch(/script/)
+  expect(inside('/S /Launch')).toMatch(/other programs/)
+  expect(inside('/Names << /EmbeddedFiles 3 0 R >>')).toMatch(/packed inside/)
+  expect(inside('/Launches /JavaScripted /Type /Link /S /URI /E /J /#')).toBe('')
   expect(pdfProblem(new Uint8Array(11e6))).toMatch(/10 MB/)
 })
 it('asks for the same details every time', () => {
@@ -75,4 +82,14 @@ it('files courses under the branches that take them', () => {
   expect(inBranch('ECEF311', 'AC')).toBe(false)
   expect(branchesOf('MATHF211').length).toBeGreaterThan(8)
   expect([spaced('CSF213'), spaced('BITSF110'), spaced('INSTRF211')]).toEqual(['CS F213', 'BITS F110', 'INSTR F211'])
+})
+
+it('checks a full-size file quickly enough for the free plan', () => {
+  const b = new Uint8Array(10e6)
+  for (let i = 0; i < b.length; i += 65536) crypto.getRandomValues(b.subarray(i, i + 65536))
+  b.set(bytes('%PDF-')); b.set(bytes('%%EOF'), b.length - 5)
+  let best = Infinity
+  for (let i = 0; i < 8; i++) { const t = performance.now(); expect(pdfProblem(b)).toBe(''); best = Math.min(best, performance.now() - t) }
+  console.log('10 MB scan', best.toFixed(1), 'ms')
+  expect(best).toBeLessThan(50)
 })

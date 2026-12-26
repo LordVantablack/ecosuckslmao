@@ -130,7 +130,7 @@ export async function prepareAll(files: File[], tell: (s: string) => void): Prom
   return out
 }
 
-/** Runs the same checks on someone else's upload, in case they got round them. For whoever is approving it. */
+/** Runs the same checks on someone else's upload, in case they got round them. For whoever is dealing with a report. */
 export async function recheck(r: Resource): Promise<string> {
   let res: Response
   try { res = await fetch(fileUrl(r)) } catch { throw new RemoteError(0, 'You’re offline. Try again when you’re connected.') }

@@ -1,5 +1,5 @@
 import { codeKey } from './cgpa'
-import { branchOf, canApproveUploads, type Person } from './roles'
+import { branchOf, canManageUploads, type Person } from './roles'
 
 /** Handouts, notes and past papers. A file is always a PDF: photos are turned into one before they're sent. */
 export const KINDS = [['handout', 'Handout'], ['paper', 'Past paper'], ['notes', 'Notes'], ['practice', 'Practice'], ['other', 'Other']] as const
@@ -25,11 +25,11 @@ export interface Details {
   /** Required for notes, practice and other. Optional extra words otherwise. */
   title: string
 }
-export interface Resource extends Details { id: string; version: number; /** set for links */ url?: string; /** bytes, for files */ size?: number; pages?: number; /** words from inside the PDF, for search */ terms?: string; at: number; /** only sent to people who can edit it */ flags?: number }
+export interface Resource extends Details { id: string; version: number; /** set for links */ url?: string; /** bytes, for files */ size?: number; pages?: number; /** words from inside the PDF, for search */ terms?: string; at: number; /** only sent to people who can edit it */ flags?: number; /** who sent it, only for the same people */ by?: string }
 export type ResourceChange = Resource | { id: string; deleted: true }
-export type State = 'waiting' | 'live' | 'rejected' | 'removed'
-/** One that isn't only for reading: waiting for approval, turned down, removed or reported. */
-export interface Handled extends Resource { state: State; reason: string; by: string; mine: boolean }
+export type State = 'live' | 'removed'
+/** Your own, or one you can deal with. */
+export interface Handled extends Resource { state: State; reason: string; mine: boolean }
 
 /** 2026 in December 2026 and in May 2027. */
 export const yearNow = (d: Date) => d.getFullYear() - (d.getMonth() >= 6 ? 0 : 1)
@@ -119,14 +119,30 @@ export function sketch(text: string): number[] | null {
 }
 
 const text = (b: Uint8Array) => { let s = ''; for (const c of b) s += String.fromCharCode(c); return s }
-/** Why these bytes can't be accepted, or ''. It only looks at both ends and never unpacks anything, so there's no bomb to set off. */
+const RISKY: Record<string, string> = {
+  JavaScript: 'That PDF has a script in it, so it can’t be shared. Print it to a new PDF and try that.',
+  Launch: 'That PDF tries to open other programs, so it can’t be shared.',
+  EmbeddedFile: 'That PDF has other files packed inside it, so it can’t be shared.',
+}
+RISKY.EmbeddedFiles = RISKY.EmbeddedFile!
+/** Looks for risky names in the bytes as they are, including ones disguised as /J#61vaScript. Compressed parts aren't unpacked, so a name in one is missed. */
+function risk(b: Uint8Array): string {
+  for (let i = b.indexOf(47); i >= 0; i = b.indexOf(47, i + 1)) {
+    const c = b[i + 1]
+    if (c !== 74 && c !== 76 && c !== 69 && c !== 35) continue // J, L, E or an escape
+    const name = /^[\w#]*/.exec(text(b.subarray(i + 1, i + 42)))![0].replace(/#([\da-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    if (Object.hasOwn(RISKY, name)) return RISKY[name]!
+  }
+  return ''
+}
+/** Why these bytes can't be accepted, or ''. It never unpacks anything, so there's no bomb to set off. */
 export function pdfProblem(b: Uint8Array): string {
   if (!b.length) return 'That file is empty.'
   if (b.length > MAX_FILE) return `That’s over ${MAX_FILE / 1048576} MB. Share it as a link instead.`
   if (text(b.subarray(0, 5)) !== '%PDF-') return 'That isn’t a PDF.'
   if (!text(b.subarray(-2048)).includes('%%EOF')) return 'That PDF is cut off or damaged. Download it again and retry.'
   if (text(b.subarray(-65557)).includes('PK\x05\x06')) return 'That PDF has a zip file hidden in it, so it can’t be shared.'
-  return ''
+  return risk(b)
 }
 
 /** Reads what it can from a file name such as 'CS F213 midsem 2023-24.pdf', to save typing. People check it before sending. */
@@ -170,5 +186,5 @@ export function findResources(all: Resource[], f: Filter, titleOf: (key: string)
   return hits.sort(f.sort === 'new' ? (a, b) => b.at - a.at : f.sort === 'course' ? (a, b) => a.courses[0]!.localeCompare(b.courses[0]!) || latest(a, b) : latest)
 }
 
-/** Who can approve, edit and remove one: anyone who approves uploads for a course it's under. */
-export const canManage = (u: Person, r: { courses: string[] }) => r.courses.some((c) => canApproveUploads(u, c))
+/** Who can edit it, take it down and put it back: anyone who looks after a course it's under. */
+export const canManage = (u: Person, r: { courses: string[] }) => r.courses.some((c) => canManageUploads(u, c))

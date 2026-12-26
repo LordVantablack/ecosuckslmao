@@ -53,7 +53,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
         case 'POST/flags': return (await flagResource(env, user, rid, (await readJson(req))?.reason, now), {})
         case 'GET/flags': return resourceFlags(env, user, rid)
         case 'PUT': return editResource(env, user, rid, await readJson(req), now)
-        case 'DELETE': return (await withdraw(env, user, rid), {})
+        case 'DELETE': return (await withdraw(env, user, rid, now), {})
       }
       const of = url.searchParams.get('of') ?? ''
       if (route === 'GET /api/seating') return of ? listSeating(env, user, of) : reportedSeating(env, user)

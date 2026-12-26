@@ -86,12 +86,12 @@ What this can't hide:
 
 ## Notes and papers
 Handouts, notes and past papers by course (`src/core/resources.ts`, `server/resources.ts`). Files are in Cloudflare R2 and need sign-in to open.
-- **Who:** any student can send one. People who can approve uploads for its course (`canApproveUploads`) approve it, and their own go up at once.
+- **Who:** anyone signed in can add one, and it's public to everyone signed in as soon as it passes the checks. They can take it back at any time. People who look after its course (`canManageUploads`) can see who sent it, get reports about it, fix its details, take it down or put it back. Those go in the change log. Something taken down can't be sent again by anyone else.
 - **What:** PDFs up to 10 MB, photos (made into one PDF) and links. The phone redraws big scans at about 140 dots per inch before sending, which is what makes the storage last.
-- **Checks:** the phone opens each PDF and refuses ones with a password, a script, files packed inside, over 400 pages, or that take over 20 seconds. The server checks both ends of the file and its hash, and never unpacks anything. The approver's phone repeats the full check, because someone could skip the first one.
+- **Checks:** the phone opens each PDF and refuses ones with a password, a script, files packed inside, over 400 pages, or that take over 20 seconds. Someone could skip the phone's checks, so the server also checks both ends of the file, its hash, and the raw bytes for scripts, embedded files and commands that open programs. It never unpacks anything, so **a script or file hidden in a compressed part can get past it**. When someone who looks after the course opens an upload from About, their phone runs the full check again. Links aren't checked beyond their address.
 - **Repeats:** exact copies, a shrunk copy of the same original, and the same link written differently are blocked. A PDF whose text nearly matches another is questioned, not blocked.
 - **Search:** every phone holds the list, with up to 80 main words from each PDF, so search works offline and the server isn't told what anyone looks for. Scans have no text, so they're found only by their details.
-- **Limits:** uploads stop at 9.5 GB, under R2's free 10 GB. `FILE_LIMIT_MB` lowers that. R2 counts everything in the account, so don't share it with other projects. A removed file can be put back for 30 days, then it's deleted.
+- **Limits:** each person can hold 300 MB (`EACH` in `server/resources.ts`) and add 30 a day, or 300 for the courses they look after. The owner has no storage limit of their own. All uploads stop at 9.5 GB, under R2's free 10 GB. `FILE_LIMIT_MB` lowers that. R2 counts everything in the account, so don't share it with other projects. A file that's taken down can be put back for 30 days, then it's deleted.
 - Branch filters use the placeholder charts in `src/data/usual.json`, plus every course with the branch's own code.
 
 ## Seating plans

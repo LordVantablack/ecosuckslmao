@@ -5,7 +5,7 @@
   import credits from '../data/credits.txt?raw'
   import Account from './Account.svelte'
   import Admin from './Admin.svelte'
-  import Approvals from './Approvals.svelte'
+  import Reports from './Reports.svelte'
   import ImportSheet from './ImportSheet.svelte'
   import { readPasses } from '../data/passes'
   import ReviewQueue from './ReviewQueue.svelte'
@@ -53,7 +53,7 @@
 </script>
 
 <section class="wrap">
-  {#if !__PREVIEW__}<Account /><Approvals /><SeatingReports /><ReviewQueue /><Admin />{/if}
+  {#if !__PREVIEW__}<Account /><Reports /><SeatingReports /><ReviewQueue /><Admin />{/if}
   <div>
     <h2>Links</h2>
     <ul>{#each links as [n, d, u]}<li><a href={u} target="_blank" rel="noreferrer"><b>{n}</b><span class="small soft">{d}</span></a></li>{/each}</ul>

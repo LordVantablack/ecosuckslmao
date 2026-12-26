@@ -18,9 +18,9 @@ export interface Rule {
 /** Change limits, years and who appoints whom here. Nothing else needs to change with them. */
 export const ROLES: Record<Role, Rule> = {
   president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
-  rep2: { name: 'Second-year rep', what: 'Posts evals and approves uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
-  rep1: { name: 'First-year rep', what: 'Posts evals and approves uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
-  course: { name: 'Course helper', what: 'Posts evals and approves uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
+  rep2: { name: 'Second-year rep', what: 'Posts evals and handles reported uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
+  rep1: { name: 'First-year rep', what: 'Posts evals and handles reported uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
+  course: { name: 'Course helper', what: 'Posts evals and handles reported uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
 }
 /** First-years of every branch take the same courses, so any first-year rep can look after them, and any president can approve their reviews. */
 const SHARED_YEARS = [1]
@@ -38,8 +38,8 @@ export function canPost(p: Person, course: string): boolean {
   const [key, branch, year] = [codeKey(course), branchOf(course), yearOf(course)]
   return p.admin || !!p.roles?.some((r) => (r.role === 'course' ? r.value === key : (r.value === branch || SHARED_YEARS.includes(year)) && !!ROLES[r.role]?.years.includes(year)))
 }
-/** Approve or turn down uploaded notes, handouts and papers. */
-export const canApproveUploads = canPost
+/** Edit notes, handouts and papers, deal with reports, take them down and put them back. */
+export const canManageUploads = canPost
 /**
  * Approve or turn down course reviews. A branch's president does its courses. First-year courses, and any without
  * a president of their own such as HUELs, go to every president. `presided` is the branches that have one.
@@ -59,7 +59,8 @@ export const ACTIONS: Record<string, string> = {
   'role.add': 'added', 'role.remove': 'removed',
   'eval.add': 'posted', 'eval.edit': 'changed', 'eval.remove': 'removed',
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
-  'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'removed the upload',
+  // approve, reject and publish are only in older entries: uploads used to need approval
+  'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'took down the upload',
   'resource.publish': 'added', 'resource.keep': 'kept the reported upload', 'resource.restore': 'put back',
   'seating.remove': 'removed a seating plan for', 'seating.keep': 'kept a reported seating plan for',
   'review.approve': 'approved a review of', 'review.reject': 'turned down a review of', 'review.hide': 'hid a review of', 'review.keep': 'kept a reported review of',

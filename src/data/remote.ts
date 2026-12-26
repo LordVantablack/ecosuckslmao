@@ -50,7 +50,7 @@ export const removeScheme = (s: SharedScheme) => call<{}>('DELETE', `schemes/${s
 
 /** What's sent before a file: enough to catch repeats without uploading anything. */
 export interface FileFacts { sha: string; from: string; size: number; pages: number; terms: string; sketch: number[] | null }
-export type Handling = Record<'mine' | 'waiting' | 'reported' | 'gone', Handled[]>
+export type Handling = Record<'mine' | 'reported' | 'gone', Handled[]>
 export const handled = () => call<Handling>('GET', 'resources/handled')
 /** `different` says the person has checked it isn't the look-alike the server found. */
 export const addLink = (d: Details, url: string) => call<Handled>('POST', 'resources', { ...d, url })
@@ -59,7 +59,7 @@ export async function addFile(d: Details, file: FileFacts, bytes: Uint8Array, di
   return call<Handled>('PUT', `resources/${id}/file`, new Blob([bytes as BlobPart], { type: 'application/pdf' }))
 }
 export const editResource = (r: Resource, d: Details) => call<Handled>('PUT', `resources/${r.id}`, { ...d, version: r.version })
-export const decideResource = (r: Resource, state: Exclude<State, 'waiting'>, reason = '') => call<Handled>('PUT', `resources/${r.id}/state`, { state, reason, version: r.version })
+export const decideResource = (r: Resource, state: State, reason = '') => call<Handled>('PUT', `resources/${r.id}/state`, { state, reason, version: r.version })
 export const withdraw = (r: Resource) => call<{}>('DELETE', `resources/${r.id}`)
 export const reportResource = (id: string, reason: string) => call<{}>('POST', `resources/${id}/flags`, { reason })
 export const resourceReports = (id: string) => call<{ reason: string; at: number }[]>('GET', `resources/${id}/flags`)
