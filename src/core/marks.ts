@@ -47,6 +47,10 @@ export interface Marks {
 export const noMarks = (): Marks => ({ parts: [], goal: null })
 
 const EPS = 1e-9
+/** One decimal at most, for showing. */
+export const one = (x: number) => String(+x.toFixed(1))
+/** Rounded up, so it never tells anyone too little. */
+export const upTo = (x: number, places = 1) => String(Math.ceil(x * 10 ** places - 1e-6) / 10 ** places)
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0)
 const top = (l: number[], n: number) => [...l].sort((a, b) => b - a).slice(0, n)
 const marked = (i: Item) => i.got !== null && !i.guess

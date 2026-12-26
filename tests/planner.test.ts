@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cgpa, expectedCgpa, show } from '../src/core/cgpa'
 import { LETTERS } from '../src/core/grades'
-import { cleanBeyond, currentSem, guessLater, outlook, plan, planBeyond, sgpaFor } from '../src/core/planner'
+import { cleanBeyond, currentSem, guessLater, outlook, pathTo, plan, planBeyond, sgpaFor } from '../src/core/planner'
 import type { Course } from '../src/core/types'
 import { c, rng } from './helpers'
 
@@ -25,34 +25,19 @@ describe('planner', () => {
     const l = [c('1-1', 'X', 3, 'E'), c('1-1', 'Y', 3, 'A'), c('2-1', 'X', 3, null)]
     expect(plan({ courses: l, sem: '2-1', target: 9 })).toMatchObject({ kind: 'possible', needed: 8 })
   })
-  it('keeps pinned grades', () => {
-    const x = c('1-2', 'X', 5, null), y = c('1-2', 'Y', 5, null)
-    const p = plan({ courses: [x, y], sem: '1-2', target: 8, pinned: { [x.id]: 'C' } })
-    if (p.kind !== 'possible') throw new Error(p.kind)
-    for (const o of p.options) expect(o.grades).toMatchObject({ [x.id]: 'C', [y.id]: 'A' })
-  })
-  it('offers different strategies, each true to its name', () => {
-    const l = [c('1-1', 'P', 3, 'A'), c('1-1', 'Q', 3, 'B-'), c('1-2', 'W', 4, null), c('1-2', 'X', 3, null), c('1-2', 'Y', 3, null), c('1-2', 'Z', 1, null)]
-    const p = plan({ courses: l, sem: '1-2', target: 8.7 })
-    if (p.kind !== 'possible') throw new Error(p.kind)
-    const got = Object.fromEntries(p.options.map((o) => [o.strategy, l.slice(2).map((x) => o.grades[x.id])]))
-    expect(got).toEqual({ steady: ['A-', 'A-', 'A-', 'B'], small: ['A', 'B-', 'A', 'C'], big: ['B-', 'A', 'A', 'A-'] })
-  })
-  it('every option it offers really reaches the target, on 2,000 random cases', () => {
+  it('gets there exactly with the average it gives, and never beyond the ends, on 500 random cases', () => {
     const r = rng(3)
-    for (let i = 0; i < 2000; i++) {
+    for (let i = 0; i < 500; i++) {
       const l: Course[] = []
       for (let k = 0; k < 12; k++) l.push(c('1-1', `P${k}`, 1 + Math.floor(r() * 5), LETTERS[Math.floor(r() * 8)]!))
       for (let k = 0; k < 1 + r() * 8; k++) l.push(c('2-1', r() < 0.2 ? `P${k}` : `N${k}`, 1 + Math.floor(r() * 5), null))
-      const target = Math.round((5 + r() * 5) * 100) / 100
-      const p = plan({ courses: l, sem: '2-1', target })
-      if (p.kind !== 'possible') continue
-      expect(p.options.length).toBeGreaterThan(0)
-      for (const o of p.options) {
-        const t = cgpa(l.map((x) => (o.grades[x.id] ? { ...x, grade: o.grades[x.id]! } : x)))
-        expect(t).toEqual(o.cgpa)
-        expect(t.points / t.units).toBeGreaterThanOrEqual(target - 1e-9)
-      }
+      const p = plan({ courses: l, sem: '2-1', target: 8 })
+      if (p.kind === 'nothing') throw new Error()
+      const with_ = (g: 'A' | 'E') => cgpa(l.map((x) => (x.grade ? x : { ...x, grade: g })))
+      expect([p.best, p.worst]).toEqual([with_('A'), with_('E')])
+      // The CGPA goes up in a straight line between the two ends.
+      const t = (p.needed - 2) / 8
+      expect((p.worst.points + t * (p.best.points - p.worst.points)) / p.best.units).toBeCloseTo(8)
     }
   })
 })
@@ -110,22 +95,16 @@ describe('where the student’s own expected grades lead', () => {
     expect(sgpaFor({ courses: all.map((y) => (y.code === 'DS' ? { ...y, grade: 'C' as const } : y)), sem: '2-2', target: 8 })).toBeCloseTo(178 / 21)
     expect(sgpaFor({ courses: past, sem: '2-2', target: 8 })).toBeNull()
   })
-  it('gives the lowest grade that works for the last blank, and never fills it in', () => {
-    const o = outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8 })
-    expect(o).toMatchObject({ kind: 'one', course: { code: 'MA' }, grade: 'B' })
-    expect(o.kind === 'one' && show(o.cgpa)).toBe('8.00')
-    expect(outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8.3 })).toMatchObject({ kind: 'one', grade: null })
+  it('averages the picks while some are blank, and suggests nothing for them', () => {
+    const o = outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8 })!
+    expect(o).toMatchObject({ blank: [{ code: 'MA' }], picked: { points: 154, units: 18 }, end: null })
+    expect(show(o.picked)).toBe('8.56')
+    expect(outlook({ courses: past, sem: '2-2', target: 8 })).toBeNull()
   })
   it('adds them up once every course has one', () => {
     const l = [...past, ...now, x('MA', 3, 'C')]
-    const o = outlook({ courses: l, sem: '2-2', target: 8 })
-    expect(o).toMatchObject({ kind: 'all', reached: false, cgpa: expectedCgpa(l) })
-    expect(outlook({ courses: l, sem: '2-2', target: 7.9 })).toMatchObject({ reached: true })
-  })
-  it('gives only an average while several are blank', () => {
-    const l = [...past, x('A1', 10), x('A2', 5), x('A3', 5, 'B')]
-    expect(outlook({ courses: l, sem: '2-2', target: 8 })).toMatchObject({ kind: 'some', needed: (8 * 80 - 470 - 40) / 15 })
-    expect(outlook({ courses: past, sem: '2-2', target: 8 }).kind).toBe('nothing')
+    expect(outlook({ courses: l, sem: '2-2', target: 8 })!.end).toEqual({ reached: false, cgpa: expectedCgpa(l) })
+    expect(outlook({ courses: l, sem: '2-2', target: 7.9 })!.end!.reached).toBe(true)
   })
   it('a real grade beats the expected one', () => {
     expect(expectedCgpa([{ ...c('1-1', 'A', 3, 'C'), expected: 'A' }])).toEqual({ points: 18, units: 3 })
@@ -135,4 +114,12 @@ describe('where the student’s own expected grades lead', () => {
 it('ignores a saved plan with numbers that make no sense', () => {
   expect(cleanBeyond(undefined)).toEqual({})
   expect(cleanBeyond({ target: 11, sems: 2.5, units: 20 })).toEqual({ units: 20 })
+})
+
+it('climbs to the target in as many steps as there are semesters', () => {
+  const l = [c('2-1', 'P', 60, 'B'), c('2-2', 'X', 20, null)]
+  const path = pathTo({ courses: l, sem: '2-2', target: 8.5 }, { sems: 2, units: 20 })
+  expect(path.map((p) => p.sem)).toEqual(['2-2', '3-1', '3-2'])
+  expect(path[0]!.cgpa).toBeCloseTo((480 + 180) / 80)
+  expect(path.at(-1)!.cgpa).toBeCloseTo(8.5)
 })
