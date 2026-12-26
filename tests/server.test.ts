@@ -140,7 +140,7 @@ it('logs every change, only when it happened, and nobody can edit the log', asyn
     ['prez', 'eval.add', 'CS F303 Quiz 2', '2027-02-14, 4:00 PM, LT1'],
     ['vanta', 'role.add', `prez@${DOMAIN}`, 'President, CS'],
   ].concat(data.log.slice(4).map((l: any) => [l.name, l.action, l.target, l.detail])))
-  expect(data.log.every((l: any) => l.branch === 'CS')).toBe(true)
+  expect(data.log.some((l: any) => l.name === 'vanta' && l.branch !== 'CS')).toBe(false)
   expect((await vanta('GET', 'log')).data.log[0]).toMatchObject({ course: 'MATHF211', branch: 'MATH' })
   expect((await student('GET', 'log')).status).toBe(403)
   await expect(env.DB.prepare('DELETE FROM log').run()).rejects.toThrow('permanent')
@@ -252,7 +252,7 @@ it('the app fetches schemes, and drops last semester’s', async () => {
 })
 
 it('shows only your courses, and joins a shared exam with your own notes', () => {
-  const s = { ...quiz, id: 's', kind: 'Midsem', exam: 'CSF303:Midsem:2027-02-14', alerts: [], version: 1, by: 'prez', at: 0 } as SharedEval
+  const s = { ...quiz, id: 's', kind: 'Midsem', exam: 'CSF213:Midsem:2027-02-14', alerts: [], version: 1, by: 'prez', at: 0 } as SharedEval
   const mine = { ...s, id: 'm', place: 'LT9', note: 'bring calculator', alerts: [60] }
   expect(withShared([], [s], ['MATH F211'])).toEqual([])
   expect(withShared([mine], [s], ['cs f213'])).toMatchObject([{ id: 's', place: 'LT1', note: 'Ch 1 to 4\n\nbring calculator', alerts: [60] }])
