@@ -1,4 +1,4 @@
-import { cgpa, codeKey, countedAttempts, show, tally, withExpected, type Tally } from './cgpa'
+import { cgpa, codeKey, countedAttempts, sgpa, show, tally, withExpected, type Tally } from './cgpa'
 import { LETTERS, POINTS, isLetter } from './grades'
 import { SEMESTERS, semRank } from './semesters'
 import type { Course, Letter } from './types'
@@ -95,34 +95,28 @@ export function sgpaFor({ courses, sem, target }: PlanInput): number | null {
   return (target * (base.units + units) - base.points) / units
 }
 
-/** Where the grades the student expects lead. The app never fills in the blank ones. */
-export type Outlook =
-  | { kind: 'nothing' }
-  /** a grade expected in every course, so this is where they'd end up */
-  | { kind: 'all'; cgpa: Tally; reached: boolean }
-  /** one course still blank, and the lowest grade in it that gets there. Null if even an A doesn't. */
-  | { kind: 'one'; course: Course; grade: Letter | null; cgpa: Tally }
-  /** several still blank, and the average they'd need */
-  | { kind: 'some'; blank: Course[]; needed: number; best: Tally }
+/**
+ * Where the student's own expected grades lead. The app never fills in the blank ones or
+ * says what could go there: that depends on marks only the student can judge.
+ */
+export interface Outlook {
+  /** courses still blank */
+  blank: Course[]
+  /** what this semester's real and expected grades average so far */
+  picked: Tally
+  /** the CGPA they lead to, and whether that reaches the target. Null while any are blank. */
+  end: { cgpa: Tally; reached: boolean } | null
+}
 
-export function outlook({ courses, sem, target }: PlanInput): Outlook {
+export function outlook({ courses, sem, target }: PlanInput): Outlook | null {
   const open = courses.filter((c) => c.sem === sem && isOpen(c))
-  if (!open.length) return { kind: 'nothing' }
-  // Reached means the number on the ERP says so, so both sides are rounded the same way.
-  const reached = (t: Tally) => Number(show(t)) + EPS >= target
+  if (!open.length) return null
   const blank = open.filter((c) => !c.expected)
   // Other semesters' expected grades aren't part of this one's plan.
-  const rest = courses.filter((c) => c.sem === sem || c.grade !== null)
-  const at = (more: Record<string, Letter> = {}) => cgpa(withExpected(rest.map((c) => (more[c.id] ? { ...c, expected: more[c.id] } : c))))
-  if (!blank.length) return { kind: 'all', cgpa: at(), reached: reached(at()) }
-  if (blank.length === 1) {
-    const course = blank[0]!
-    const grade = [...LETTERS].reverse().find((g) => reached(at({ [course.id]: g }))) ?? null
-    return { kind: 'one', course, grade, cgpa: at({ [course.id]: grade ?? 'A' }) }
-  }
-  const p = plan({ courses, sem, target, pinned: Object.fromEntries(open.filter((c) => c.expected).map((c) => [c.id, c.expected!])) })
-  if (p.kind === 'nothing') return p
-  return { kind: 'some', blank, needed: p.needed, best: p.best }
+  const all = withExpected(courses.filter((c) => c.sem === sem || c.grade !== null))
+  const end = cgpa(all)
+  // Reached means the number on the ERP says so, so it's compared as it's shown.
+  return { blank, picked: sgpa(all, sem), end: blank.length ? null : { cgpa: end, reached: Number(show(end)) + EPS >= target } }
 }
 
 const isOpen = (c: Course) => c.grade === null && c.units > 0

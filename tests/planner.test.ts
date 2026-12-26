@@ -110,22 +110,16 @@ describe('where the student’s own expected grades lead', () => {
     expect(sgpaFor({ courses: all.map((y) => (y.code === 'DS' ? { ...y, grade: 'C' as const } : y)), sem: '2-2', target: 8 })).toBeCloseTo(178 / 21)
     expect(sgpaFor({ courses: past, sem: '2-2', target: 8 })).toBeNull()
   })
-  it('gives the lowest grade that works for the last blank, and never fills it in', () => {
-    const o = outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8 })
-    expect(o).toMatchObject({ kind: 'one', course: { code: 'MA' }, grade: 'B' })
-    expect(o.kind === 'one' && show(o.cgpa)).toBe('8.00')
-    expect(outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8.3 })).toMatchObject({ kind: 'one', grade: null })
+  it('averages the picks while some are blank, and suggests nothing for them', () => {
+    const o = outlook({ courses: [...past, ...now, x('MA', 3)], sem: '2-2', target: 8 })!
+    expect(o).toMatchObject({ blank: [{ code: 'MA' }], picked: { points: 154, units: 18 }, end: null })
+    expect(show(o.picked)).toBe('8.56')
+    expect(outlook({ courses: past, sem: '2-2', target: 8 })).toBeNull()
   })
   it('adds them up once every course has one', () => {
     const l = [...past, ...now, x('MA', 3, 'C')]
-    const o = outlook({ courses: l, sem: '2-2', target: 8 })
-    expect(o).toMatchObject({ kind: 'all', reached: false, cgpa: expectedCgpa(l) })
-    expect(outlook({ courses: l, sem: '2-2', target: 7.9 })).toMatchObject({ reached: true })
-  })
-  it('gives only an average while several are blank', () => {
-    const l = [...past, x('A1', 10), x('A2', 5), x('A3', 5, 'B')]
-    expect(outlook({ courses: l, sem: '2-2', target: 8 })).toMatchObject({ kind: 'some', needed: (8 * 80 - 470 - 40) / 15 })
-    expect(outlook({ courses: past, sem: '2-2', target: 8 }).kind).toBe('nothing')
+    expect(outlook({ courses: l, sem: '2-2', target: 8 })!.end).toEqual({ reached: false, cgpa: expectedCgpa(l) })
+    expect(outlook({ courses: l, sem: '2-2', target: 7.9 })!.end!.reached).toBe(true)
   })
   it('a real grade beats the expected one', () => {
     expect(expectedCgpa([{ ...c('1-1', 'A', 3, 'C'), expected: 'A' }])).toEqual({ points: 18, units: 3 })
