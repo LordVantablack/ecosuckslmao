@@ -14,6 +14,8 @@ import type { Course } from './types'
  */
 export interface CourseBody { code: string; title: string; units: number; sem: string; order: number; picks?: Picks }
 export interface Profile {
+  /** their name, if Google has it wrong. '' to use Google's */
+  name: string
   /** what to call them, if not their Google name */
   nick: string
   /** degree codes from the BITS ID, such as 'A7' and 'B4', or '' */
@@ -35,7 +37,7 @@ export type Item = { kind: 'course'; id: string; body: CourseBody } | { kind: 'e
 export type Gone = { kind: Item['kind']; id: string; body: null }
 export type Kind = Item['kind']
 
-export const NEW_PROFILE: Profile = { nick: '', be: '', msc: '', bitsId: '', joined: 0, done: false, alerts: [1440, 60] }
+export const NEW_PROFILE: Profile = { name: '', nick: '', be: '', msc: '', bitsId: '', joined: 0, done: false, alerts: [1440, 60] }
 export const units = (u: unknown): u is number => typeof u === 'number' && Number.isInteger(u * 2) && u >= 0 && u <= 40
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max
 
@@ -45,9 +47,9 @@ function course(x: any): CourseBody | null {
   return { code: x.code, title: x.title, units: x.units, sem: x.sem, order: x.order, ...(Object.keys(picks).length ? { picks } : {}) }
 }
 function profile(x: any): Profile | null {
-  if (!text(x?.nick, 40) || !text(x.be, 4) || !text(x.msc, 4) || !text(x.bitsId, 20) || typeof x.done !== 'boolean' || !Array.isArray(x.alerts)) return null
+  if (!text(x?.name ?? '', 80) || !text(x?.nick, 40) || !text(x.be, 4) || !text(x.msc, 4) || !text(x.bitsId, 20) || typeof x.done !== 'boolean' || !Array.isArray(x.alerts)) return null
   if (x.joined !== 0 && !(Number.isInteger(x.joined) && x.joined >= 2000 && x.joined < 2100)) return null
-  return { nick: x.nick, be: x.be, msc: x.msc, bitsId: x.bitsId, joined: x.joined, done: x.done, alerts: ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) }
+  return { name: x.name ?? '', nick: x.nick, be: x.be, msc: x.msc, bitsId: x.bitsId, joined: x.joined, done: x.done, alerts: ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) }
 }
 function evalBody(x: any, id: string): Omit<Eval, 'id'> | null {
   const e = cleanEval({ ...x, id })

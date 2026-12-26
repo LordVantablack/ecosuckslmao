@@ -46,9 +46,14 @@ export interface Option { code: string; title: string; units: number | null; on:
 export function usualOptions(be: string, msc: string, sem: string, all: [string, string, number | null][], taken: (code: string) => boolean): Option[] {
   const known = new Map(all.map((e) => [e[0], e])), branches = [msc, be].filter(Boolean)
   const unsure = maybe(branches, sem).filter((c) => known.has(c) && !taken(c)).map((c) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: false, or: [] }))
-  return unsure.length ? unsure : usual(branches, sem).flatMap((codes) =>
+  // Their own subject first, then what every branch takes.
+  const rows = usual(branches, sem)
+  return unsure.length ? unsure : [...rows.filter((r) => r.length === 1), ...rows.filter((r) => r.length > 1)].flatMap((codes) =>
     codes.filter((c) => known.has(c)).map((c, i) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: i === 0 && !codes.some(taken), or: codes.filter((x) => x !== c) })))
 }
+/** Electives to show before anyone searches: humanities courses on the timetable. */
+export const suggested = (timetable: string[], known: Set<string>, all: [string, string, number | null][]): Option[] =>
+  all.filter((e) => /^HSS F/.test(e[0]) && e[1] !== 'Study Project' && timetable.includes(e[0]) && !known.has(e[0])).map(([code, title, units]) => ({ code, title, units, on: false, or: [] }))
 /** Ticks or unticks a course. Ticking one of a choice unticks the other. */
 export function flip(list: Option[], code: string): Option[] {
   const on = !list.find((o) => o.code === code)?.on

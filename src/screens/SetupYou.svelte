@@ -1,18 +1,14 @@
 <script lang="ts" module>
-  export interface You { nick: string; be: string; msc: string; id: string; /** typing the ID instead of working it out */ typing: boolean; joined: number }
+  export interface You { name: string; nick: string; be: string; msc: string; id: string; /** typing the ID instead of working it out */ typing: boolean; joined: number }
 </script>
 <script lang="ts">
-  import { BE, MSC, branchCode, branchName, callName, isId, joinedFor, makeId, niceName, nth, readId, setupSem, type Mail } from '../core/setup'
-  import { store } from '../data/store.svelte'
-  let { you = $bindable(), mail, today, last, onnext }: { you: You; mail: Mail | null; today: Date; /** nothing comes after this */ last: boolean; onnext: () => Promise<void> } = $props()
-  const name = niceName(store.me!.name)
+  import { BE, MSC, branchCode, branchName, callName, isId, makeId, readId, type Mail } from '../core/setup'
+  let { you = $bindable(), mail, onnext }: { you: You; mail: Mail | null; onnext: () => Promise<void> } = $props()
   const code = $derived(branchCode(you.be, you.msc))
-  const year = $derived(you.joined ? Number(setupSem(you.joined, today)[0]) : 0)
   /** Masters and PhD students have no branch here. */
   const needsBranch = $derived(!mail || mail.first)
-  const missing = $derived(
-    you.typing && you.id && !isId(you.id) ? 'id' : !year ? 'year' : needsBranch && !code ? 'branch' : '')
-  const word = $derived({ id: 'Check your ID', year: 'Pick your year', branch: 'Pick your branch', '': last ? 'That’s me, go to Home' : 'That’s me' }[missing])
+  const missing = $derived(!you.name.trim() ? 'name' : needsBranch && !code ? 'branch' : you.typing && !isId(you.id) && (you.id || !mail) ? 'id' : '')
+  const word = $derived({ name: 'Add your name', branch: 'Pick your branch', id: you.id ? 'Check your ID' : 'Add your BITS ID', '': 'That’s me' }[missing])
   let busy = $state(false)
   let nudge = $state('')
   let idEl = $state<HTMLInputElement>()
@@ -41,7 +37,7 @@
       at?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       nudge = ''
       requestAnimationFrame(() => (nudge = missing))
-      if (missing === 'id') idEl?.focus({ preventScroll: true })
+      if (missing !== 'branch') at?.querySelector('input')?.focus({ preventScroll: true })
       return
     }
     work()
@@ -57,8 +53,9 @@
 <div class="page">
   <section class="card">
     <h1 tabindex="-1">{mail ? 'Is this you?' : 'Your mail didn’t tell us, so fill these in'}</h1>
-    <p class="name">{name}</p>
-    <div class="idrow"><label for="bid"><span>BITS ID{#if you.typing}{" "}<span class="opt">Optional</span>{/if}</span></label>{#if !you.typing}<button class="link" onclick={edit}>Edit</button>{/if}</div>
+    <div id="need-name" class={{ nudge: nudge === 'name' }}><label for="name">Name</label>
+      <input id="name" bind:value={you.name} maxlength="80" placeholder="Your name" autocomplete="name" spellcheck="false" enterkeyhint="done" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
+    <div class="idrow"><label for="bid">BITS ID</label>{#if !you.typing}<button class="link" onclick={edit}>Edit</button>{/if}</div>
     <div id="need-id" class={{ nudge: nudge === 'id' }}>
       {#if you.typing}
         <input id="bid" class="id" bind:this={idEl} value={you.id} oninput={type} maxlength="13" placeholder="2025A7PS0123G" autocapitalize="characters" autocomplete="off" spellcheck="false" />
@@ -71,19 +68,14 @@
   </section>
 
   <div class="form">
-    {#if !mail && !isId(you.id)}
-      <fieldset id="need-year" class={{ nudge: nudge === 'year' }}><legend>Year</legend>
-        <div class="chips five">{#each [1, 2, 3, 4, 5] as y}<button class="chip" aria-pressed={year === y} onclick={() => (you.joined = joinedFor(y, today))}>{nth(y)}</button>{/each}</div>
-      </fieldset>
-    {/if}
     {#if needsBranch}
-      <div id="need-branch" class={['stack', { nudge: nudge === 'branch' }]}>
+      <div id="need-branch" class={[{ nudge: nudge === 'branch' }]}>
         <fieldset><legend>B.E. <span class="opt">Dual degree? Pick one of each</span></legend>{@render chips('be', BE)}</fieldset>
         <fieldset><legend>M.Sc.</legend>{@render chips('msc', MSC)}</fieldset>
       </div>
     {/if}
     <label class="nick" for="nick"><span>What should we call you? <span class="opt">Optional</span></span>
-      <input id="nick" class="field" bind:value={you.nick} maxlength="40" placeholder={callName('', name)} autocomplete="nickname" enterkeyhint="done" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <input id="nick" class="field" bind:value={you.nick} maxlength="40" placeholder={callName('', you.name) || 'A nickname'} autocomplete="nickname" enterkeyhint="done" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
     </label>
   </div>
 
@@ -92,45 +84,47 @@
 
 <style>
   .page { min-height: 100dvh; display: flex; flex-direction: column; }
-  .card { background: var(--ink); color: var(--bg); padding: calc(26px + env(safe-area-inset-top)) 20px 18px; }
-  h1 { font-size: var(--t-body); font-weight: 700; line-height: 1.3; outline: 0; }
-  .name { margin-top: 14px; font-size: 2.125rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-  .idrow { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: var(--s2); }
-  .idrow label { color: inherit; font-size: 0.875rem; }
-  .link { min-height: 44px; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .card { background: var(--ink); color: var(--bg); padding: calc(26px + env(safe-area-inset-top)) var(--s5) 18px; line-height: 1.2; }
+  h1 { font-size: var(--t-body); font-weight: 700; line-height: 1.2; outline: 0; }
+  .card label { display: block; color: inherit; font-size: var(--t-note); font-weight: 500; line-height: 17px; }
+  #need-name { margin-top: 14px; }
+  .idrow { display: flex; justify-content: space-between; align-items: center; height: 28px; margin-top: 12px; }
+  .link { height: 44px; padding: 0; border-radius: 0; font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .card :focus-visible { outline-color: var(--bg); }
-  .id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.7vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-  input.id { width: 100%; padding: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; outline: 0; }
-  input.id:focus { border-bottom-width: 4px; }
-  input.id::placeholder { color: inherit; opacity: 0.4; }
-  .code, .hole { height: 44px; min-width: 96px; display: grid; place-items: center; }
+  /* the numbers are drawn to line up with what's typed, so both are the same size */
+  p.id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.72vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; }
+  .card input { display: block; height: 46px; min-height: 0; padding: 0; border: 0; border-bottom: 2px solid currentColor; background: none; color: inherit; outline: 0; font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: normal; }
+  .card input.id { height: 48px; font-size: 2rem; letter-spacing: normal; }
+  .card input:focus { border-bottom-width: 4px; }
+  .card input::placeholder { color: inherit; opacity: 0.7; }
+  .code, .hole { height: 44px; display: grid; place-items: center; }
   .code { padding: 0 8px; background: var(--bg); color: var(--ink); animation: stamp var(--slide) cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-  .hole { border: 2px dashed currentColor; }
+  .hole { width: 100px; border: 2px dashed currentColor; }
   @keyframes stamp { from { transform: scale(1.35) rotate(-4deg); opacity: 0; } }
 
-  .form { flex: 1; padding: 20px 20px 12px; display: grid; align-content: start; gap: 16px; }
+  .form { flex: 1; padding: 20px var(--s5) 0; }
   fieldset { margin: 0; padding: 0; border: 0; }
-  legend, .nick { padding: 0; font-size: var(--t-body); font-weight: 700; color: var(--ink); }
-  legend { width: 100%; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
-  .opt { font-weight: 500; font-size: 0.9375rem; color: var(--ink-soft); }
-  .card .opt { color: inherit; opacity: 0.75; }
+  fieldset + fieldset { margin-top: 16px; }
+  legend { width: 100%; height: 28px; padding: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  legend, .nick { font-size: var(--t-body); font-weight: 700; line-height: 20px; color: var(--ink); }
+  legend .opt { font-size: 0.9375rem; }
+  .opt { font-weight: 500; color: var(--ink-soft); }
   .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  .chips.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .chip { min-height: 48px; padding: 0 6px; border-radius: var(--r-button); background: var(--panel); font-weight: 700; }
+  .chip { min-height: 48px; padding: 0 6px; background: var(--panel); font-size: 1rem; font-weight: 700; }
   .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-  .nick { display: grid; gap: 8px; }
+  .nick { gap: 8px; margin-top: 18px; }
+  .field { height: 48px; padding: 0 14px; font-weight: 500; }
   .nudge { animation: nudge 320ms; }
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-  footer { position: sticky; bottom: 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
-  .go { width: 100%; min-height: 56px; }
+  footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink-soft); }
 
   @media (min-width: 900px) {
     .page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto; }
     .card { grid-row: 1 / -1; padding: 0 clamp(32px, 5vw, 80px); display: flex; flex-direction: column; justify-content: center; }
-    .name { font-size: 3rem; }
-    .id { font-size: 2.125rem; }
+    .card input { height: 60px; font-size: 3rem; }
     .form, footer { width: 100%; max-width: 560px; margin: 0 auto; }
     .form { align-content: end; }
     footer { position: static; padding-bottom: 12vh; }
