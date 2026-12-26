@@ -18,6 +18,8 @@
   let pasted = $state('')
   let got = $state.raw<{ text: string; courses: Course[]; savedAt: Date | null; marks: number } | null>(null)
   const many = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
+  /** The ones with a grade, which is what moving is for. The rest of the list goes along. */
+  const graded = (l: Course[]) => l.filter((c) => c.grade).length || l.length
   const marks = $derived(store.courses.filter((c) => c.marks).length)
   const none = $derived(!store.courses.length && !store.evals.length)
   const text = () => makeBackup(store.courses, store.evals, undefined, store.passes)
@@ -53,7 +55,7 @@
 <MorePage title="Move grades" gap={18} {onclose}>
   <p class="lead">Your grades live only on this {here}, so a new {here} starts without them. Carry them over in a file.</p>
   <div>
-    <MoreRow title="Save the file here" sub={none ? 'Nothing to save yet' : `${many(store.courses.length)}${marks ? `, and marks in ${marks}` : ''}`} first h={60}>{#snippet lead()}{@render step(1)}{/snippet}</MoreRow>
+    <MoreRow title="Save the file here" sub={none ? 'Nothing to save yet' : `${many(graded(store.courses))}${marks ? `, and marks in ${marks}` : ''}`} first h={60}>{#snippet lead()}{@render step(1)}{/snippet}</MoreRow>
     <MoreRow title="Send it to your new {here}" sub="By mail, Drive or however you like" h={60}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
     <MoreRow title="On the new {here}, sign in and open it" sub="In More, on this same page" h={60}>{#snippet lead()}{@render step(3)}{/snippet}</MoreRow>
   </div>
@@ -82,10 +84,10 @@
     <Sheet title="Put these grades on this {here}?" onclose={() => (got = null)}>
       <div>
         {#if g.savedAt}<MoreRow title="Saved on" first h={48}>{#snippet end()}<b>{g.savedAt!.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, {g.savedAt!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()}</b>{/snippet}</MoreRow>{/if}
-        <MoreRow title="Courses" first={!g.savedAt} h={48}>{#snippet end()}<b>{g.courses.length}, CGPA {show(cgpa(g.courses))}</b>{/snippet}</MoreRow>
+        <MoreRow title="Courses" first={!g.savedAt} h={48}>{#snippet end()}<b>{graded(g.courses)}, CGPA {show(cgpa(g.courses))}</b>{/snippet}</MoreRow>
         {#if g.marks}<MoreRow title="Marks" h={48}>{#snippet end()}<b>{many(g.marks)}</b>{/snippet}</MoreRow>{/if}
       </div>
-      <p class="note">{store.courses.some((c) => c.grade || c.marks) ? `This replaces the ${many(store.courses.length)} here. You can undo it.` : `This ${here} has no grades yet, so nothing gets replaced.`}</p>
+      <p class="note">{store.courses.some((c) => c.grade || c.marks) ? `This replaces the ${many(graded(store.courses))} here. You can undo it.` : `This ${here} has no grades yet, so nothing gets replaced.`}</p>
       <div class="two"><button class="btn" onclick={() => (got = null)}>Cancel</button><button class="btn main" onclick={put}>Put them here</button></div>
     </Sheet>
   {/if}
