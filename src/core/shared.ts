@@ -16,7 +16,7 @@ export type SharedPost = SharedEval | { id: string; version: number; deleted: tr
 
 /**
  * Your evals plus the shared ones for your courses. Pass the result to allEvals.
- * If you'd added your own details to an exam that now has a shared post, it shows once:
+ * If you've added your own details to a post, or to an exam that now has one, it shows once:
  * the time and place are the shared ones, and your note, links and alerts are kept.
  */
 export function withShared(mine: Eval[], shared: SharedEval[], codes: string[]): (Eval | SharedEval)[] {
@@ -24,7 +24,7 @@ export function withShared(mine: Eval[], shared: SharedEval[], codes: string[]):
   const own = new Map(mine.filter((e) => e.exam).map((e) => [e.exam, e]))
   const used = new Set<Eval>()
   const theirs = shared.filter((s) => my.has(codeKey(s.code))).map((s) => {
-    const e = s.exam ? own.get(s.exam) : undefined
+    const e = own.get(s.exam ?? s.id)
     if (!e) return { ...s, alerts: s.alerts.length ? s.alerts : [1440, 60] }
     used.add(e)
     const note = [s.note, e.note !== s.note && e.note].filter(Boolean).join('\n\n')

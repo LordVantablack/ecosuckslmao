@@ -2,6 +2,7 @@
   import type { Eval } from '../core/evals'
   import { isShared } from '../core/shared'
   import { store } from '../data/store.svelte'
+  import Icon from '../ui/Icon.svelte'
   import Page from '../ui/Page.svelte'
   import Tray from '../ui/Tray.svelte'
   import BreakFields from './calendar/BreakFields.svelte'
@@ -25,10 +26,21 @@
 
 {#if ask}<AskPush state={ask} {onclose} />
 {:else}
-  <Page {title} kind={what === 'none' ? undefined : what} {onclose}>
-    {#if !e}<Tray label="What to add" options={[['eval', 'Eval'], ['reminder', 'Reminder'], ['none', 'No classes']]} value={what} onpick={(v) => (what = v)} />{/if}
+  <Page {title} {onclose}>
+    {#snippet top()}
+      <header class={what}>
+        <div class="bar"><button class="btn" aria-label="Close without saving" onclick={onclose}><Icon name="close" size={26} /></button><h1>{title}</h1></div>
+        {#if !e}<div class="pick"><Tray label="What to add" options={[['eval', 'Eval'], ['reminder', 'Reminder'], ['none', 'No classes']]} value={what} onpick={(v) => (what = v)} /></div>{/if}
+      </header>
+    {/snippet}
     {#if what === 'eval'}<EvalFields {e} {day} {course} {everyone} onclose={done} />
     {:else if what === 'reminder'}<ReminderFields {e} {day} onclose={done} />
     {:else}<BreakFields b={null} {day} {onclose} />{/if}
   </Page>
 {/if}
+
+<style>
+  header { margin-inline: calc(-1 * var(--s5)); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s5) var(--s4); background: var(--panel); transition: background-color var(--quick), color var(--quick); } header.eval { background: var(--eval); } header.reminder { background: var(--reminder); }
+  .bar { display: flex; align-items: center; gap: var(--s1); margin-inline-start: -12px; } .bar .btn { width: var(--tap); padding: 0; display: grid; place-items: center; background: none; } h1 { font-size: 1.375rem; }
+  .pick { margin-top: 6px; border-radius: var(--r-tray); color: var(--ink); } .pick > :global(div) { background: var(--bg); }
+</style>

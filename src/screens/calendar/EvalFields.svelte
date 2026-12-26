@@ -2,7 +2,7 @@
   import { kindWord, nextClasses } from '../../core/calendar'
   import { codeKey } from '../../core/cgpa'
   import { say } from '../../core/dates'
-  import { EVAL_KINDS, cleanEval, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
+  import { EVAL_KINDS, OWN_ALERTS, cleanEval, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
   import { canPost } from '../../core/roles'
   import { seatingKey } from '../../core/seating'
   import { isShared } from '../../core/shared'
@@ -16,6 +16,7 @@
   import Icon from '../../ui/Icon.svelte'
   import Tray from '../../ui/Tray.svelte'
   import Alerts from './Alerts.svelte'
+  import Extra from './Extra.svelte'
   import Form from './Form.svelte'
   let { e, day = '', course = '', everyone = false, onclose }: { e: Eval | null; day?: string; course?: string; everyone?: boolean; /** true when something new was added */ onclose: (added?: boolean) => void } = $props()
 
@@ -26,6 +27,7 @@
   /** Set when changing a post that everyone in the course sees. */
   const posted = start && isShared(start) ? start : undefined
   const id = start && !start.official ? start.id : crypto.randomUUID()
+  const startText = (t: string) => timeText({ start: t, end: '' } as Eval)
   const pad = (n: number) => String(n).padStart(2, '0')
   // svelte-ignore state_referenced_locally
   let f = $state({ kind: (start?.kind ?? 'Quiz') as EvalKind, code: start?.code ?? codes.find((c) => codeKey(c) === codeKey(course)) ?? (course || undefined) ?? (codes.length === 1 ? codes[0]! : ''), title: start?.title ?? '', date: start?.date ?? day, start: start?.start ?? '', end: start?.end ?? '', place: start?.place ?? '', note: start?.note ?? '', link: start?.link ?? '', seatLink: start?.seatLink ?? '' })
@@ -33,8 +35,10 @@
   let files = $state.raw<Attachment[]>([])
   let dropped: string[] = []
   let error = $state('')
-  let more = $state(!!(start && (start.link || start.seatLink)))
-  if (start && !start.official) store.filesOf(id).then((l) => { files = l; if (l.length) more = true })
+  let more = $state(false)
+  /** which optional rows start open: the ones still missing on something they came to fill in */
+  let rows = $state({ room: false, note: false, title: false, alerts: false })
+  if (start && !start.official) store.filesOf(id).then((l) => { files = l })
 
   const MAIN: EvalKind[] = ['Quiz', 'Lab', 'Assignment']
   let kinds = $state(!!start && !MAIN.includes(start.kind))
@@ -42,6 +46,10 @@
   const slots = $derived(nextClasses(store.courses.findLast((c) => c.sem === store.sem && c.code === f.code)?.id ?? '', cal.source, cal.now))
   let other = $state(!!f.date)
   const custom = $derived(other || !slots.length)
+  const words = $derived(OWN_ALERTS.filter(([m]) => alerts.includes(m)).map(([m, t]) => (m ? `${t} before` : t)).join(', ') || 'No reminders')
+  const extras = $derived([(f.link || files.some((x) => x.role === 'notice')) && 'Notice', (f.seatLink || files.some((x) => x.role === 'seating')) && 'Seating plan'].filter(Boolean).join(' and '))
+  /** the room their class is in at the time picked */
+  const home = $derived(slots.find((s) => s.date === f.date && at(s.block.from) === f.start)?.block.room)
   let typed = $state(!!start?.place)
   const at = (h: number) => `${pad(h + 7)}:00`
   function pick(s: (typeof slots)[number]) {
@@ -112,7 +120,7 @@
   </div>
 {/snippet}
 
-<Form {save} {error} {busy} note={sharing ? `Everyone taking ${cal.titleOf(f.code)} will see ${posted ? 'this change' : 'it'}.` : 'Only you see this.'} button={posted ? 'Save for everyone' : sharing ? 'Post for everyone' : start ? 'Save' : `Save ${kindWord(f.kind).toLowerCase()}`}>
+<Form {save} {error} {busy} note={posted ? `Everyone taking ${cal.titleOf(f.code)} will see this change.` : sharing ? '' : 'Only you see this.'} button={posted ? 'Save for everyone' : sharing ? `Post for everyone in ${cal.titleOf(f.code)}` : start ? 'Save' : `Save ${kindWord(f.kind).toLowerCase()}`}>
   {#if couldShare}<fieldset><legend>Who sees it?</legend><Tray label="Who sees it?" options={[['me', 'Just me'], ['all', 'Everyone']]} value={share ? 'all' : 'me'} onpick={(v) => (share = v === 'all')} />
     {#if share && f.code && !mayShare}<p class="small soft" transition:grow>You can’t post for {cal.titleOf(f.code)}, so only you will see it.</p>{/if}</fieldset>{/if}
   <fieldset><legend>Course</legend>
@@ -138,27 +146,29 @@
       </div>{/if}
     </fieldset>
   {/if}
-  <label class="field">Room<input id="ev-place" bind:value={f.place} oninput={() => (typed = !!f.place)} maxlength="120" autocomplete="off" placeholder="DLT7" /></label>
-  <label class="field">Name, optional<input id="ev-title" bind:value={f.title} maxlength="120" autocomplete="off" placeholder={f.kind === 'Quiz' ? 'Quiz 2' : ''} /></label>
-  <label class="field">Syllabus, optional<textarea id="ev-note" rows="3" maxlength="4000" bind:value={f.note} placeholder="What’s included, what to bring"></textarea></label>
-  {#if more}
-    <div class="stack" transition:grow>
+  <div class="extras">
+    <Extra icon="pin" title="Room" sub={f.place ? `${f.place}${f.place === home ? (share ? ', the usual room' : ', your usual room') : ''}` : 'Optional'} filled={!!f.place} bind:open={rows.room}><input id="ev-place" aria-label="Room" bind:value={f.place} oninput={() => (typed = !!f.place)} maxlength="120" autocomplete="off" placeholder="DLT7" /></Extra>
+    <Extra icon="doc" title="Syllabus" sub={f.note.trim() || 'Optional'} filled={!!f.note.trim()} bind:open={rows.note}><textarea id="ev-note" aria-label="Syllabus" rows="3" maxlength="4000" bind:value={f.note} placeholder="What’s included, what to bring"></textarea></Extra>
+    {#if sharing && !posted && f.code && f.date}
+      <fieldset transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><span>{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}</span></span><b>{f.place}</b></div></fieldset>
+    {/if}
+    <Extra icon="book" title="Name" sub={f.title || `Optional, such as ${kindWord(f.kind)} 2`} filled={!!f.title} bind:open={rows.title}><input id="ev-title" aria-label="Name" bind:value={f.title} maxlength="120" autocomplete="off" placeholder="{kindWord(f.kind)} 2" /></Extra>
+    <Extra icon="photo" title="Notice or seating plan" sub={extras || 'Optional'} filled={!!extras} bind:open={more}>
       <label>Link to the notice<input id="ev-link" type="text" inputmode="url" bind:value={f.link} autocomplete="off" autocapitalize="none" /></label>
       {@render picker('notice', 'Add a photo of the notice')}
       <label>Link to the seating plan<input id="ev-seat" type="text" inputmode="url" bind:value={f.seatLink} autocomplete="off" autocapitalize="none" /></label>
       {@render picker('seating', 'Add the seating plan')}
-    </div>
-  {:else}<button type="button" class="btn" onclick={() => (more = true)}>Add the notice or seating plan</button>{/if}
-  {#if !sharing && !start?.exam}<Alerts chosen={alerts} onpick={(l) => (alerts = l)} />{/if}
-  {#if sharing && !posted && f.code && f.date}
-    <fieldset transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><br />{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' })}{f.start ? `, ${timeText({ ...f, id, alerts: [] })}` : ''}</span><b>{f.place}</b></div></fieldset>
-  {/if}
-  {#if posted}<button type="button" class="btn" disabled={busy} onclick={() => online(async () => { await store.unpostEval(posted); store.say('Removed for everyone') })}>Remove for everyone</button>
-  {:else if start && !start.official}<button type="button" class="btn" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
+    </Extra>
+    {#if !sharing && !start?.exam}<Extra icon="clock" title="Remind me" sub={words} filled bind:open={rows.alerts}><Alerts plain chosen={alerts} onpick={(l) => (alerts = l)} /></Extra>{/if}
+  </div>
+  {#if posted}<button type="button" class="btn gone" disabled={busy} onclick={() => online(async () => { await store.unpostEval(posted); store.say('Removed for everyone') })}>Remove for everyone</button>
+  {:else if start && !start.official}<button type="button" class="btn gone" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
 </Form>
 
 <style>
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
+  .extras { margin-top: 6px; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
+  .see { min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span span { display: block; font-size: var(--t-small); line-height: 1.24rem; }
   .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 </style>

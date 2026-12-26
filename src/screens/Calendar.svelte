@@ -2,14 +2,12 @@
   import type { Break } from '../core/breaks'
   import { TYPES, VIEWS, flip, heading, shownIn, step, type Item, type Source, type Type, type View } from '../core/calendar'
   import { say, weekOf } from '../core/dates'
-  import { calendarFile, isPast, type Eval } from '../core/evals'
+  import type { Eval } from '../core/evals'
   import type { Block } from '../core/timetable'
-  import { saveText } from '../data/save'
   import { store } from '../data/store.svelte'
   import { cal } from '../data/week.svelte'
   import Icon from '../ui/Icon.svelte'
   import Key from '../ui/Key.svelte'
-  import Sheet from '../ui/Sheet.svelte'
   import Tray from '../ui/Tray.svelte'
   import { grow } from '../ui/motion'
   import BreakSheet from './BreakSheet.svelte'
@@ -20,6 +18,7 @@
   import Months from './calendar/Months.svelte'
   import Schedule from './calendar/Schedule.svelte'
   import TimeGrid from './calendar/TimeGrid.svelte'
+  import ViewMenu from './calendar/ViewMenu.svelte'
 
   const prefs = $derived(store.calendar)
   const view = $derived(prefs.view)
@@ -48,7 +47,6 @@
     const [a, b] = view === 'week' ? [weekOf(at)[0]!, weekOf(at)[6]!] : [at, step('day', at, 2)]
     return `${say(a, a.slice(0, 7) === b.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} to ${say(b, { day: 'numeric', month: 'long' })}`
   })
-  const upcoming = $derived(cal.evals.filter((e) => !isPast(e, cal.now)))
 
   function look(v: View) { store.setCalendar({ ...prefs, view: v }); sheet = false }
   function move(n: number) { if (view !== 'schedule') at = step(view, at, n) }
@@ -68,7 +66,7 @@
     <h1><span class="phone">{title}</span><span class="laptop">{long}</span></h1>
     {#if view !== 'schedule'}<div class="arrows"><button aria-label="Earlier" onclick={() => move(-1)}><Icon name="back" /></button><button aria-label="Later" onclick={() => move(1)}><Icon name="next" /></button></div>{/if}
     {#if away}<button class="btn plain" onclick={() => (at = today)}>Today</button>{/if}
-    <button class="btn view phone" aria-label="Change view, now {VIEWS[view]}" onclick={() => (sheet = true)}>{VIEWS[view]}<Icon name="down" size={18} weight={2.4} /></button>
+    <button class="btn view phone" aria-label="Change view, now {VIEWS[view]}" onclick={() => (sheet = true)}>{VIEWS[view]}<Icon name="down" size={20} weight={2.4} /></button>
     <div class="laptop views"><Tray label="View" options={Object.entries(VIEWS) as [View, string][]} value={view} onpick={look} /></div>
     <button class="btn main laptop add" onclick={() => (form = { e: null })}><Icon name="plus" size={22} weight={2.4} />Add</button>
   </header>
@@ -87,11 +85,7 @@
   </footer>
 </section>
 
-{#if sheet}<Sheet title="Show" onclose={() => (sheet = false)}>
-  <div>{#each Object.entries(VIEWS) as [v, name] (v)}<button class="choice flat" aria-pressed={v === view} onclick={() => look(v as View)}>{name}{#if v === view}<Icon name="check" size={22} weight={2.6} />{/if}</button>{/each}</div>
-  {#if upcoming.length && !__PREVIEW__}<button class="btn" onclick={() => { saveText(calendarFile(upcoming), 'evals.ics', 'text/calendar'); sheet = false }}>Send evals to my phone calendar</button>{/if}
-</Sheet>
-{/if}
+{#if sheet}<ViewMenu {view} onpick={look} onclose={() => (sheet = false)} />{/if}
 {#if current && !form}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(e) => { form = { e } }} />{/if}
 {#if form}<EvalForm e={form.e} course={form.course} day={view === 'day' && at > today ? at : ''} onclose={() => (form = null)} />{/if}
 {#if lesson}<ClassSheet b={lesson.b} date={lesson.date} onadd={() => { form = { e: null, course: lesson!.b.code }; lesson = null }} onsections={() => { sections = { only: lesson!.b.id }; lesson = null }} onclose={() => (lesson = null)} />{/if}
@@ -103,9 +97,8 @@
   header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; }
   header .btn { min-height: 44px; font-size: 1rem; } .plain { background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
   .arrows { display: flex; } .arrows button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-  .note { flex: none; margin: 0 var(--s5) var(--s2); font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
+  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }
-  .choice { width: 100%; min-height: 52px; padding: 0; display: flex; align-items: center; justify-content: space-between; font-size: 1.125rem; text-align: start; } .choice[aria-pressed='true'] { font-weight: 700; }
   /* Messages sit above the switches. */
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }
   @media not (min-width: 900px) { .laptop { display: none; } /* swiping does this, and these are for anyone who can't */ .arrows:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

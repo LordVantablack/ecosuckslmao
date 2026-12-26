@@ -1,8 +1,8 @@
 import type { Break } from './breaks'
 import { addDays, addMonths, say, weekOf, weekday } from './dates'
-import type { Eval } from './evals'
+import { timeText, type Eval } from './evals'
 import type { SharedEval } from './shared'
-import type { Block } from './timetable'
+import { clock, type Block } from './timetable'
 
 /** What the calendar shows and where, for every view. The screens only draw it. */
 export const VIEWS = { schedule: 'Schedule', day: 'Day', three: '3 days', week: 'Week', month: 'Month' } as const
@@ -57,7 +57,8 @@ export interface Placed { item: Item; top: number; height: number; /** which col
 export function place(items: Item[]): Placed[] {
   const all = items.filter((i) => i.from !== null).map((item): Placed => {
     const top = Math.min(item.from!, DAY - SHORTEST)
-    return { item, top, height: Math.max(item.to - top, SHORTEST), column: 0, columns: 1 }
+    // A class fills its whole hour, though it ends ten minutes before.
+    return { item, top, height: Math.max(item.to + (item.type === 'class' ? 10 : 0) - top, SHORTEST), column: 0, columns: 1 }
   }).sort((a, b) => a.top - b.top || +(b.item.type === 'class') - +(a.item.type === 'class') || b.height - a.height) // evals go beside a class, not under it
   let group: Placed[] = [], ends: number[] = []
   const close = () => { for (const p of group) p.columns = ends.length; group = []; ends = [] }
@@ -148,7 +149,32 @@ export const shortName = (e: Pick<Eval, 'title' | 'kind'>) => e.title || WORDS[e
 /** "Databases quiz 2" */
 export function fullName(e: Pick<Eval, 'title' | 'kind' | 'code'>, course: string): string {
   const name = shortName(e)
-  return e.code ? `${course || e.code} ${/^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name}` : name
+  return e.code && e.kind !== 'Reminder' ? `${course || e.code} ${/^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name}` : name
+}
+
+/** "4:00 to 5:00 PM", or "11:00 AM to 1:00 PM" */
+export function spanText(from: number, to: number): string {
+  const t = (m: number) => clock(Math.floor(m / 60) % 24, m % 60)
+  return `${from < 720 === to < 720 ? t(from).slice(0, -3) : t(from)} to ${t(to)}`
+}
+export const evalTime = (e: Eval) => (e.start && e.end ? spanText(minutes(e.start), minutes(e.end)) : e.start && e.kind === 'Assignment' ? `Due ${timeText(e)}` : timeText(e))
+export const CLASS_WORDS: Record<Block['kind'], string> = { L: 'Lecture', T: 'Tutorial', P: 'Lab' }
+
+/** A course's name for a narrow column: "Data Str.", "Micropro.", "Maths III". */
+export function brief(title: string): string {
+  const FITS = 11
+  const name = title.replace(/^(principles|introduction|fundamentals|elements|foundations|basics) (of|to) /i, '').replace(/\bmathematics\b/i, 'Maths')
+  if (name.length <= FITS) return name
+  const words = name.split(/[\s,/]+/).filter((w) => !/^(of|for|in|and|the|to|with|&)$/i.test(w))
+  const first = words[0]!.length > 10 ? `${words[0]!.slice(0, 8)}.` : words[0]!
+  const next = words[1] ?? ''
+  const cut = next.length > 4 ? `${next.slice(0, 3)}.` : next
+  return next && first.length + cut.length < FITS ? `${first} ${cut}` : first
+}
+/** "Submit lab record" as "Lab record", where every letter counts. */
+export function briefTask(title: string): string {
+  const rest = title.replace(/^(submit|finish|complete|do|start|write|send|print) (the |my )?/i, '')
+  return rest.includes(' ') ? rest[0]!.toUpperCase() + rest.slice(1) : title
 }
 
 /** How many of a day's things fit in a month cell. If some don't, a line saying "+2" needs room too. */

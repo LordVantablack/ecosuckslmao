@@ -1,6 +1,6 @@
 <script lang="ts">
   import { breakLabel, type Break } from '../../core/breaks'
-  import { fit, fullName, isOver, itemsOn, shortName, type Item, type Source } from '../../core/calendar'
+  import { briefTask, fit, fullName, isOver, itemsOn, shortName, type Item, type Source } from '../../core/calendar'
   import { monthGrid, say } from '../../core/dates'
   import { cal } from '../../data/week.svelte'
   import { fade } from '../../ui/motion'
@@ -11,7 +11,7 @@
   /** What a cell has room for. Evals say their course on two lines on a phone, and what they are when there's space. */
   function cell(d: string, rows: number, off: Break | null) {
     const items = itemsOn(d, source)
-    const room = tall / rows - 32 - (off ? 21 : 0)
+    const room = tall / rows - 33 - (off ? 21 : 0)
     const alone = items.filter((i) => i.type !== 'class').length === 1
     const height = (i: Item) => (wide ? 24 : i.type === 'class' ? 18 : i.type === 'reminder' || !i.e.code ? (alone ? 34 : 20) : alone ? 48 : 34)
     const n = fit(items.map(height), room, 15, 2)
@@ -36,7 +36,7 @@
               {#each c.items.slice(0, c.n) as item (item.id)}
                 <button in:fade class={['chip', item.type, isOver(item, d, cal.now) && 'done']} onclick={() => onopen(item, d)}>
                   {#if item.type === 'class'}<span class="one">{cal.titleOf(item.block.code)}</span>
-                  {:else if wide || !item.e.code}<b class={wide || !c.alone ? 'one' : 'two'}>{fullName(item.e, cal.titleOf(item.e.code))}</b>
+                  {:else if wide || !item.e.code || item.type === 'reminder'}<b class={wide || !c.alone ? 'one' : 'two'}>{wide ? fullName(item.e, cal.titleOf(item.e.code)) : briefTask(shortName(item.e))}</b>
                   {:else}<b>{#each item.e.code.split(' ') as part}{part}<br />{/each}</b>{#if c.alone}<span class="one">{item.e.kind === 'Assignment' && !item.e.title ? 'Due' : shortName(item.e)}</span>{/if}{/if}
                 </button>
               {/each}
@@ -53,12 +53,12 @@
   .names { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 var(--s2); height: 24px; text-align: center; font-size: 0.8125rem; color: var(--ink-soft); }
   .box { flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .month { height: 100%; padding: 0 var(--s2); display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); }
-  .cell { position: relative; min-height: 0; overflow: hidden; border-top: 1px solid var(--line); padding: 0 1px; display: flex; flex-direction: column; gap: 2px; }
+  .cell { position: relative; min-height: 0; overflow: hidden; border-top: 1px solid var(--line); padding: 2px 1px 0; display: flex; flex-direction: column; gap: 2px; }
   /* Tapping anywhere that isn't an eval opens the day. */
-  .open { flex: none; height: 28px; padding: 2px 0 0; } .open::before { content: ''; position: absolute; inset: 0; }
+  .open { flex: none; height: 28px; padding: 0; } .open::before { content: ''; position: absolute; inset: 0; }
   .open b { width: 26px; height: 24px; margin: 0 auto; display: grid; place-items: center; font-size: 0.9375rem; } .today { background: var(--ink); color: var(--bg); }
   .off { position: relative; flex: none; height: 19px; margin: 0 -1px; padding: 0; background: var(--panel-strong); font-size: var(--t-tiny); line-height: 19px; font-weight: 700; text-align: start; white-space: nowrap; } .named { padding-inline-start: 4px; z-index: 1; }
-  .chip { position: relative; flex: none; padding: 3px; border-radius: 0; text-align: start; font-size: var(--t-tiny); line-height: 14px; overflow: hidden; } .chip.class { padding-block: 2px; }
+  .chip { position: relative; flex: none; padding: 3px 4px; border-radius: 0; text-align: start; font-size: var(--t-tiny); line-height: 14px; overflow: hidden; } .chip.class { padding-block: 2px; }
   .one { display: block; white-space: nowrap; overflow: hidden; }
   .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .more { font-size: var(--t-tiny); line-height: 14px; padding-inline-start: 3px; color: var(--ink-soft); pointer-events: none; }
