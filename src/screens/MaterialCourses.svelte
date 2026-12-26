@@ -32,7 +32,7 @@
 
 {#snippet course(key: string, title: string, u: number | null)}
   {@const r = browse.ratings[key]}
-  <Row name={title || spaced(key)} sub="{spaced(key)}{units(u)}" onclick={() => (open.course = key)}>
+  <Row tall={60} name={title || spaced(key)} sub="{spaced(key)}{units(u)}" onclick={() => (open.course = key)}>
     {#snippet lead()}<Mark code={key} />{/snippet}
     {#snippet end()}<span class="end">{#if r?.stars}<b>{r.stars}</b>{/if}{#if r}<span class="small soft">{r.count} {r.count === 1 ? 'review' : 'reviews'}</span>{/if}</span>{/snippet}
   </Row>
@@ -43,7 +43,7 @@
   {:else}<p class="soft none" role="status">No course matches that.</p>{/if}
 {:else}
   <div class="row">
-    <Pick id="mc-branch" label="Branch" options={[['', 'All branches'], ...BRANCHES.map((b) => [b[0], b[1]] as const)]} value={browse.courseBranch} onpick={(b) => browse.setCourseBranch(b)} />
+    <Pick id="mc-branch" label="Branch" plain={browse.own} options={[['', 'All branches'], ...BRANCHES.map((b) => [b[0], b[1]] as const)]} value={browse.courseBranch} onpick={(b) => browse.setCourseBranch(b)} />
     {#if browse.courseBranch}<Pick id="mc-year" label="Year" options={[['', 'Any year'], ['1', '1st year'], ['2', '2nd year'], ['3', '3rd year']]} value={browse.courseYear} onpick={(y) => (browse.courseYear = y)} />{/if}
   </div>
   {#if yours.length}<section><h2>Yours this semester</h2><div class="cols">{#each yours as c (c.id)}{@render course(codeKey(c.code), c.title, c.units)}{/each}</div></section>{/if}
@@ -53,7 +53,8 @@
 
 <style>
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
-  .end { flex: none; display: grid; text-align: end; line-height: 1.2; } .end b { font-size: 1.25rem; }
+  .end { flex: none; display: grid; text-align: end; line-height: 1.2; } .end b { font-size: 1.25rem; } .end span { font-size: 0.875rem; }
+  section { padding-top: var(--s2); } section + section { padding-top: var(--s3); }
   section > .btn { margin-top: var(--s4); }
   .none { padding-block: var(--s5); }
   @media (min-width: 900px) { .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } }

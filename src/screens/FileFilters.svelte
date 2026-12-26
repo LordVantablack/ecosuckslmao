@@ -27,7 +27,7 @@
     {#if browse.whose === 'branch'}
       <div class="two" transition:grow>
         <label>Branch<select id="ff-branch" bind:value={browse.branch}>{#each BRANCHES as [b, n]}<option value={b}>{n}</option>{/each}</select></label>
-        <label>Year<select id="ff-year" bind:value={browse.year}><option value="">Every year</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option></select></label>
+        <label>Year of study<select id="ff-year" bind:value={browse.year}><option value="">Every year</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option></select></label>
       </div>
     {:else if browse.whose === 'set'}
       <div class="stack more" transition:grow>
@@ -41,7 +41,7 @@
     <div class="row"><button class="btn" aria-pressed={!browse.kind} onclick={() => (browse.kind = '')}>Any</button>{#each KINDS as [k, t]}<button class="btn" aria-pressed={browse.kind === k} onclick={() => (browse.kind = k)}>{t}</button>{/each}</div>
   </section>
   <div class="two">
-    <label>Year it’s from<select id="ff-from" bind:value={browse.from}><option value={0}>Any year</option>{#each years as y}<option value={y}>{yearText(y)}</option>{/each}</select></label>
+    <label>Year<select id="ff-from" bind:value={browse.from}><option value={0}>Any year</option>{#each years as y}<option value={y}>{yearText(y)}</option>{/each}</select></label>
     <label>Sort by<select id="ff-sort" bind:value={browse.sort}>{#each SORTS as [s, t]}<option value={s}>{t}</option>{/each}</select></label>
   </div>
   <div class="end"><button class="btn" onclick={() => browse.clear()}>Clear</button><button class="btn main" onclick={onclose}>{count ? `Show ${count} ${count === 1 ? 'file' : 'files'}` : 'No files match'}</button></div>
@@ -55,5 +55,5 @@
   .tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
   .tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hit { display: grid; min-height: 56px; align-content: center; padding: var(--s1) 0; border-bottom: 1px solid var(--line); text-align: start; }
-  .end { display: flex; gap: 10px; padding-top: var(--s1); } .end .main { flex: 1; }
+  .end { display: flex; gap: 10px; padding-top: var(--s1); } .end .btn { min-height: 52px; padding-inline: 18px; } .end .main { flex: 1; }
 </style>

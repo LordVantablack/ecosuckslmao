@@ -54,11 +54,11 @@
     <DetailsForm bind:d id="fix" />
     <div class="acts"><button class="btn" onclick={() => (mode = '')}>Cancel</button><button class="btn main" disabled={busy} onclick={save}>{busy ? 'Saving…' : 'Save'}</button></div>
   {:else if mode === 'report'}
-    <form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await reportResource(r!.id, [what, text.trim()].filter(Boolean).join('. ')); store.say('Reported. Whoever looks after this course will see it.'); onclose() }) }}>
+    <form class="stack report" onsubmit={(e) => { e.preventDefault(); go(async () => { await reportResource(r!.id, [what, text.trim()].filter(Boolean).join('. ')); store.say('Reported. Whoever looks after this course will see it.'); onclose() }) }}>
       <div class="row">{#each WRONG as w}<button type="button" class="btn" aria-pressed={what === w} onclick={() => (what = what === w ? '' : w)}>{w}</button>{/each}</div>
-      <label>{what ? 'Anything to add? (optional)' : 'Or say it in your own words'}<input id="rs-report" bind:value={text} maxlength="250" autocomplete="off" /></label>
-      <p class="small soft">The rep or president for this course sees this and can take the file down.</p>
-      <div class="acts"><button type="button" class="btn" onclick={() => (mode = '')}>Cancel</button><button class="btn main" disabled={busy || (!what && !text.trim())}>{busy ? 'Sending…' : 'Send report'}</button></div>
+      <label>Anything to add? (optional)<input id="rs-report" bind:value={text} maxlength="250" autocomplete="off" /></label>
+      <p class="soft meta">The rep or president for this course sees this and can take the file down.</p>
+      <button class="btn main" disabled={busy || (!what && !text.trim())}>{busy ? 'Sending…' : 'Send report'}</button>
     </form>
   {:else if mode === 'remove'}
     <form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await store.handle(() => decideResource(r!, 'removed', text)); store.say('Taken down. You can put it back for 30 days.'); onclose() }) }}>
@@ -69,8 +69,8 @@
     <p>This deletes it for everyone, and it can’t be undone.</p>
     <div class="acts"><button class="btn" onclick={() => (mode = '')}>Keep it</button><button class="btn main" disabled={busy} onclick={() => go(async () => { await store.takeBack(r!); store.say('Taken back'); onclose() })}>Take it back</button></div>
   {:else}
-    <div><p>{r.courses.map((c) => `${titles.get(c) ?? ''}${titles.get(c) ? ', ' : ''}${spaced(c)}`).join('; ')}</p><p>{whenOf(r)}</p>
-      <p class="soft small meta">{r.url ? `Link to ${hostOf(r.url)}` : `PDF, ${r.pages ? `${r.pages} ${r.pages === 1 ? 'page' : 'pages'}, ` : ''}${sizeText(r.size!)}`}. Added {new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}{mine ? ' by you' : r.by ? ` by ${r.by}` : ''}.</p></div>
+    <div class="facts"><p>{r.courses.map((c) => `${titles.get(c) ?? ''}${titles.get(c) ? ', ' : ''}${spaced(c)}`).join('; ')}</p><p>{whenOf(r)}</p>
+      <p class="soft meta">{r.url ? `Link to ${hostOf(r.url)}` : `PDF, ${r.pages ? `${r.pages} ${r.pages === 1 ? 'page' : 'pages'}, ` : ''}${sizeText(r.size!)}`}. Added {new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}{mine ? ' by you' : r.by ? ` by ${r.by}` : ''}.</p></div>
     {#if checked}<p role="status" class={[checked.bad && 'error']} transition:grow>{#if checked.bad}<Icon name="alert" />{/if}<span>{checked.text}</span></p>{/if}
     {#if reports.length}<div class="reports"><h3>Reported problems</h3>{#each reports as x}<p>{x.reason}</p>{/each}</div>{/if}
     <div class="list">
@@ -90,7 +90,8 @@
 
 <style>
   h3 { font-size: var(--t-small); font-weight: 600; } .reports { padding: var(--s3) var(--s4); background: var(--panel); }
-  .meta { margin-top: 6px; }
+  .facts { padding-bottom: var(--s1); line-height: 1.45; } .meta { margin-top: 6px; font-size: 0.9375rem; line-height: 1.35; }
+  .report { gap: var(--s4); } .report .meta { margin-top: -4px; } .report .row .btn { min-height: 44px; padding: 0 14px; font-size: 0.9375rem; }
   .list { display: grid; gap: 10px; }
   .go { display: grid; place-items: center; text-decoration: none; }
   .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; }

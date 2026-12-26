@@ -6,12 +6,12 @@
 </script>
 
 <span class={['btn press', value !== plain && 'on']}>
-  <span aria-hidden="true">{name}</span><Icon name="down" size={14} weight={3} />
+  <span aria-hidden="true">{name}</span><Icon name="down" size={18} weight={2.4} />
   <select {id} aria-label={label} value={String(value)} onchange={(e) => onpick(options[e.currentTarget.selectedIndex]![0])}>{#each options as [v, t] (v)}<option value={String(v)}>{t}</option>{/each}</select>
 </span>
 
 <style>
-  .btn { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0 var(--s3); font-size: 0.9375rem; white-space: nowrap; }
+  .btn { position: relative; display: inline-flex; align-items: center; gap: var(--s1); max-width: 100%; min-height: 44px; padding: 0 10px 0 14px; font-size: 0.9375rem; white-space: nowrap; }
   .btn > span { overflow: hidden; text-overflow: ellipsis; }
   .on, .on:active { background: var(--ink); color: var(--bg); }
   select { position: absolute; inset: 0; height: 100%; min-height: 0; opacity: 0; cursor: pointer; font-size: 1rem; }

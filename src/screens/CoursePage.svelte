@@ -2,10 +2,10 @@
   import { BRANCHES } from '../core/branches'
   import { codeKey } from '../core/cgpa'
   import { allEvals, isPast, nowParts, type Eval } from '../core/evals'
-  import { examsOf, professors, realName, slotText, type Professor } from '../core/materials'
+  import { examsOf, list, professors, realName, slotText, type Professor } from '../core/materials'
   import { label, spaced, whenOf } from '../core/resources'
   import { withShared } from '../core/shared'
-  import { KINDS, chosen, startOf, undecided, type Offering, type Taken, type Timetable } from '../core/timetable'
+  import { DAYS, KINDS, chosen, startOf, undecided, type Offering, type Taken, type Timetable } from '../core/timetable'
   import { browse } from '../data/browse.svelte'
   import { loadCatalog } from '../data/catalog'
   import { SIGN_IN } from '../data/remote'
@@ -17,7 +17,6 @@
   import Icon from '../ui/Icon.svelte'
   import Mark from '../ui/Mark.svelte'
   import Page from '../ui/Page.svelte'
-  import CourseSheet from './CourseSheet.svelte'
   import EvalForm from './EvalForm.svelte'
   import EvalRow from './EvalRow.svelte'
   import EvalSheet from './EvalSheet.svelte'
@@ -74,7 +73,6 @@
   let reading = $state(false)
   let writing = $state(false)
   let choosing = $state(false)
-  let editing = $state(false)
   let looking = $state<string | null>(null)
   let changing = $state.raw<Eval | null>(null)
   const current = $derived(evals.find((e) => e.id === looking))
@@ -93,14 +91,14 @@
       {#if now}<h2>Reviews</h2>{/if}
       {#if !store.me}<p class="soft">Sign in to read what others said about this course, or to write a review. You can stay anonymous.</p><div><a class="btn main go" href={SIGN_IN}>Sign in with BITS mail</a></div>
       {:else if r.list}
-        <div class="stack" in:fade>
+        <div class={['all', !now && 'other']} in:fade>
           {#if r.mine}<MyReviewCard {r} onwrite={write} />{/if}
           {#if count}<ReviewSummary list={r.list} />{:else if !r.mine}<p class="soft">No reviews yet.{r.taken ? ' Yours would be the first.' : ''}</p>{/if}
           <div class="acts">
-            {#if count}<button class={['btn', !(r.taken && !r.mine) && 'main']} onclick={() => (reading = true)}>{count === 1 ? 'Read it' : `Read all ${count}`}</button>{/if}
+            {#if count}<button class={['btn', !(r.taken && !r.mine) && 'main']} onclick={() => (reading = true)}>{count === 1 ? 'Read it' : `Read all ${count}${r.taken ? '' : ' reviews'}`}</button>{/if}
             {#if r.taken && !r.mine}<button class="btn main" disabled={readying} onclick={write}>{count ? 'Write one' : 'Write a review'}</button>{/if}
           </div>
-          {#if !r.taken}<p class="small soft">You can write one once this is in your courses.</p>{/if}
+          {#if !r.taken}<p class="note soft">You can write one once this is in your courses.</p>{/if}
         </div>
       {:else if !r.error}<p class="soft">Loading reviews…</p>{/if}
       {#if r.error || error}<p role="alert" class="error"><Icon name="alert" /><span>{r.error || error}</span></p>{#if r.error}<div><button class="btn" onclick={() => r.load()}>Try again</button></div>{/if}{/if}
@@ -108,7 +106,8 @@
   {/if}
 {/snippet}
 
-<Page {title} above={spaced(code)} {onclose}>
+<Page {title} above={spaced(code)} bar {onclose}>
+<div class="in">
   <p class="about soft">{[units && `${units} ${units === 1 ? 'unit' : 'units'}`, branch].filter(Boolean).join(', ')}</p>
 
   {#if now}
@@ -116,9 +115,9 @@
       <section class="classes" aria-label="Your classes">
         {#each classes as [kind, n, teacher, slots, room], i (kind)}
           <button class={['block class', i === 0 && 'first']} onclick={() => (choosing = true)}>
-            <span class="split"><span>{KINDS[kind]}, section {n}</span>{#if i === 0}<Mark code={now.code} size={44} bare />{/if}</span>
+            <span class="split"><span>Your {KINDS[kind].toLowerCase()}, section {n}</span>{#if i === 0}<Mark code={now.code} size={44} bare />{/if}</span>
             <span class="split when"><b>{new Set(slots.map((s) => s[1])).size === 1 ? startOf(slots[0]![1]) : slotText(slots) || 'No time listed'}</b><b>{room}</b></span>
-            <span class="split small"><span>{new Set(slots.map((s) => s[1])).size === 1 ? slotText(slots).replace(/ \d+ [AP]M$/, '') : ''}</span><span>{realName(teacher)}</span></span>
+            <span class="split days"><span>{new Set(slots.map((s) => s[1])).size === 1 ? list([...new Set(slots.map((s) => DAYS[s[0]]!))]) : ''}</span><span>{realName(teacher)}</span></span>
           </button>
         {/each}
         {#if missing.length}<button class="btn" onclick={() => (choosing = true)}>Choose your {missing.map((k) => KINDS[k].toLowerCase()).join(' and ')} section</button>{/if}
@@ -131,16 +130,15 @@
 
   {#if store.me}
     <button class="btn files" onclick={() => (files.length ? browse.files(code) : (open.upload = code))}>
-      <span><b>{files.length ? 'Find notes and papers' : 'Add the first file'}</b><span class="soft">{files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}${papers ? `, ${papers} past ${papers === 1 ? 'paper' : 'papers'}` : ''}` : 'Nobody has added any notes or papers yet'}</span></span><Icon name={files.length ? 'next' : 'upload'} size={20} weight={2.4} />
+      <span><b>{files.length ? 'Find notes and papers' : 'Add the first file'}</b><span class="soft">{files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}${papers ? `, ${papers} past ${papers === 1 ? 'paper' : 'papers'}` : ''}` : 'Nobody has added any notes or papers yet'}</span></span><Icon name={files.length ? 'next' : 'upload'} size={22} weight={2.2} />
     </button>
   {/if}
 
   {#if now}{@render reviews()}
-    {#if teachers.length}<section aria-labelledby="cp-who"><h2 id="cp-who">Who teaches it</h2>{#each teachers as t (t.name)}<Row name={t.name} sub={[...new Set(t.classes.map((c) => KINDS[c.kind]))].join(', ')} onclick={() => (open.professor = t.name)} />{/each}</section>{/if}
   {/if}
   {#if removed.length}<section aria-labelledby="cp-gone"><h2 id="cp-gone">Your uploads that were taken down</h2>{#each removed as x (x.id)}<p class="gone">{label(x)}, {whenOf(x)}<br /><span class="small soft">{x.reason}</span></p>{/each}</section>{/if}
   <Reports course={code} />
-  {#if own}<div><button class="btn" onclick={() => (editing = true)}>Edit course</button></div>{/if}
+</div>
 </Page>
 
 {#if choosing && now}<SectionSheet course={now} {taken} onclose={() => (choosing = false)} />{/if}
@@ -148,22 +146,23 @@
 {#if changing}<EvalForm e={changing} onclose={() => (changing = null)} />{/if}
 {#if reading}<Reviews {r} {title} onwrite={write} onclose={() => (reading = false)} />{/if}
 {#if writing}<WriteReview {r} {title} onclose={() => (writing = false)} />{/if}
-{#if editing && own}<CourseSheet course={own} onclose={() => { editing = false; if (!store.courses.some((c) => codeKey(c.code) === code)) onclose() }} />{/if}
 
 <style>
-  .about { margin-top: calc(-1 * var(--s4)); }
+  .in { display: flex; flex-direction: column; margin-top: calc(-1 * var(--s5)); }
+  .about { margin: var(--s2) 0 18px; line-height: 1.2; }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
-  .classes { display: grid; gap: var(--gap); }
-  .block { display: grid; gap: var(--s1); padding: var(--s4); font-weight: 600; }
+  section { padding-top: var(--s3); }
+  .classes { display: grid; gap: var(--gap); padding: 0; } .classes > .btn { min-height: 52px; }
+  .block { padding: var(--s4); line-height: 1.2; font-weight: 600; }
   .split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); } .split > :last-child:not(:first-child) { text-align: end; }
   .first .split:first-child { align-items: flex-start; }
-  .when { font-size: 1.125rem; } .first .when { font-size: 1.625rem; line-height: 1.15; } .first .when b { font-weight: 700; }
-  .small { font-weight: 500; font-size: 1rem; }
-  .files { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; padding-block: var(--s2); text-align: start; line-height: 1.25; }
+  .when { margin-top: var(--s1); font-size: 1.125rem; } .when b { font-weight: 700; } .first .when { margin-top: 14px; font-size: 1.625rem; }
+  .days { margin-top: var(--s1); font-weight: 500; font-size: 1rem; }
+  .files { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; margin-top: var(--s5); padding: var(--s2) 14px var(--s2) var(--s4); text-align: start; line-height: 1.25; }
   .files b, .files .soft { display: block; } .files .soft { font-size: 0.9375rem; font-weight: 500; }
-  .reviews { display: grid; gap: var(--s2); }
-  .stack { gap: var(--s4); }
-  .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; }
-  .go { display: inline-grid; place-items: center; text-decoration: none; }
+  .files + .reviews { padding-top: 18px; } .about + .reviews { padding-top: 0; }
+  .acts { display: flex; gap: 10px; margin-top: 14px; } .other .acts { margin-top: var(--s3); } .acts .btn { flex: 1; min-height: 52px; }
+  .note { margin-top: 10px; font-size: 0.9375rem; line-height: 1.35; }
+  .go { display: inline-grid; place-items: center; margin-top: var(--s3); text-decoration: none; }
   .gone { padding: var(--s2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 </style>

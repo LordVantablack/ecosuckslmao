@@ -17,6 +17,8 @@
   let looking = $state<string | null>(null)
   let editing = $state.raw<Eval | null>(null)
   const current = $derived(found.find((e) => e.id === looking))
+  /** 'Quiz 2' after a course's name is 'quiz 2', but 'OS lab' stays. */
+  const after = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s)
   const KINDS = EVAL_KINDS.filter((k) => k !== 'Reminder')
 </script>
 
@@ -25,7 +27,7 @@
   <Pick id="me-kind" label="Type" options={[['', 'Any type'], ...KINDS.map((k) => [k, k] as const)]} value={browse.evalKind} onpick={(k) => (browse.evalKind = k as EvalKind | '')} />
 </div>
 {#each groups as g (g.name)}
-  <section><h2>{g.name}</h2>{#each g.evals as e (e.id)}<EvalRow {e} name="{titleOf(codeKey(e.code)) || e.code} {e.title || e.kind.toLowerCase()}" onclick={() => (looking = e.id)} />{/each}</section>
+  <section><h2>{g.name}</h2>{#each g.evals as e (e.id)}<EvalRow {e} name="{titleOf(codeKey(e.code)) || e.code} {after(e.title || e.kind)}" onclick={() => (looking = e.id)} />{/each}</section>
 {:else}<p class="soft none" role="status">{browse.q.trim() || browse.evalKind ? 'No coming evals match that.' : 'No evals coming up.'}</p>{/each}
 {#if found.length > limit}<div><button class="btn" onclick={() => (limit += 40)}>Show more</button></div>{/if}
 
@@ -33,7 +35,7 @@
 {#if editing}<EvalForm e={editing} onclose={() => (editing = null)} />{/if}
 
 <style>
-  section { max-width: 720px; }
+  section { max-width: 720px; padding-top: var(--s2); }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
   .none { padding-block: var(--s5); }
 </style>

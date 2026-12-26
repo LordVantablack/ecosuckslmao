@@ -39,22 +39,23 @@
 </script>
 
 <Page title="Reviews" above={title} {onclose}>
+<div class="in">
   <div class="mine" bind:this={card}>{#if r.mine}<MyReviewCard {r} {onwrite} />{/if}</div>
   <ReviewSummary list={shown} />
-  <div class="row">
+  <div class="row picks">
     {#if profs.length}<Pick id="rv-prof" label="Taught by" options={[['', 'Any professor'], ...profs.map((p) => [p, p] as const)]} value={prof} onpick={(p) => (prof = p)} />{/if}
-    {#if (r.list?.length ?? 0) > 1}<Pick id="rv-sort" label="Order" plain="new" options={[['new', 'Newest first'], ['high', 'Highest first'], ['low', 'Lowest first']] as const} value={sort} onpick={(s) => (sort = s)} />{/if}
+    {#if (r.list?.length ?? 0) > 1}<Pick id="rv-sort" label="Order" plain="new" options={[['new', 'Newest year'], ['high', 'Highest first'], ['low', 'Lowest first']] as const} value={sort} onpick={(s) => (sort = s)} />{/if}
   </div>
   <div>
     {#each shown as x (x.id)}
       <article animate:flip={shuffle()}>
-        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${x.by.name}, ${x.by.id}` : 'Anonymous'}</b></p><p class="small soft">{[x.prof, x.term && termName(x.term)].filter(Boolean).join(', ') || 'Didn’t say who or when'}</p></div></div>
+        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${x.by.name}, ${x.by.id}` : 'Anonymous'}</b></p><p class="soft meta">{[x.prof, x.term && termName(x.term).split(',')[0]].filter(Boolean).join(', ') || 'Didn’t say who or when'}</p></div></div>
         {#if x.text}<p class="text">{x.text}</p>{/if}
-        <p class="small soft">Would {x.again ? '' : 'not '}take it again</p>
-        <button class="report small soft" onclick={() => { reporting = x; reason = error = '' }}>Report</button>
+        <button class="report soft" onclick={() => { reporting = x; reason = error = '' }}>Report</button>
       </article>
     {:else}<p class="soft">No reviews yet.</p>{/each}
   </div>
+</div>
   {#if r.taken && !r.mine}<div class="bar"><button class="btn main" onclick={onwrite}>Write a review</button></div>{/if}
 </Page>
 
@@ -70,11 +71,11 @@
 
 <style>
   .mine:empty { display: none; }
-  article { padding: var(--s4) 0 var(--s1); border-top: 1px solid var(--line); background: var(--bg); }
+  article { padding: var(--s4) 0 6px; border-top: 1px solid var(--line); background: var(--bg); }
+  .in { display: flex; flex-direction: column; margin-top: -2px; } .picks { margin: var(--s4) 0; } .meta { font-size: 0.9375rem; }
   .by { display: flex; align-items: center; gap: var(--s3); line-height: 1.3; } .by p b { font-weight: 600; }
   .stars { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); font-size: 1.375rem; }
-  .text { margin-block: var(--s3) var(--s2); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .by + .small { margin-top: var(--s3); }
-  .report { min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-  .bar { position: sticky; inset-block-end: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; }
+  .text { margin-top: var(--s3); text-wrap: pretty; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .report { min-height: 44px; padding: 0; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
+  .bar { position: sticky; inset-block-end: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; } .bar .btn { min-height: 52px; }
 </style>
