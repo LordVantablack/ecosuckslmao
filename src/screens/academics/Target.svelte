@@ -52,7 +52,7 @@
   const path = $derived(long.kind === 'possible' ? pathTo({ courses: store.courses, sem, target: goal }, later) : [])
   const low = $derived(Math.min(...path.map((p) => p.cgpa), nowAt ?? 10))
   const high = $derived(Math.max(...path.map((p) => p.cgpa), nowAt ?? 0))
-  const tall = (v: number) => Math.round(32.7 + (v - low) * Math.min(98, 72 / (high - low || 1)))
+  const tall = (v: number) => Math.round(32.667 + (v - low) * Math.min(98, 72 / (high - low || 1)))
 
   /** What it takes to still have the target after one more semester. */
   const hold = $derived(names.length && later.units ? ((Number(store.target) * (now.units + later.units)) - now.points) / later.units : 11)
@@ -117,7 +117,7 @@
 {#if grading}<GradePicker course={grading} onclose={() => (grading = null)} />{/if}
 
 <style>
-  section { --row: 50px; }
+  section { --tall: 50px; }
   .head { flex: none; padding-top: var(--s4); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); } .head b { color: var(--ink); }
   h2 { font-size: var(--t-body); line-height: normal; font-weight: 500; } h3 { height: 50px; display: flex; align-items: center; font-size: var(--t-body); font-weight: 700; }
   .huge { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
@@ -132,18 +132,18 @@
   input::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 28px; height: 32px; border: 5px solid var(--ink); border-radius: var(--r-button); background: var(--bg); transition: scale var(--press-out) var(--ease); }
   input::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 32px; border: 5px solid var(--ink); border-radius: var(--r-button); background: var(--bg); }
   input:active::-webkit-slider-thumb { scale: 1.12; }
-  .ends { flex: none; font-size: 0.875rem; display: flex; justify-content: space-between; margin: 0 64px; }
+  .ends { flex: none; font-size: var(--t-note); display: flex; justify-content: space-between; margin: 0 64px; }
   .body { flex: 1; display: flex; flex-direction: column; }
-  .say { margin-top: var(--s3); font-size: var(--t-title); line-height: 1.3; } .long { line-height: 1.35; }
+  .say { margin-top: var(--s3); font-size: 1.1875rem; line-height: 1.3; } .long { line-height: 1.35; }
   .sum { padding-block: 9px; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.3; }
   .wide { width: 100%; min-height: 52px; margin-block: var(--s4) var(--s2); } .back { min-height: 48px; margin-block: 6px 0; }
   .grow { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
-  .path { display: flex; align-items: flex-end; gap: 6px; padding-block: var(--s2) 14px; overflow-x: auto; }
+  .path { display: flex; align-items: flex-end; gap: 6px; padding-bottom: 14px; overflow-x: auto; }
   .path > span { flex: 1 0 38px; display: grid; justify-items: center; gap: 6px; font-size: 0.9375rem; } .path i { width: 100%; border: 2px dashed var(--ink); transition: height var(--move); } .on i { border: 0; background: var(--ink); } .path .last { font-weight: 700; }
-  .set { flex: none; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); border-top: 1px solid var(--line); } .set div { display: flex; align-items: center; } .set b { width: 48px; text-align: center; font-size: var(--t-title); }
+  .set { flex: none; height: 61px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); border-top: 1px solid var(--line); } .set div { display: flex; align-items: center; } .set b { width: 48px; text-align: center; font-size: 1.1875rem; }
   .none { padding-block: var(--s6); }
   .done { flex: 1; margin: 14px calc(-1 * var(--s5)) 0; padding: 26px var(--s5) var(--s5); display: flex; flex-direction: column; background: var(--ink); color: var(--bg); } .done .huge { margin-top: var(--s3); font-size: 7.25rem; }
-  .made { margin-top: 28px; font-size: 2.5rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; } .made + p { margin-top: var(--s3); font-size: var(--t-title); line-height: 1.35; }
-  .after { margin-top: auto; padding-top: var(--s6); display: grid; gap: var(--s4); line-height: 1.4; } .after .btn { min-height: 52px; background: var(--bg); color: var(--ink); }
+  .made { margin-top: 28px; font-size: 2.5rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; } .made + p { margin-top: var(--s3); font-size: 1.1875rem; line-height: 1.35; }
+  .after { margin-top: auto; padding-top: var(--s6); display: grid; gap: var(--s4); line-height: 1.4; } .after .btn { min-height: 52px; line-height: normal; background: var(--bg); color: var(--ink); }
   @media (min-width: 900px) { .done { margin-inline: 0; min-height: 480px; } }
 </style>

@@ -37,7 +37,7 @@
 {#if adding}<AddScore id={null} onclose={() => (adding = false)} />{/if}
 
 <style>
-  section { --row: 58px; }
+  section { --tall: 58px; }
   .next { padding-top: 14px; }
   .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; } h2 { font-size: var(--t-body); line-height: normal; }
   .sum { flex: none; font-size: 1.3125rem; font-weight: 800; }

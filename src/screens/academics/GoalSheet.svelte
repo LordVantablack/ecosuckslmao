@@ -41,8 +41,8 @@
   .about { line-height: 1.4; }
   form { display: grid; gap: 14px; }
   .pick { display: flex; align-items: center; justify-content: space-between; padding-block: var(--s2); }
-  label { flex: 1; justify-items: center; gap: var(--s2); font-size: 0.9375rem; text-align: center; }
-  label input { height: 58px; min-height: 0; padding: 0; border: 0; background: none; text-align: center; font-size: 4rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
+  label { flex: 1; justify-items: center; gap: var(--s2); font-size: 0.9375rem; font-weight: 500; color: var(--ink-soft); text-align: center; }
+  label input { position: relative; top: -1px; color: var(--ink); height: 3.6rem; min-height: 0; padding: 0; border: 0; background: none; text-align: center; font-size: 4rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
   .far { display: flex; padding-block: var(--s3); border-block: 1px solid var(--line); font-size: 0.9375rem; color: var(--ink-soft); } .far p { flex: 1; } .far b { display: block; font-size: 1.375rem; color: var(--ink); }
   .btn { min-height: 52px; }
 </style>

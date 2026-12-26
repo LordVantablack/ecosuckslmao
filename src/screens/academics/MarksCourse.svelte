@@ -78,7 +78,7 @@
 {#snippet expect()}<div class="line grade"><p><b>{course!.grade ? 'Your grade' : 'Grade you expect'}</b>{#if !course!.grade}<span class="soft">Your pick, not worked out from marks</span>{/if}</p><GradeSlot course={course!} actual={!!course!.grade} onopen={() => (grading = true)} /></div>{/snippet}
 {#snippet add(text: string)}<button class={['btn add', done && 'main']} onclick={() => (adding = {})}><Icon name="plus" size={20} weight={2.6} />{text}</button>{/snippet}
 {#if course}
-<Page title={course.title || course.code} nav {onclose}>
+<Page title={course.title || course.code} nav --row="56px" --arrow="48px" {onclose}>
   <div class="fill">
     <div class="screen">
       {#if next && done}<NextEval e={next} {course} own />{/if}
@@ -87,7 +87,7 @@
         {@render expect()}
         {#if versus || averages}<div class="line low"><b>{versus ? gap(versus.by, 'marks') : 'Class average'}</b><span class="key soft"><i aria-hidden="true"></i>Class average</span></div>{/if}
       {/if}
-      {#if m.parts.length}<div class="items">{#each rows as { p, i } (i.id)}
+      {#if m.parts.length}<div class={{ alone: !done }}>{#each rows as { p, i } (i.id)}
         {@const want = n.kind === 'need' ? n.items[i.id] : undefined}
         <button class="item flat" onclick={() => (adding = { item: i.id })} aria-label="{i.name}{i.got !== null ? `, ${one(i.got)} of ${one(i.out)}` : want != null ? `, need ${one(want)} of ${one(i.out)}` : ', no score yet'}{about(p, i) && `, ${about(p, i)}`}. Change">
           <span class="what"><b>{i.name}</b><span class="small soft">{about(p, i)}</span></span>
@@ -129,16 +129,17 @@
 
 <style>
   /* The first screenful is what's drawn, with Add a score at its bottom. The rest is a scroll away. */
-  .fill { --room: calc(100dvh - env(safe-area-inset-top) - 56px - var(--nav)); min-height: var(--room); display: flex; flex-direction: column; }
+  .fill { --room: calc(100dvh - env(safe-area-inset-top) - 56px - var(--nav)); min-height: var(--room); margin-bottom: calc(-1 * var(--s5)); display: flex; flex-direction: column; }
   .screen { flex: 1 0 auto; min-height: calc(var(--room) - 44px); display: flex; flex-direction: column; }
   .line { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-  .line p b, .line p span { display: block; } .line p { line-height: 1.3; } .line p span { font-size: 0.9375rem; }
+  .line p b { display: block; } .line p { line-height: 1.3; } .line p span { font-size: 0.9375rem; }
   .goal { min-height: 66px; } .goal .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: 1rem; }
-  .grade { min-height: 56px; border-top: 1px solid var(--line); } .grade p { line-height: 1.25; } .grade p span { font-size: 0.875rem; }
-  .low { min-height: 42px; border-top: 1px solid var(--line); }
+  .grade { min-height: 57px; border-top: 1px solid var(--line); } .grade p { line-height: 1.25; } .grade p span { font-size: var(--t-note); }
+  .low { min-height: 43px; border-top: 1px solid var(--line); }
   .key { flex: none; display: flex; align-items: center; gap: 6px; font-size: 0.9375rem; } .key i { width: 8px; height: 16px; border: 2px solid var(--ink); }
   .item { flex: none; width: 100%; min-height: 62px; padding: 8px 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; gap: 0 var(--s3); border-top: 1px solid var(--line); line-height: 1.2; text-align: start; }
-  .what .small { font-size: 0.875rem; margin-left: var(--s2); } .need { padding: 3px 8px; } .guess { font-style: italic; }
+  .alone > .item:first-child { min-height: 70px; border: 0; }
+  .what .small { font-size: var(--t-note); margin-left: var(--s2); } .need { padding: 3px 8px; } .guess { font-style: italic; }
   .track { grid-column: 1 / -1; position: relative; display: block; height: 8px; margin-top: var(--s2); background: var(--panel-strong); }
   .track i { position: absolute; } .got { inset: 0 auto 0 0; background: var(--ink); transition: width var(--move); } .want { background: var(--bg); border: 2px solid var(--ink); }
   .avg { top: -5px; width: 8px; height: 18px; margin-left: -4px; background: var(--bg); border: 2px solid var(--ink); }
@@ -147,5 +148,5 @@
   .given { margin-top: var(--s5); } .how { margin-top: var(--s4); display: grid; gap: var(--s2); } .how .btn { min-height: 52px; }
   .foot { margin-top: auto; } .add { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
   .more { display: grid; gap: var(--s3); padding-block: var(--s4) var(--s2); } .more .btn { min-height: 52px; } .more p { font-size: 0.9375rem; line-height: 1.35; } .more .grade { border-block: 1px solid var(--line); }
-  .private { position: sticky; bottom: 0; flex: none; width: 100%; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg); color: var(--ink-soft); font-size: 0.875rem; }
+  .private { position: sticky; bottom: 0; flex: none; width: 100%; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg); color: var(--ink-soft); font-size: var(--t-note); }
 </style>

@@ -14,7 +14,7 @@
   const values = $derived(bars.filter((b) => b.value).map((b) => Number(b.value)))
   const low = $derived(Math.min(...values))
   const spread = $derived(Math.max(...values) - low)
-  const height = (v: string) => (v ? Math.round(27.7 + (Number(v) - low) * Math.min(38, 70 / (spread || 1))) : 8)
+  const height = (v: string) => (v ? Math.round(27.74 + (Number(v) - low) * Math.min(38, 70 / (spread || 1))) : 8)
   let strip: HTMLElement
   $effect(() => {
     academics.seen
@@ -34,7 +34,7 @@
 <style>
   .strip { position: relative; display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; scrollbar-width: none; }
   .strip > :first-child { margin-inline-start: auto; }
-  button { --press: 0.94; flex: none; width: 40px; padding: 0; display: grid; justify-items: center; gap: 5px; font-size: 0.875rem; line-height: normal; color: var(--ink-soft); transform-origin: bottom; }
+  button { --press: 0.94; flex: none; width: 40px; padding: 0; display: grid; justify-items: center; gap: 5px; font-size: var(--t-note); line-height: normal; color: var(--ink-soft); transform-origin: bottom; }
   i { width: 100%; background: var(--panel-strong); transition: height var(--move), background-color var(--quick); }
   .guess { background: none; border: 2px dashed var(--edge); }
   [aria-pressed='true'] { color: var(--ink); font-weight: 700; }

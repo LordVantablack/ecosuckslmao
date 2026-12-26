@@ -14,6 +14,6 @@
 <style>
   ul { margin: 0; padding: var(--s1) var(--s4); list-style: none; background: var(--panel); }
   li { min-height: 52px; padding-block: var(--s2); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); } li + li { border-top: 1px solid var(--line); }
-  .plain li { min-height: 46px; padding-block: 0; } .plain li:first-child { min-height: 46px; }
-  .small { display: block; font-size: 0.875rem; } b { flex: none; }
+  .plain li { min-height: 47px; padding-block: 0; } .plain li:first-child { min-height: 46px; }
+  .small { display: block; font-size: var(--t-note); } b { flex: none; }
 </style>

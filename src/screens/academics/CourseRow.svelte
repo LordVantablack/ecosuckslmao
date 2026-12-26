@@ -12,7 +12,7 @@
 </div>
 
 <style>
-  .row { flex: none; box-sizing: border-box; min-height: var(--row, 60px); display: flex; align-items: center; gap: var(--s3); border-top: 1px solid var(--line); }
+  .row { flex: none; box-sizing: border-box; min-height: var(--tall, 60px); display: flex; align-items: center; gap: var(--s3); border-top: 1px solid var(--line); }
   button { flex: 1; min-height: 44px; padding: 2px 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
-  span { display: block; line-height: 1.2; } b { display: block; font-weight: 700; overflow-wrap: anywhere; } .small { margin-top: 2px; font-size: 0.875rem; }
+  span { display: block; line-height: 1.2; } b { display: block; font-weight: 700; overflow-wrap: anywhere; } .small { margin-top: 2px; font-size: var(--t-note); }
 </style>

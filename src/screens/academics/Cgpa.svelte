@@ -97,7 +97,7 @@
   .line { margin-top: var(--s3); min-height: 2.6em; font-size: 0.9375rem; line-height: 1.3; } .line b { color: var(--ink); }
   .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; text-align: end; }
   .none { display: grid; justify-items: start; gap: var(--s3); padding-block: var(--s5); border-top: 1px solid var(--line); }
-  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: 0.875rem; }
+  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: var(--t-note); }
   .add { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-block: 38px var(--s2); } .add .btn { min-height: 52px; } .both { grid-column: 1 / -1; }
-  .sems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .sems .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; } .sems span { font-weight: 500; font-size: 0.875rem; }
+  .sems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .sems .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; } .sems span { font-weight: 500; font-size: var(--t-note); }
 </style>

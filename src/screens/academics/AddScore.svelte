@@ -110,7 +110,7 @@
   }
 </script>
 
-<Page title={was ? was.name : 'Add a score'} icon="close" {onclose}>
+<Page title={was ? was.name : 'Add a score'} icon="close" --row="56px" --arrow="48px" {onclose}>
   {#if !course}
     <div class="which"><h2>Which course?</h2>{#each list as c (c.id)}<CourseRow course={c} sub={c.title ? c.code : ''} label="Add a score in {c.title || c.code}" onopen={() => (id = c.id)}><Icon name="next" size={20} /></CourseRow>{/each}</div>
   {:else}
@@ -146,14 +146,14 @@
 
 <style>
   /* As tall as the screen, so Save is at the bottom. */
-  form { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 56px); display: flex; flex-direction: column; }
-  .course { flex: none; height: 64px; padding: 0; display: flex; align-items: center; gap: var(--s3); border-block: 1px solid var(--line); text-align: start; } .course b { flex: 1; font-size: var(--t-title); }
+  form { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 56px); margin-bottom: calc(-1 * var(--s5)); display: flex; flex-direction: column; }
+  .course { flex: none; height: 64px; padding: 0; display: flex; align-items: center; gap: var(--s3); border-block: 1px solid var(--line); text-align: start; } .course b { flex: 1; font-size: 1.1875rem; }
   .which h2 { height: 48px; display: flex; align-items: center; font-size: var(--t-body); }
-  .ask, label { font-size: 0.9375rem; color: var(--ink); } .ask.soft { color: var(--ink-soft); } label { gap: 6px; }
+  .ask, label { font-size: 0.9375rem; font-weight: 500; } .ask.soft { color: var(--ink-soft); } label { gap: 6px; }
   .what { margin-block: var(--s5) 22px; } .chips { margin-top: var(--s2); display: flex; flex-wrap: wrap; gap: 6px; } .chips .btn { min-height: 44px; padding: 0 14px; font-size: 1rem; } .what label { padding-top: var(--s3); } .saved { margin-top: 10px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .avg { margin-top: var(--s4); }
   form input:not([type]) { height: 56px; padding: 0 14px; } .two .big { font-size: 1.5rem; font-weight: 700; }
-  .checks { margin-top: var(--s3); } .check { display: flex; align-items: center; gap: var(--s3); min-height: 48px; font-size: var(--t-body); } .check input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--ink); }
+  .checks { margin-top: var(--s3); } .check { display: flex; align-items: center; gap: var(--s3); min-height: 48px; font-size: var(--t-body); } .check input { flex: none; margin: 0; width: 22px; height: 22px; min-height: 0; accent-color: var(--ink); }
   .hope { display: grid; gap: var(--s2); padding-block: var(--s1) var(--s3); }
   .end { margin-top: auto; padding-block: var(--s4) var(--s5); display: grid; gap: 14px; } .end .btn { min-height: 52px; }
   .effect { padding: var(--s4); background: var(--panel); } .effect h2 { font-size: 1.375rem; line-height: 1.2; } .effect p { margin-top: 6px; line-height: 1.35; }
