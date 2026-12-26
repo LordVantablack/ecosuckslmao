@@ -102,7 +102,7 @@
 </MorePage>
 
 <style>
-  .leave { min-height: 48px; font-size: 1rem; text-decoration: underline; text-underline-offset: 3px; }
+  .leave { min-height: 48px; font-size: 1rem; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; }
   .more { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
   fieldset { margin: 0; padding: 0; border: 0; }
   legend { padding: 0 0 var(--s2); font-size: 0.9375rem; font-weight: 700; }
@@ -113,5 +113,6 @@
   .opt:has(:checked) { border-color: var(--ink); }
   .opt input { flex: none; width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
   .opt > span { display: grid; gap: 3px; }
-  .opt b { font-size: var(--t-body); line-height: 1.4; }
+  .opt { font-weight: 500; }
+  .opt b { font-size: var(--t-body); }
 </style>

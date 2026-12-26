@@ -50,7 +50,7 @@
 <style>
   .seat { border-top: 1px solid var(--line); padding: 12px 0; display: flex; align-items: center; gap: 12px; }
   .seat > div { flex: 1; display: grid; gap: 2px; overflow-wrap: anywhere; }
-  .seat b { font-size: var(--t-title); line-height: 1.2; }
+  .seat b { font-size: 1.1875rem; line-height: 1.2; }
   .seat .btn { flex: none; }
   .you { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
 </style>

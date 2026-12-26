@@ -65,7 +65,7 @@
 </MorePage>
 
 <style>
-  .lead { font-size: var(--t-title); }
+  .lead { font-size: 1.1875rem; }
   .hear { border-top: 1px solid var(--line); padding-top: 16px; }
   .look { margin-top: 4px; }
   .box { gap: 3px; font-size: 0.9375rem; }

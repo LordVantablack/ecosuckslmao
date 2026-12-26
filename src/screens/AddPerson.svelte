@@ -59,6 +59,6 @@
 
 <style>
   form { flex: 1; display: flex; flex-direction: column; gap: 20px; }
-  .box b { font-size: var(--t-title); }
+  .box b { font-size: 1.1875rem; }
   .box span { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
 </style>

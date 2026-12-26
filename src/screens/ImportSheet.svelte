@@ -69,10 +69,10 @@
 <MorePage title="Import from ERP" gap={20} {onclose}>
   <p class="lead">Fill in every past semester at once, instead of typing each grade.</p>
   <div>
-    <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF" first h={72}>{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn low slim icon" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP <Icon name="out" size={16} weight={2.2} /></a>{/snippet}</MoreRow>
+    <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF" first h={72}>{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn low slim with" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP <Icon name="out" size={16} weight={2.2} /></a>{/snippet}</MoreRow>
     <MoreRow title="Choose that PDF here" sub="You’ll see what it found before anything changes" h={72}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
   </div>
-  <label class={['btn main icon pick', busy && 'off']}>{busy ? 'Reading…' : 'Choose PDF'}<input id="pdf" type="file" accept=".pdf,application/pdf" disabled={busy} onchange={(e) => { const el = e.currentTarget; open(el.files?.[0]).then(() => (el.value = '')) }} /></label>
+  <label class={['btn main with pick', busy && 'off']}>{busy ? 'Reading…' : 'Choose PDF'}<input id="pdf" type="file" accept=".pdf,application/pdf" disabled={busy} onchange={(e) => { const el = e.currentTarget; open(el.files?.[0]).then(() => (el.value = '')) }} /></label>
   {#if error}<Notice>{error}</Notice>{/if}
   <div class="box"><p><b>The PDF never leaves this {device()}.</b> It’s read here, and we don’t get a copy.</p></div>
 
@@ -105,14 +105,14 @@
 </MorePage>
 
 <style>
-  .lead { font-size: var(--t-title); font-weight: 600; }
+  .lead { font-size: 1.1875rem; font-weight: 600; }
   .pick { position: relative; font-size: 1rem; cursor: pointer; }
   .pick input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
   .pick:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .off { opacity: 0.6; }
-  .cap { font-size: 0.9375rem; color: var(--ink-soft); }
+  .cap { font-size: 0.9375rem; line-height: normal; color: var(--ink-soft); }
   .huge { font-size: 4.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-  .ok { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: var(--t-body); font-weight: 700; }
+  .ok { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: var(--t-body); line-height: normal; font-weight: 700; }
   .n { color: var(--ink-soft); }
   .sg { width: 52px; text-align: end; font-size: 1.25rem; }
 </style>

@@ -83,7 +83,7 @@
 <style>
   .part { flex: 1; display: flex; flex-direction: column; }
   .one { display: grid; gap: 16px; }
-  .one h2 { margin-bottom: -4px; font-size: 1.5rem; line-height: 1.4; }
+  .one h2 { margin-bottom: -4px; font-size: 1.5rem; }
   .choose { position: relative; display: grid; place-items: center; }
   .choose select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
   .choose:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }

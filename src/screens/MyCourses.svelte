@@ -34,17 +34,19 @@
         <li animate:flip={shuffle()} transition:grow>
           <MoreRow title={c.title || c.code} sub="{c.title ? `${c.code}, ` : ''}{c.units} {c.units === 1 ? 'unit' : 'units'}" h={64} plain onclick={() => (at = c.id)}>
             {#snippet lead()}<Mark code={c.code} />{/snippet}
-            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim icon">Pick section</span>{:else if t}<b class="at">{sections(t)}</b>{/if}{/snippet}
+            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim with">Pick section</span>{:else if t}<b class="at">{sections(t)}</b>{/if}{/snippet}
           </MoreRow>
         </li>
       {/each}
     </ul>
   {:else}<p>Nothing for this semester yet.</p>{/if}
-  <button class="btn icon" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.2} />Add a course</button>
+  <button class="btn with" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.2} />Add a course</button>
   <p class="note">Tap a course to change its section or drop it. Your classes and evals follow this list.</p>
 
-  {#if adding}<CourseSheet course={null} onclose={() => (adding = false)} />{/if}
-  {#if at}<Sections only={at} onclose={() => (at = '')} />{/if}
+  {#snippet over()}
+    {#if adding}<CourseSheet course={null} onclose={() => (adding = false)} />{/if}
+    {#if at}<Sections only={at} onclose={() => (at = '')} />{/if}
+  {/snippet}
 </MorePage>
 
 <style>

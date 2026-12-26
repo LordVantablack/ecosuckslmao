@@ -129,7 +129,7 @@
   .duty { border: 2px solid var(--ink); padding: 0 12px; }
   .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .links a { min-height: 60px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: var(--r-button); background: var(--panel); color: var(--ink); text-decoration: none; }
-  .links a > span { flex: 1; display: grid; line-height: 1.3; }
+  .links a > span { flex: 1; display: grid; }
   .links a span span { font-size: 0.8125rem; line-height: 1.3; color: var(--ink-soft); }
   .about { justify-self: start; height: 44px; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
   p a { color: inherit; overflow-wrap: anywhere; }

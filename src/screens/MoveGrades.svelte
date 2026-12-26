@@ -67,7 +67,7 @@
   <div class="end new">
     <h2 class="big">This is the new {here}?</h2>
     {#if __PREVIEW__}<button class="btn" onclick={() => (pasting = true)}>Paste your grades</button>
-    {:else}<label class="btn icon file">Open a grades file<input id="file" type="file" accept=".json,application/json" onchange={async (e) => { const el = e.currentTarget; const f = el.files?.[0]; if (f) look(await f.text()); el.value = '' }} /></label>{/if}
+    {:else}<label class="btn with file">Open a grades file<input id="file" type="file" accept=".json,application/json" onchange={async (e) => { const el = e.currentTarget; const f = el.files?.[0]; if (f) look(await f.text()); el.value = '' }} /></label>{/if}
     {#if error && !pasting}<Notice>{error}</Notice>{/if}
   </div>
 

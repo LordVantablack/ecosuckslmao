@@ -40,7 +40,8 @@
   load().catch((e) => (error = e.message))
 
   type Item = { id: string; file: Handled } | { id: string; plan: ReportedSeating } | { id: string; review: QueuedReview }
-  const files = $derived<Item[]>([...store.handling.reported.map((file) => ({ id: file.id, file })), ...checks.seating.map((plan) => ({ id: plan.id, plan }))])
+  /** The most reported first. */
+  const files = $derived<Item[]>([...store.handling.reported.toSorted((a, b) => (b.flags ?? 0) - (a.flags ?? 0)).map((file) => ({ id: file.id, file })), ...checks.seating.map((plan) => ({ id: plan.id, plan }))])
   const reviews = $derived<Item[]>(checks.waiting.map((review) => ({ id: review.id, review })))
   /** Reviews are a president's main job, and nobody else can do them, so they come first. The owner steps in on files. */
   const items = $derived(show === 'files' ? files : show === 'reviews' ? reviews : store.me!.admin ? [...files, ...reviews] : [...reviews, ...files])
@@ -83,7 +84,7 @@
   {#if r.text}<p class="text">{r.text}</p>{/if}
 {/snippet}
 
-<MorePage title="To check" gap={12} {onclose}>
+<MorePage title="To check" gap={items.length ? 12 : 16} {onclose}>
   {#if checks.leads}{#if checks.count}<div class="chips" role="group" aria-label="What to show">{#each [['all', 'All', checks.count], ['reviews', 'Reviews', checks.waiting.length], ['files', 'Files', checks.files]] as const as [id, name, n]}<button class="btn" aria-pressed={show === id} onclick={() => (show = id)}>{name} {n}</button>{/each}</div>{/if}
   {:else if items.length}<p class="note">{scope}</p>{/if}
   {#if error}<Notice>{error}</Notice>{/if}
@@ -95,11 +96,11 @@
           {#if 'file' in x}
             {@render file(nameOf(x.file), x.file.courses.map(course).join(', '), `Posted${x.file.by ? ` by ${shortName(x.file.by)}` : ''} on ${day(x.file.at)}`)}
             {@render reports(said.get(x.id), x.file.flags)}
-            <div class="acts"><a class="btn icon" href={fileUrl(x.file)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => store.handle(() => decideResource(x.file, 'live')), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (down = x.file)}>Take down</button></div>
+            <div class="acts"><a class="btn with" href={fileUrl(x.file)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => store.handle(() => decideResource(x.file, 'live')), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (down = x.file)}>Take down</button></div>
           {:else if 'plan' in x}
             {@render file(`Seating plan, ${exam(x.plan)}`, x.plan.name, `Posted by ${shortName(x.plan.by)} on ${day(x.plan.at)}`)}
             {@render reports(x.plan.reports)}
-            <div class="acts"><a class="btn icon" href={seatingUrl(x.id)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => keepSeating(x.id), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (plan = x.plan)}>Take down</button></div>
+            <div class="acts"><a class="btn with" href={seatingUrl(x.id)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => keepSeating(x.id), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (plan = x.plan)}>Take down</button></div>
           {:else}
             {@const up = x.review.state === 'shown'}
             {@render about(x.review)}
@@ -132,7 +133,10 @@
       <p>It’s deleted for everyone and can’t be put back. This goes in the change log with your name.</p>
       <div class="two"><button class="btn" onclick={() => (plan = null)}>Cancel</button><button class="btn main" onclick={() => { plan = null; tap(s.id, () => removeSeating(s.id), 'Taken down') }}>Take down</button></div>
     </Sheet>{/if}
-  {#if posting}<EvalForm e={null} everyone onclose={() => (posting = false)} />{/if}
+
+  {#snippet over()}
+    {#if posting}<EvalForm e={null} everyone onclose={() => (posting = false)} />{/if}
+  {/snippet}
 </MorePage>
 
 <style>
@@ -148,7 +152,7 @@
   .said span { font-size: 0.9375rem; line-height: 1.3; }
   .rates { display: flex; }
   .rates > span { flex: 1; font-size: 0.875rem; color: var(--ink-soft); }
-  .rates b { font-size: var(--t-title); color: var(--ink); }
+  .rates b { font-size: 1.1875rem; color: var(--ink); }
   .text { white-space: pre-wrap; }
   .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .acts .btn { padding: 0 8px; }

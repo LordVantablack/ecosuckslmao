@@ -22,7 +22,10 @@
 <MorePage title="Days with no classes" {onclose}>
   <p class="note">Everyone’s classes are hidden on these days, on Home and Calendar. Evals and reminders stay.</p>
   {#if next.length}{@render days(next)}{:else}<p>None coming up. Add midsems, compres or a holiday.</p>{/if}
-  <button class="btn main icon" onclick={() => (editing = 'new')}><Icon name="plus" size={20} weight={2.4} />Add days</button>
+  <button class="btn main with" onclick={() => (editing = 'new')}><Icon name="plus" size={20} weight={2.4} />Add days</button>
   {#if past.length}<div class="names"><h2>Over</h2>{@render days(past)}</div>{/if}
-  {#if editing}<BreakForm b={editing === 'new' ? null : editing} everyone onclose={() => (editing = null)} />{/if}
+
+  {#snippet over()}
+    {#if editing}<BreakForm b={editing === 'new' ? null : editing} everyone onclose={() => (editing = null)} />{/if}
+  {/snippet}
 </MorePage>
