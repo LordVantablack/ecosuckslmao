@@ -5,16 +5,23 @@
  *   bits-pilani.ac.in/wp-content/uploads/DETAILS_OF_PROGRAMMES.pdf (most branches, and dual degrees)
  *   bits-pilani.ac.in/wp-content/uploads/Document-B.E.Math-Computing.pdf (AD, less MAC F342, which isn't in the catalogue)
  *   web.bits-pilani.ac.in/uploads/EEE_Dubai/ECOM_SemWise_Course.pdf (AC, the Dubai chart)
+ * First year changed for people who joined in 2026, with U codes. `new` has the first semester from Pilani's registration package (31 July 2026),
+ * with ME U103 for BITS U103 as in Goa's timetable. No second-semester list is out, so `maybe` is only what to offer, not what to tick.
+ * `all` is the older first year, whose papers and notes are still worth finding.
+ *   academic.bits-pilani.ac.in/Downloads/New_Admissions_Data/Registration_Package_I_Sem_2026_27_31_July_2026.pdf
  * No chart found yet for AJ (Environmental and Sustainability) or B7 (Semiconductor and Nanoscience).
  */
 import data from './usual.json'
 
-const charts: Record<string, Record<string, string[]>> = data
+const { new: first, ...rest } = data
+const charts: Record<string, Record<string, string[]>> = rest
 const LATER: Record<string, string> = { '3-1': '2-1', '3-2': '2-2', '4-1': '3-1', '4-2': '3-2' }
 
 /** Each entry is the codes that would do: usually one, or a choice such as Economics or Management. */
 export function usual(branches: string[], sem: string): string[][] {
-  if (sem[0] === '1') return (data.all[sem as keyof typeof data.all] ?? []).map((c) => [c])
+  // Chemical shares its first year with the sciences, and a dual degree starts as an M.Sc.
+  if (sem === '1-1' && branches.length) return (branches.some((b) => b[0] === 'B' || b === 'A1') ? first.science : first.engineering).map((c) => [c])
+  if (sem[0] === '1') return []
   const msc = branches.find((b) => b[0] === 'B'), be = branches.find((b) => b[0] === 'A')
   // in a dual degree, the B.E. courses come a year later than they would alone
   const own = charts[msc ?? be ?? '']?.[sem] ?? [], second: string[] = (msc && be && charts[be]?.[LATER[sem] ?? '']) || []
@@ -27,6 +34,14 @@ export function usual(branches: string[], sem: string): string[][] {
   }
   return out
 }
+
+/** First-year courses to offer without ticking any, when nobody knows yet which ones a branch takes. */
+export const maybe = (branches: string[], sem: string): string[] => {
+  const done = new Set(usual(branches, '1-1').flat())
+  return sem === '1-2' && branches.length ? first.maybe.filter((c) => !done.has(c)) : []
+}
+/** Every first-year course, old and new. */
+export const firstYear = () => [...data.all['1-1'], ...data.all['1-2'], ...first.science, ...first.engineering, ...first.maybe]
 
 /** '2025' and a date to '2-2'. The first semester runs August to December, the second January to July. */
 export function semesterNow(joined: number, on: Date): string | null {

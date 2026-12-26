@@ -1,7 +1,14 @@
+import { readFileSync } from 'node:fs'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { VitePWA } from 'vite-plugin-pwa'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { defineConfig } from 'vitest/config'
+
+/** The opening library goes straight into the page, so it draws while the app is still loading. */
+const opening = {
+  name: 'opening',
+  transformIndexHtml: (html: string) => html.replace('<!-- opening -->', () => readFileSync('src/opening.html', 'utf8').replace('%LIBRARY%', () => readFileSync('src/assets/library.svg', 'utf8'))),
+}
 
 export default defineConfig(({ mode }) => ({
   base: './',
@@ -9,6 +16,7 @@ export default defineConfig(({ mode }) => ({
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022' },
   plugins: [
     svelte(),
+    opening,
     mode === 'single'
       ? viteSingleFile()
       : VitePWA({

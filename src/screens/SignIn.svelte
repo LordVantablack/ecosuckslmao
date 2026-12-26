@@ -25,7 +25,7 @@
   {:else if store.other}
     <p role="alert">This device has the courses of <b>{store.other}</b>. Load yours instead? That removes theirs from here, grades included, and grades aren’t saved anywhere else.</p>
     <p class="soft">If they still need them, sign out so they can sign in and download a backup first.</p>
-    <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(() => store.clearDevice())}>Remove theirs, load mine</button><button class="btn" disabled={busy} onclick={() => go(() => store.signOut())}>Sign out</button></div>
+    <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(() => store.clearDevice('?signin=ok'))}>Remove theirs, load mine</button><button class="btn" disabled={busy} onclick={() => go(() => store.signOut())}>Sign out</button></div>
   {:else}
     <p>Your CGPA, marks, timetable, evals and notes in one place, for BITS Goa.</p>
     <a class="btn main go" href={SIGN_IN}>Continue with BITS mail</a>

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { store } from './data/store.svelte'
   import { open } from './data/open.svelte'
+  import { leaveOpening } from './opening'
+  import Loading from './screens/Loading.svelte'
   import Toast from './ui/Toast.svelte'
   import { nav } from './data/nav.svelte'
   import Icon from './ui/Icon.svelte'
@@ -13,9 +15,12 @@
   import Materials from './screens/Materials.svelte'
   import More from './screens/More.svelte'
   import ResourceSheet from './screens/ResourceSheet.svelte'
+  import Setup from './screens/Setup.svelte'
   import SignIn from './screens/SignIn.svelte'
   import Upload from './screens/Upload.svelte'
   let arriving = $state(new URLSearchParams(location.search).get('signin') === 'ok')
+  /** Whether the account has loaded since the app opened. Setup must not start before that: they may have done it on another device. */
+  let loaded = $state(false)
   const screens = { home: Home, academics: Academics, calendar: Calendar, materials: Materials, more: More }
   const Screen = $derived(screens[nav.place])
   /** Opens what a notification points at. */
@@ -42,14 +47,19 @@
     })
     if (back !== 'ok' && !store.me) return
     // Being offline here is fine: what was fetched last time is still shown.
-    await store.pull().then(() => { if (back === 'ok') store.say(`Signed in as ${store.me!.name}`) }, (e) => { if (back === 'ok') store.say(e.message) })
+    await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${store.me!.name}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })
     arriving = false
   }
-  if (!__PREVIEW__) begin()
-  else { nav.start(window); store.start() }
+  if (__PREVIEW__) nav.start(window)
+  const started = __PREVIEW__ ? store.start() : begin()
+  // The library waits for the account only when there's nothing to show without it.
+  const shown = new Promise<void>((done) => { $effect(() => { if (store.ready && !arriving && (__PREVIEW__ || !store.me || store.profile.done || loaded)) done() }) })
+  leaveOpening(Promise.race([shown, started]), 'Loading your account…')
 </script>
 
 {#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} />
+{:else if store.ready && !__PREVIEW__ && !store.profile.done}
+  {#if loaded}<Setup />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
 {:else if store.ready}
 <main>
   {#if !store.saving}<p class="block error" role="alert"><Icon name="alert" /><span>This browser isn’t saving your grades. They’ll be gone when you close the page, so copy a backup from More.</span></p>{/if}
