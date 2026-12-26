@@ -2,7 +2,15 @@ import { codeKey } from './cgpa'
 import type { Eval } from './evals'
 
 /** An eval someone posted for everyone in the course. */
-export interface SharedEval extends Eval { version: number; by: string; at: number; /** only sent to people who can edit it */ flags?: number }
+export interface SharedEval extends Eval { version: number; by: string; at: number; /** only sent to people who can edit it */ flags?: number; /** when and where it was, until this student has seen the change. Only ever on this device */ was?: When }
+export type When = Pick<Eval, 'date' | 'start' | 'end' | 'place'>
+/** A newly fetched post, remembering what moved since this student last looked at it. */
+export function withChange(post: SharedEval, old: SharedEval | undefined): SharedEval {
+  if (!old) return post
+  const { date, start, end, place } = old.was ?? old
+  const was: When = { date, start, end, place }
+  return (Object.keys(was) as (keyof When)[]).some((k) => was[k] !== post[k]) ? { ...post, was } : post
+}
 export const isShared = (e: Eval): e is SharedEval => 'version' in e
 export type SharedPost = SharedEval | { id: string; version: number; deleted: true }
 

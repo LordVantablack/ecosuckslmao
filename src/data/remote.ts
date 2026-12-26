@@ -7,7 +7,7 @@ import type { Details, Handled, Resource, ResourceChange, State } from '../core/
 import type { Marks } from '../core/marks'
 import type { MyReview, QueuedReview, Rating, Review, ReviewBody } from '../core/reviews'
 import type { ReportedSeating, Seating } from '../core/seating'
-import type { SharedEval, SharedPost } from '../core/shared'
+import { withChange, type SharedEval, type SharedPost } from '../core/shared'
 import type { CgDb } from './db'
 
 export interface Me { email: string; name: string; admin: boolean; roles: HeldRole[]; /** for turnOn in push.ts */ pushKey: string }
@@ -105,7 +105,9 @@ export async function sync(db: CgDb): Promise<void> {
     const page = await call<{ posts: SharedPost[]; next: number; more: boolean }>('GET', `posts?since=${since}`)
     await db.transaction('rw', db.shared, db.settings, async () => {
       await db.shared.bulkDelete(page.posts.filter((p) => 'deleted' in p).map((p) => p.id))
-      await db.shared.bulkPut(page.posts.filter((p): p is SharedEval => !('deleted' in p)))
+      const live = page.posts.filter((p): p is SharedEval => !('deleted' in p))
+      const old = await db.shared.bulkGet(live.map((p) => p.id))
+      await db.shared.bulkPut(live.map((p, i) => withChange(p, old[i])))
       await db.settings.put({ key: 'sharedSince', value: page.next })
     })
     more = page.more
