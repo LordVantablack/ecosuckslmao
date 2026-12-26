@@ -56,26 +56,27 @@
 {/snippet}
 
 <Page title={only ? me?.title || me?.code || '' : 'Pick your sections'} {back} under={only ? (me?.title ? me.code : '') : 'Skip any you don’t know yet.'} {onclose} {foot}>
-  {#each groups as g (g.id + g.kind)}
-    {@const on = picked(mine(g.id), g.kind)}
-    {@const clash = on && clashOf(taken, g.id, on)}
-    <div class="group" role="group" aria-label="{title(g.code)} {kind(g.kind)}">
-      <h2>{title(g.code)}<span class="soft">{kind(g.kind)}</span></h2>
-      {#if g.options.length > MANY}
-        <div class="grid">{#each g.options as s (s[1])}<button class="opt" aria-pressed={s === on} aria-label="{s[0]}{s[1]}, {slotsText(s[3])}" onclick={() => pick(g, s[1])}>{s[0]}{s[1]}</button>{/each}</div>
-        <div class="told">{#if on}{#key on}<p in:fade><span>{slotsText(on[3])}</span><b>{on[4]}</b></p>{/key}{:else}<p>Your number is on ERP</p>{/if}</div>
-      {:else}
-        <div class="lines">{#each g.options as s (s[1])}<button class="opt long" aria-pressed={s === on} onclick={() => pick(g, s[1])}>{@render line(s)}</button>{/each}</div>
-      {/if}
-      {#if clash && on}<div class="warn" transition:grow onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}><p class="clash" role="alert"><Icon name="alert" size={22} /><span>Clashes with {className(title(clash.code), clash.kind)} on {clashAt(clash)}. Check your {on[0]}{on[1]} on ERP.</span></p></div>{/if}
-    </div>
-  {/each}
-  {#each fixed as s (s[0])}
-    <div class="group" role="group" aria-label={kind(s[0])}><h2>{title(me!.code)}<span class="soft">{kind(s[0])}</span></h2><p class="long one">{@render line(s)}</p></div>
-  {/each}
-  {#if only && !groups.length && !fixed.length}<p class="soft">This course isn’t in the timetable, so it has no classes to show.</p>{/if}
-  {#if !only && rest.length}<p class="already">{already}</p>{/if}
-
+  <div>
+    {#each groups as g (g.id + g.kind)}
+      {@const on = picked(mine(g.id), g.kind)}
+      {@const clash = on && clashOf(taken, g.id, on)}
+      <div class="group" role="group" aria-label="{title(g.code)} {kind(g.kind)}">
+        <h2>{title(g.code)}<span class="soft">{kind(g.kind)}</span></h2>
+        {#if g.options.length > MANY}
+          <div class="grid">{#each g.options as s (s[1])}<button class="opt" aria-pressed={s === on} aria-label="{s[0]}{s[1]}, {slotsText(s[3])}" onclick={() => pick(g, s[1])}>{s[0]}{s[1]}</button>{/each}</div>
+          <div class="told">{#if on}{#key on}<p in:fade><span>{slotsText(on[3])}</span><b>{on[4]}</b></p>{/key}{:else}<p>Your number is on ERP</p>{/if}</div>
+        {:else}
+          <div class="lines">{#each g.options as s (s[1])}<button class="opt long" aria-pressed={s === on} onclick={() => pick(g, s[1])}>{@render line(s)}</button>{/each}</div>
+        {/if}
+        {#if clash && on}<div class="warn" transition:grow onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}><p class="clash" role="alert"><Icon name="warn" size={22} /><span>Clashes with {className(title(clash.code), clash.kind)} on {clashAt(clash)}. Check your {on[0]}{on[1]} on ERP.</span></p></div>{/if}
+      </div>
+    {/each}
+    {#each fixed as s (s[0])}
+      <div class="group" role="group" aria-label={kind(s[0])}><h2>{title(me!.code)}<span class="soft">{kind(s[0])}</span></h2><p class="long one">{@render line(s)}</p></div>
+    {/each}
+    {#if only && !groups.length && !fixed.length}<p class="soft">This course isn’t in the timetable, so it has no classes to show.</p>{/if}
+    {#if !only && rest.length}<p class="already">{already}</p>{/if}
+  </div>
 </Page>
 
 <style>

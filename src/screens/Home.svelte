@@ -153,7 +153,7 @@
               {#if r.type === 'class'}{@render lesson(r.block)}
               {:else if r.type === 'free'}<p class="free">Free {clock(r.from + 7, 0).replace(/ .M$/, r.from < 5 === r.to < 5 ? '' : '$&')} to {clock(r.to + 7, 0)}<i></i></p>
               {:else}<div class="clash">
-                <div class="head"><Icon name="alert" size={22} /><b>{r.blocks.length === 2 ? 'These two clash' : `These ${r.blocks.length} clash`}</b>{#if r.blocks.some((b) => asked.has(b.id))}<button class="link" onclick={() => (sections = {})}>Change section</button>{/if}</div>
+                <div class="head"><Icon name="warn" size={22} /><b>{r.blocks.length === 2 ? 'These two clash' : `These ${r.blocks.length} clash`}</b>{#if r.blocks.some((b) => asked.has(b.id))}<button class="link" onclick={() => (sections = {})}>Change section</button>{/if}</div>
                 {#each r.blocks as b (key(b))}{@render lesson(b)}{/each}
               </div>{/if}
             </li>
@@ -163,7 +163,7 @@
           {/each}
           {#if h.done.length && over}
             <li transition:grow>
-              <button class="line flat over" aria-expanded={past} onclick={() => (past = !past)}><span class="tick"><Icon name="check" size={20} /></span>{h.done.length} {h.done.length === 1 ? 'class' : 'classes'} done</button>
+              <button class="line flat over" aria-expanded={past} onclick={() => (past = !past)}><span class="tick"><Icon name="tick" size={20} /></span>{h.done.length} {h.done.length === 1 ? 'class' : 'classes'} done</button>
               {#if past}<div transition:grow>{#each h.done as b (key(b))}{@render lesson(b)}{/each}</div>{/if}
             </li>
           {/if}
@@ -219,7 +219,7 @@
   .more { padding-bottom: 14px; } .more p { margin: 0 0 var(--s3) 48px; line-height: 1.4; font-size: 0.9375rem; color: var(--ink-soft); }
   .acts { display: flex; gap: var(--s2); } .acts > :global(button) { flex: 1 1 0; }
   .more .acts > :global(button) { min-height: 46px; background: var(--bg); font-size: 1rem; font-weight: 700; }
-  .free { height: 28px; margin-inline-start: 48px; display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: var(--ink-soft); } .free i { flex: 1; height: 1px; background: var(--line); }
+  .free { height: 28px; margin-inline-start: 48px; display: flex; align-items: center; gap: 10px; font-size: 0.875rem; color: var(--ink-soft); } .free i { flex: 1; height: 1px; background: var(--line); }
   .clash { margin-block: var(--s1); border: 2px solid var(--ink); padding: var(--s1) 14px; } .clash .lesson { margin-inline: -14px; padding-inline: 14px; }
   .head { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; } .head > :nth-last-child(2) { flex: 1; }
   .link { flex: none; min-height: 44px; padding: 0; display: flex; align-items: center; font-size: 0.9375rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
@@ -227,12 +227,12 @@
 
   .none { margin-bottom: var(--s4); font-size: 1rem; line-height: 1.35; color: var(--ink-soft); }
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cards.one { grid-template-columns: minmax(0, 1fr); }
-  .cards li { display: grid; } button.card { min-height: 104px; line-height: normal; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; }
+  .cards li { display: grid; } button.card { min-height: 104px; line-height: normal; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; font-size: 0.875rem; }
   .ask { margin-top: 14px; padding: var(--s4); line-height: normal; } .ask > b { display: block; line-height: 1.3; } .ask .acts { margin-top: var(--s3); } .ask .btn { min-height: 46px; font-size: 1rem; } .ask .btn:not(.main) { background: var(--bg); }
   @media (min-width: 900px) {
-    h1 { font-size: 1.625rem; }
+    h1 { font-size: 1.625rem; line-height: normal; } header { min-height: 0; padding-block: 0 var(--s5); }
     .wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 48px; align-items: start; padding-top: 0; } header { grid-column: 1 / -1; }
-    .day > :global(.lead) { margin-bottom: var(--s2); }
+    .day > :first-child { margin-bottom: var(--s2); }
     .coming { margin-top: -10px; } .cards { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
