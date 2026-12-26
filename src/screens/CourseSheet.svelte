@@ -6,7 +6,7 @@
   import { loadCatalog, search, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
-  let { course, onclose }: { course: Course | null; onclose: () => void } = $props()
+  let { course, into = store.sem, onclose }: { course: Course | null; /** the semester a new course goes in */ into?: string; onclose: () => void } = $props()
 
   // svelte-ignore state_referenced_locally
   const start = course
@@ -14,7 +14,7 @@
   let manual = $state(!!start)
   let code = $state(start?.code ?? '')
   let title = $state(start?.title ?? '')
-  let sem = $state(start?.sem ?? store.sem)
+  let sem = $state(start?.sem ?? into)
   let units = $state(start ? String(start.units) : '')
   let error = $state('')
   let all = $state.raw<Entry[]>([])
@@ -23,12 +23,12 @@
   if (!start) loadCatalog().then((l) => (all = l), () => (manual = true))
 
   const hits = $derived(search(all, q))
-  const here = $derived(new Set(store.courses.filter((c) => c.sem === store.sem).map((c) => codeKey(c.code))))
+  const here = $derived(new Set(store.courses.filter((c) => c.sem === into).map((c) => codeKey(c.code))))
   const earlier = $derived(store.courses.find((c) => c.id !== start?.id && c.sem !== sem && code.trim() && codeKey(c.code) === codeKey(code)))
 
   function choose(e: Entry) {
     if (e[2] !== null) {
-      store.add({ code: e[0], title: e[1], units: e[2], sem: store.sem, grade: null })
+      store.add({ code: e[0], title: e[1], units: e[2], sem: into, grade: null })
       findEl?.select() // ready to type the next one
       return
     }
@@ -47,14 +47,14 @@
   }
 </script>
 
-<Sheet title={start ? 'Edit course' : `Add to ${semName(store.sem)}`} {onclose}>
+<Sheet title={start ? 'Edit course' : `Add to ${semName(into)}`} {onclose}>
   {#if !manual}
     <!-- svelte-ignore a11y_autofocus -->
     <input type="search" id="find" bind:this={findEl} bind:value={q} autofocus autocomplete="off" enterkeyhint="search" aria-label="Find a course" placeholder="Code or name, like CS F111"
       onkeydown={(e) => e.key === 'Enter' && hits[0] && !here.has(codeKey(hits[0][0])) && choose(hits[0])} />
     <div class="hits">
       {#each hits as h (h[0])}
-        <button class="hit" disabled={here.has(codeKey(h[0]))} onclick={() => choose(h)}>
+        <button class="hit flat" disabled={here.has(codeKey(h[0]))} onclick={() => choose(h)}>
           <span><b>{h[0]}</b><br /><span class="soft">{h[1]}</span></span>
           <span class="small soft num">{here.has(codeKey(h[0])) ? 'Added' : h[2] === null ? 'Set units' : `${h[2]} units`}</span>
         </button>

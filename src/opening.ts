@@ -1,0 +1,59 @@
+/**
+ * The library that draws itself when the app opens. It's in index.html already (see src/opening.html),
+ * so this only decides when it leaves: once it's drawn or tapped, and the app behind it is ready.
+ */
+const el = document.getElementById('opening')
+const app = document.getElementById('app')!
+/** The drawing outlives the opening: the sign-in screen carries on with the same one. */
+export const library = el?.querySelector('svg') ?? null
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Milliseconds for the drawing, matching --sp in opening.html. */
+const DRAW = 4400
+
+let drawn: () => void
+const finished = new Promise<void>((r) => (drawn = r))
+function skip() {
+  el!.classList.add('drawn')
+  drawn()
+}
+if (el) {
+  app.inert = true // nothing behind it can be reached with a keyboard yet
+  // It started when the page did, not when this script arrived.
+  const left = (el.classList.contains('short') ? DRAW * 0.3 : DRAW) - performance.now()
+  setTimeout(() => drawn(), calm ? 0 : left)
+  el.addEventListener('click', skip)
+  addEventListener('keydown', skip, { once: true })
+}
+
+/** Lets the library go, once `ready` is done. If that takes a while, says what it's waiting for. */
+export async function leaveOpening(ready: Promise<unknown>, waiting = '') {
+  if (!el) return
+  await finished
+  const slow = setTimeout(() => (el.querySelector('p')!.textContent = waiting), 1000)
+  await ready.catch(() => {})
+  clearTimeout(slow)
+  try { localStorage.setItem('opened', '1') } catch { /* it plays in full again next time */ }
+  removeEventListener('keydown', skip)
+  app.inert = false
+  el.style.pointerEvents = 'none'
+  const slot = document.querySelector<HTMLElement>('[data-library]')
+  if (slot) return handOver(slot)
+  if (calm) return el.remove()
+  library!.animate({ transform: ['none', 'scale(1.06)'] }, { duration: 260, easing: 'ease-in', fill: 'forwards' })
+  await el.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished
+  library!.getAnimations().forEach((a) => a instanceof CSSAnimation || a.effect?.getTiming().fill !== 'forwards' || a.cancel())
+  el.remove()
+}
+/** The library doesn't leave, it walks to where the sign-in screen wants it. */
+function handOver(slot: HTMLElement) {
+  const a = library!.getBoundingClientRect()
+  slot.append(library!)
+  el!.remove()
+  const b = library!.getBoundingClientRect()
+  if (calm) return
+  // The slot may be zoomed in, so the starting place is worked out in its own size.
+  const zoom = b.width / library!.clientWidth, by = a.width / b.width
+  library!.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${(a.left - b.left) / zoom}px, ${(a.top - b.top) / zoom}px) scale(${by})`, 'none'] }, { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.1, 1)' })
+  // The rest of the screen comes in around it.
+  document.querySelectorAll('[data-after-library]').forEach((x) => x.animate({ opacity: [0, 1] }, { duration: 500, delay: 350, easing: 'ease-out', fill: 'backwards' }))
+}

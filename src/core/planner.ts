@@ -1,79 +1,38 @@
 import { cgpa, codeKey, countedAttempts, sgpa, show, tally, withExpected, type Tally } from './cgpa'
-import { LETTERS, POINTS, isLetter } from './grades'
+import { isLetter } from './grades'
 import { SEMESTERS, semRank } from './semesters'
-import type { Course, Letter } from './types'
+import type { Course } from './types'
 
 export interface PlanInput {
   courses: Course[]
-  /** The semester being planned. Its ungraded courses are what we solve for. */
+  /** The semester being planned. Its ungraded courses are what's still open. */
   sem: string
   /** e.g. 8.5 */
   target: number
-  /** Grades the student expects, by course id. */
-  pinned?: Record<string, Letter>
-}
-/** Ways to get there, only ever shown as examples. steady: similar grades. small/big: high grades elsewhere so the small/big courses can slip. */
-export type Strategy = 'steady' | 'small' | 'big'
-export interface PlanOption {
-  strategy: Strategy
-  grades: Record<string, Letter>
-  cgpa: Tally
 }
 export type Plan =
   | { kind: 'nothing' }
   | {
       kind: 'possible' | 'impossible' | 'safe'
-      /** Average grade point needed over the courses not pinned. */
+      /** Average grade point needed over the open courses. */
       needed: number
+      /** The CGPA with an A, and with an E, in all of them. */
       best: Tally
       worst: Tally
-      options: PlanOption[]
     }
 
 const EPS = 1e-9
 
-export function plan({ courses, sem, target, pinned = {} }: PlanInput): Plan {
+export function plan({ courses, sem, target }: PlanInput): Plan {
   const open = courses.filter((c) => c.sem === sem && isOpen(c))
   if (open.length === 0) return { kind: 'nothing' }
-
   const base = baseWithout(courses, open)
-  const free: Course[] = []
-  for (const c of open) {
-    const p = pinned[c.id]
-    if (p) {
-      base.points += c.units * POINTS[p]
-      base.units += c.units
-    } else free.push(c)
-  }
-
-  const freeUnits = free.reduce((n, c) => n + c.units, 0)
-  const units = base.units + freeUnits
+  const left = open.reduce((n, c) => n + c.units, 0)
+  const units = base.units + left
   const need = target * units - base.points
-  const at = (points: number): Tally => ({ points: base.points + points, units })
-  const best = at(freeUnits * 10)
-  const worst = at(freeUnits * 2)
-  const needed = freeUnits ? need / freeUnits : 0
-  const common = { needed, best, worst }
-
-  if (need > freeUnits * 10 + EPS) return { kind: 'impossible', ...common, options: [] }
-  if (need <= freeUnits * 2 + EPS) return { kind: 'safe', ...common, options: [] }
-
-  const options: PlanOption[] = []
-  const seen = new Set<string>()
-  const light = [...free].sort((a, b) => a.units - b.units)
-  const heavy = [...light].reverse()
-  const tries: [Strategy, Record<string, Letter>][] = [
-    ['steady', steady(heavy, need)],
-    ['small', easeOff(light, need)],
-    ['big', easeOff(heavy, need)],
-  ]
-  for (const [strategy, found] of tries) {
-    const key = free.map((c) => found[c.id]).join()
-    if (seen.has(key)) continue
-    seen.add(key)
-    options.push({ strategy, grades: { ...pick(open, pinned), ...found }, cgpa: at(sum(free, found)) })
-  }
-  return { kind: 'possible', ...common, options }
+  const at = (point: number): Tally => ({ points: base.points + left * point, units })
+  const kind = need > left * 10 + EPS ? 'impossible' : need <= left * 2 + EPS ? 'safe' : 'possible'
+  return { kind, needed: need / left, best: at(10), worst: at(2) }
 }
 
 /** What already counts, leaving out grades that the open courses will replace. */
@@ -172,34 +131,16 @@ export function planBeyond({ courses, sem, target }: PlanInput, later: Later): L
   return { kind: need > left * 10 + EPS ? 'impossible' : need <= left * 2 + EPS ? 'safe' : 'possible', needed: need / left, best }
 }
 
-const sum = (cs: Course[], g: Record<string, Letter>) => cs.reduce((n, c) => n + c.units * POINTS[g[c.id]!], 0)
+/** The regular semesters after one, up to 5-2. */
+export const laterSems = (sem: string) => SEMESTERS.filter((s) => s[0] !== 'S' && semRank(s) > semRank(sem))
 
-function pick(open: Course[], pinned: Record<string, Letter>) {
-  return Object.fromEntries(open.filter((c) => pinned[c.id]).map((c) => [c.id, pinned[c.id]!]))
+/** The CGPA after each semester on the way to the target, if every one of them has the average `planBeyond` gives. */
+export function pathTo(input: PlanInput, later: Later): { sem: string; cgpa: number }[] {
+  const { needed } = planBeyond(input, later)
+  const open = input.courses.filter((c) => c.sem === input.sem && isOpen(c))
+  const { points, units } = baseWithout(input.courses, open)
+  const now = open.reduce((n, c) => n + c.units, 0)
+  const steps = [...(now ? [{ sem: input.sem, units: now }] : []), ...laterSems(input.sem).slice(0, later.sems).map((sem) => ({ sem, units: later.units }))]
+  let p = points, u = units
+  return steps.map((s) => { p += needed * s.units; u += s.units; return { sem: s.sem, cgpa: p / u } })
 }
-
-/** Lowers each course in turn as far as the target allows, but never below `floor`. */
-function lower(order: Course[], from: Letter, floor: Letter, need: number) {
-  const grades = Object.fromEntries(order.map((c) => [c.id, from]))
-  let spare = sum(order, grades) - need
-  for (const c of order) {
-    for (const g of LETTERS.slice(LETTERS.indexOf(from), LETTERS.indexOf(floor) + 1).reverse()) {
-      const cost = c.units * (POINTS[from] - POINTS[g])
-      if (cost > spare + EPS) continue
-      grades[c.id] = g
-      spare -= cost
-      break
-    }
-  }
-  return grades
-}
-
-/** Everything within one grade of everything else. */
-function steady(order: Course[], need: number) {
-  const units = order.reduce((n, c) => n + c.units, 0)
-  const from = [...LETTERS].reverse().find((g) => units * POINTS[g] + EPS >= need)!
-  return lower(order, from, LETTERS[Math.min(LETTERS.indexOf(from) + 1, LETTERS.length - 1)]!, need)
-}
-
-/** As for most courses, so the first ones in `order` can slip as far as a C. */
-const easeOff = (order: Course[], need: number) => lower(order, 'A', 'C', need)

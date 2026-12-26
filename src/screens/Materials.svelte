@@ -5,9 +5,8 @@
   import { SIGN_IN } from '../data/remote'
   import { open } from '../data/open.svelte'
   import { store } from '../data/store.svelte'
-  import Page from '../ui/Page.svelte'
+  import Mark from '../ui/Mark.svelte'
   import ResourceRow from './ResourceRow.svelte'
-  let { onclose }: { onclose: () => void } = $props()
 
   let all = $state.raw<Entry[]>([])
   let titles = $state.raw(new Map<string, string>())
@@ -38,13 +37,13 @@
   $effect(() => { void [q, scope, year, kind, from, sort]; limit = 40 })
 </script>
 
-<Page title="Search" {onclose}>
-  <!-- svelte-ignore a11y_autofocus -->
-  <input type="search" id="q" bind:value={q} autofocus autocomplete="off" enterkeyhint="search" aria-label="Search courses, notes and papers" placeholder="Course, topic, or “midsem 2024”" />
+<div class="wrap">
+  <h1>Materials</h1>
+  <input type="search" id="q" bind:value={q} autocomplete="off" enterkeyhint="search" aria-label="Search courses, notes and papers" placeholder="Course, topic, or “midsem 2024”" />
 
   {#if courses.length}
     <section class="stack" aria-labelledby="s-courses"><h2 id="s-courses">Courses</h2>
-      <ul>{#each courses as [c, t] (c)}<li><button class="hit" onclick={() => (open.course = c)}><b>{spaced(c)}</b><span class="soft">{t}</span></button>
+      <ul>{#each courses as [c, t] (c)}<li><Mark code={c} /><button class="hit flat" onclick={() => (open.course = c)}><b>{spaced(c)}</b><span class="soft">{t}</span></button>
         {#if scope === 'set'}<button class="btn" aria-pressed={picked.includes(c)} onclick={() => { picked = picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c]; q = '' }}>{picked.includes(c) ? 'Picked' : 'Pick'}</button>{/if}</li>{/each}</ul>
     </section>
   {/if}
@@ -68,14 +67,14 @@
     {:else if !__PREVIEW__}<p class="soft">Sign in to search handouts, notes and past papers too.</p><div><a class="btn main link" href={SIGN_IN}>Sign in with BITS mail</a></div>
     {:else}<p class="soft">These show up here in the full app.</p>{/if}
   </section>
-</Page>
+</div>
 
 <style>
+  .wrap { display: grid; gap: var(--s5); max-width: 720px; padding-block: var(--s5) var(--s6); }
   .head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
   .filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); } li .btn { flex: none; }
   .hit { flex: 1; display: grid; min-height: 60px; align-content: center; text-align: start; padding: var(--s2) 0; }
-  [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
   .link { display: inline-grid; place-items: center; text-decoration: none; }
 </style>
