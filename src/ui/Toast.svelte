@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  import { untrack } from 'svelte'
+  let raised = $state.raw<{ by: number }[]>([])
+  /** Keeps the message clear of a button pinned above the bottom bar, while that button is on screen: `{@attach raise(94)}` on it. In pixels above the bar. */
+  export const raise = (by: number) => () => {
+    const mine = { by }
+    untrack(() => (raised = [...raised, mine]))
+    return () => { raised = raised.filter((x) => x !== mine) }
+  }
+</script>
+
 <script lang="ts">
   import { store } from '../data/store.svelte'
   import { rise } from './motion'
@@ -5,15 +16,15 @@
    * The short message at the bottom. A dialog covers and disables everything outside it, so each one
    * has its own copy and only the top one can be seen or tapped. `low` is for where there's no bottom bar.
    */
-  let { low = false }: { low?: boolean } = $props()
+  let { low = false, main = false }: { low?: boolean; /** The one behind everything, for the five places. */ main?: boolean } = $props()
 </script>
 
-<div class={['toast', low && 'low']} role="status">
+<div class={['toast', low && 'low']} role="status" style:--up="{(main && raised.at(-1)?.by) || 0}px">
   {#if store.toast}<div transition:rise><span>{store.toast.text}</span>{#if store.toast.undo}<button onclick={() => { store.toast?.undo?.(); store.hush() }}>Undo</button>{/if}</div>{/if}
 </div>
 
 <style>
-  .toast { position: fixed; inset: auto var(--s3) calc(var(--nav) + var(--s3)) calc(var(--side) + var(--s3)); display: grid; place-items: center; pointer-events: none; z-index: 2; }
+  .toast { position: fixed; inset: auto var(--s3) calc(var(--nav) + var(--up) + var(--s3)) calc(var(--side) + var(--s3)); display: grid; place-items: center; pointer-events: none; z-index: 2; }
   .low { inset-block-end: calc(var(--s3) + env(safe-area-inset-bottom)); }
   .toast div { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; max-width: 480px; min-height: 52px; padding: 0 var(--s4); font-size: var(--t-button); font-weight: 600; background: var(--ink); color: var(--bg); }
   .toast button { min-height: 44px; margin-inline-end: -10px; padding: 0 var(--s3); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
