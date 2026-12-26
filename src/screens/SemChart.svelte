@@ -27,11 +27,11 @@
 </div>
 
 <style>
-  .strip { overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--s4)); padding: 4px var(--s4); }
+  .strip { overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--s5)); padding: 4px var(--s5); }
   .in { position: relative; display: flex; gap: var(--s1); width: max-content; min-width: 100%; }
-  button { flex: 1 0 50px; padding: 0 0 var(--s1); border-radius: var(--r1); display: grid; justify-items: center; color: var(--ink-soft); }
+  button { flex: 1 0 50px; padding: 0 0 var(--s1); display: grid; justify-items: center; color: var(--ink-soft); }
   .plot { height: var(--h); width: 100%; display: flex; align-items: end; justify-content: center; padding-inline: 5px; }
-  i { width: 100%; background: var(--panel-strong); border-radius: 8px 8px 3px 3px; transition: height var(--move), background var(--quick); }
+  i { width: 100%; background: var(--panel-strong); transition: height var(--move), background var(--quick); }
   b { margin-top: var(--s2); font-weight: 600; }
   .v { font-size: var(--t-small); min-height: 1.45em; }
   [aria-pressed='true'] { color: var(--ink); }

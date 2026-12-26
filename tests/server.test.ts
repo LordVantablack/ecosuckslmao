@@ -26,7 +26,7 @@ beforeAll(async () => {
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['seating_flags', 'seating', 'resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['breaks', 'seating_flags', 'seating', 'resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -125,6 +125,44 @@ it('each of them posts for their own year only', async () => {
   expect(await tries(rep1)).toEqual([200, 403, 403, 403, 200, 403])
   expect((await rep2('POST', 'roles', { email: `x@${DOMAIN}`, role: 'rep1', value: 'CS' })).status).toBe(403)
   expect((await prez('GET', 'log')).data.log.map((l: any) => l.course)).toContain('MATHF111')
+})
+it('a president covers a year with no rep, only in their branch and only until someone is picked', async () => {
+  const { vanta, prez } = await cast()
+  await vanta('POST', 'roles', { email: `e@${DOMAIN}`, role: 'president', value: 'EEE' })
+  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code })).status
+  const tries = async () => [await post(prez, 'CS F111'), await post(prez, 'CS F213'), await post(prez, 'CS F303'), await post(prez, 'EEE F211')]
+  const pick = (method: string, role: string) => prez(method, 'roles', { email: `${role}@${DOMAIN}`, role, value: 'CS' })
+  const held = async () => (await prez('GET', 'me')).data.roles
+  const own = { role: 'president', value: 'CS' }
+  expect(await tries()).toEqual([200, 200, 200, 403])
+  expect(await held()).toEqual(expect.arrayContaining([own, { role: 'rep2', value: 'CS', cover: true }, { role: 'rep1', value: 'CS', cover: true }]))
+  expect((await prez('GET', 'roles')).data).toHaveLength(1) // covering doesn't fill the place
+  await pick('POST', 'rep2')
+  expect(await tries()).toEqual([200, 403, 200, 403])
+  await pick('POST', 'rep1')
+  expect(await tries()).toEqual([403, 403, 200, 403])
+  expect(await held()).toEqual([own])
+  await pick('DELETE', 'rep2')
+  expect(await tries()).toEqual([403, 200, 200, 403])
+  await vanta('DELETE', 'roles', { email: `prez@${DOMAIN}`, role: 'president', value: 'CS' })
+  expect([await held(), await tries()]).toEqual([[], [403, 403, 403, 403]])
+})
+it('the owner can read one branch’s log, and a president only ever their own', async () => {
+  const { vanta, prez, student } = await cast()
+  await vanta('POST', 'roles', { email: `e@${DOMAIN}`, role: 'president', value: 'EEE' })
+  const seen = async (who: typeof prez, q = '') => [...new Set((await who('GET', `log${q}`)).data.log.map((l: any) => l.branch))]
+  // The log can't be emptied, so other tests' entries are here too.
+  expect(await seen(vanta)).toEqual(expect.arrayContaining(['CS', 'EEE']))
+  expect(await seen(vanta, '?branch=EEE')).toEqual(['EEE'])
+  expect(await seen(prez, '?branch=EEE')).not.toContain('EEE')
+  expect((await student('GET', 'log?branch=CS')).status).toBe(403)
+})
+it('shows whose address it is only to people who can pick someone', async () => {
+  const { prez, student } = await cast()
+  const ask = (who: typeof prez, email: string) => who('GET', `roles/name?email=${encodeURIComponent(email)}`)
+  expect((await ask(prez, `Student@${DOMAIN} `)).data).toEqual({ name: 'student' })
+  expect((await ask(prez, `new@${DOMAIN}`)).data).toEqual({ name: null })
+  expect((await ask(student, `prez@${DOMAIN}`)).status).toBe(403)
 })
 it('logs every change, only when it happened, and nobody can edit the log', async () => {
   const { vanta, prez, student } = await cast()
@@ -452,4 +490,43 @@ it('anyone can add seating plans, only signed-in people open them, and they go a
   expect([(await list(student)).length, (await list(student, post.id)).length]).toEqual([0, 1])
   await student('DELETE', 'account')
   expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM seating').first()).n).toBe(0)
+})
+
+it('only the owner sets days with no classes for everyone, and each change is logged', async () => {
+  const { vanta, prez, student } = await cast()
+  const mids = { name: 'Midsems', first: '2027-03-05', last: '2027-03-10' }
+  for (const who of [prez, student]) expect((await who('POST', 'breaks', mids)).status).toBe(403)
+  for (const bad of [{ ...mids, last: '2027-03-01' }, { ...mids, first: '2027-02-30' }, { ...mids, last: '2028-03-10' }, { ...mids, name: 5 }, { ...mids, name: 'x'.repeat(61) }]) expect((await vanta('POST', 'breaks', bad)).status).toBe(400)
+  const { data: b } = await vanta('POST', 'breaks', mids)
+  expect(b).toEqual({ ...mids, id: b.id, version: 1 })
+  expect((await as('')('GET', 'breaks')).status).toBe(401)
+  expect((await student('GET', 'breaks')).data).toEqual([b])
+  for (const who of [prez, student]) {
+    expect((await who('PUT', `breaks/${b.id}`, b)).status).toBe(403)
+    expect((await who('DELETE', `breaks/${b.id}`, { version: 1 })).status).toBe(403)
+  }
+  const moved = await vanta('PUT', `breaks/${b.id}`, { ...b, first: '2027-03-06', last: '2027-03-11' })
+  expect(moved.data).toEqual({ ...b, first: '2027-03-06', last: '2027-03-11', version: 2 })
+  await vanta('PUT', `breaks/${b.id}`, moved.data) // nothing changed, so nothing to log
+  expect((await vanta('PUT', `breaks/${b.id}`, b)).status).toBe(409)
+  expect((await vanta('DELETE', `breaks/${b.id}`, { version: 1 })).status).toBe(409)
+  expect((await vanta('DELETE', `breaks/${b.id}`, { version: 2 })).status).toBe(200)
+  expect((await student('GET', 'breaks')).data).toEqual([])
+  expect((await vanta('GET', 'log')).data.log.slice(0, 3).map((l: any) => [l.action, l.target, l.detail])).toEqual([
+    ['break.remove', 'Midsems', '6 to 11 March'], ['break.edit', 'Midsems', '5 to 10 March → 6 to 11 March'], ['break.add', 'Midsems', '5 to 10 March']])
+})
+it('days with no classes reach the phone, follow changes, and go at sign-out', async () => {
+  const { vanta } = await cast()
+  const { cookie } = await signIn('student')
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => send(path, { ...init, headers: { ...(init.headers as object), cookie, origin: SITE } }))
+  const db = new CgDb('breaks')
+  const { data: b } = await vanta('POST', 'breaks', { name: '', first: '2027-03-05', last: '2027-03-05' })
+  await remote.sync(db)
+  expect(await db.breaks.toArray()).toEqual([b])
+  await vanta('DELETE', `breaks/${b.id}`, { version: 1 })
+  const { data: c } = await vanta('POST', 'breaks', { name: 'Compres', first: '2027-05-01', last: '2027-05-15' })
+  await remote.sync(db)
+  expect(await db.breaks.toArray()).toEqual([c])
+  await remote.signOut(db)
+  expect(await db.breaks.count()).toBe(0)
 })

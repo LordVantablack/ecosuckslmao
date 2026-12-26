@@ -35,7 +35,7 @@ it('importing an ERP sheet keeps what you expected', () => {
 it('sharing how a course is marked sends no scores, and nothing else about the course', async () => {
   const sent: string[] = []
   vi.stubGlobal('fetch', async (_: string, r: RequestInit) => { sent.push(String(r.body)); return new Response('{}') })
-  await shareScheme('CS F111', { goal: { grade: 'A', total: 77.7 }, parts: [{ id: 'p', kind: 'Compre', name: 'Compre', weight: 100, best: 1, items: [{ id: 'i', name: 'Compre', out: 80, got: 61.5, guess: false, average: 40 }] }] } as Marks)
+  await shareScheme('CS F111', { goal: { total: 77.7 }, parts: [{ id: 'p', kind: 'Compre', name: 'Compre', weight: 100, best: 1, items: [{ id: 'i', name: 'Compre', out: 80, got: 61.5, guess: false, average: 40 }] }] } as Marks)
   vi.unstubAllGlobals()
   expect(sent).toHaveLength(1)
   expect(sent[0]).toContain('"average":40')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterRechecks, cleanMarks, courseTotal, isComplete, need, needFor, noMarks, range, rescore, resize, soFar, versusClass, type Item, type Marks, type Part, type PartKind } from '../src/core/marks'
+import { addScore, afterRechecks, againstGoal, classSoFar, cleanMarks, courseTotal, isComplete, marksSoFar, need, needFor, noMarks, placeFor, range, rescore, resize, soFar, versusClass, type Item, type Marks, type Part, type PartKind } from '../src/core/marks'
 import { makeBackup, readBackup } from '../src/data/backup'
 import { carryOver } from '../src/data/carry'
 import { c, rng } from './helpers'
@@ -7,7 +7,7 @@ import { c, rng } from './helpers'
 let n = 0
 const item = (out: number, got: number | null = null, more: Partial<Item> = {}): Item => ({ id: `i${n++}`, name: '', out, got, guess: false, average: null, ...more })
 const part = (kind: PartKind, weight: number, items: Item[], best = items.length): Part => ({ id: `p${n++}`, kind, name: kind, weight, best, items })
-const marks = (total: number | null, ...parts: Part[]): Marks => ({ parts, goal: total === null ? null : { total, grade: null } })
+const marks = (total: number | null, ...parts: Part[]): Marks => ({ parts, goal: total === null ? null : { total } })
 
 describe('what you need', () => {
   it('works out the compre by hand: 30 of 60 banked, 72 wanted, so 42 of 40 is out of reach', () => {
@@ -179,7 +179,6 @@ describe('saving', () => {
     ['an empty part', (m) => (m.parts[0].items = [])],
     ['a weight over 100', (m) => (m.parts[0].weight = 101)],
     ['duplicate ids', (m) => (m.parts[0].items[1].id = m.parts[0].items[0].id)],
-    ['a made-up goal grade', (m) => (m.goal.grade = 'S')],
     ['a recheck above full marks', (m) => (m.parts[0].items[0].recheck.hope = 11)],
     ['a course out of zero', (m) => (m.total = 0)],
     ['a missing goal', (m) => delete m.goal],
@@ -212,4 +211,63 @@ describe('changing how many there are', () => {
     expect(three.map((i) => [i.name, i.out, i.got])).toEqual([['Quiz 1', 10, 7], ['Quiz 2', 20, null], ['Quiz 3', 20, null]])
   })
   it('won’t drop one that has marks', () => expect(resize([item(10), item(10, 4)], 1, 'Quiz', 10, id)).toBeNull())
+})
+
+describe('a goal is only a total', () => {
+  it('drops the grade that older versions saved with it', () => {
+    const old = { parts: [], goal: { total: 70, grade: 'A-' } }
+    expect(cleanMarks(old)).toEqual({ parts: [], goal: { total: 70 } })
+  })
+})
+
+describe('scores before the handout', () => {
+  let k = 0
+  const id = () => `s${k++}`
+  const add = (m: Marks, kind: PartKind, got: number, out: number, average: number | null = null, own?: string) => addScore(m, { kind, got, out, average, own }, id)!.marks
+  it('takes scores with no weights, and says nothing it can’t know', () => {
+    let m = add(noMarks(), 'Quiz', 13, 20, 10.5)
+    m = add(m, 'Quiz', 15, 20)
+    m = add(m, 'Midsem', 43, 60, 35)
+    expect(m.parts.map((p) => [p.name, p.weight, p.best, p.items.map((i) => i.name)])).toEqual([['Quiz', 0, 2, ['Quiz 1', 'Quiz 2']], ['Midsem', 0, 1, ['Midsem']]])
+    expect(marksSoFar(m)).toEqual({ got: 71, out: 100 })
+    expect(versusClass(m)!.by).toBeCloseTo(10.5)
+    expect(soFar(m)).toBeNull()
+    expect(classSoFar(m)).toBeNull()
+    expect(need({ ...m, goal: { total: 70 } }).kind).toBe('unknown')
+    expect(cleanMarks(m)).toEqual(m)
+  })
+  it('isn’t complete while a part has no weight, even if the rest add to 100', () => {
+    expect(isComplete(marks(null, part('Compre', 100, [item(80)]), part('Quiz', 0, [item(10)])))).toBe(false)
+  })
+  it('names the student’s own kinds, and needs a name', () => {
+    const m = add(noMarks(), 'Other', 5, 10, null, 'Viva')
+    expect(add(m, 'Other', 6, 10, null, 'viva').parts.map((p) => p.items.map((i) => i.name))).toEqual([['Viva', 'Viva 2']])
+    expect(addScore(noMarks(), { kind: 'Other', own: ' ', got: 1, out: 2, average: null }, id)).toBeNull()
+    expect(addScore(noMarks(), { kind: 'Quiz', got: 21, out: 20, average: null }, id)).toBeNull()
+  })
+})
+
+describe('adding a score to a course that is set up', () => {
+  const quiz2 = item(20, null, { name: 'Quiz 2' })
+  const m = marks(70, part('Quiz', 20, [item(20, 13, { average: 10.5 }), quiz2]), part('Midsem', 30, [item(60, 43, { average: 35 })]), part('Lab', 10, [item(20)]), part('Compre', 40, [item(80)]))
+  it('fills the paper that was waiting and compares it with the goal', () => {
+    expect(placeFor(m, 'Quiz')).toMatchObject({ name: 'Quiz 2', worth: 10, item: quiz2 })
+    const r = addScore(m, { kind: 'Quiz', got: 15, out: 20, average: null, recheck: true }, () => 'x')!
+    expect(r.item).toMatchObject({ id: quiz2.id, got: 15, recheck: { hope: null } })
+    expect(againstGoal(m, r.item)).toBe(1) // it asked for 14
+    expect(marksSoFar(m)).toEqual({ got: 56, out: 80 })
+    expect(classSoFar(m)).toBeCloseTo((10 * 0.525 + 30 * (35 / 60)) / 0.4)
+  })
+  it('doesn’t compare papers of different totals, or without a goal', () => {
+    expect(againstGoal(m, { ...quiz2, got: 8, out: 10 })).toBeNull()
+    expect(againstGoal({ ...m, goal: null }, { ...quiz2, got: 15 })).toBeNull()
+  })
+  it('makes room for one more than the handout said', () => {
+    const r = addScore(m, { kind: 'Midsem', got: 5, out: 10, average: null }, () => 'x')!.marks
+    expect(placeFor(m, 'Midsem')).toMatchObject({ name: 'Midsem 2', worth: 15, item: null })
+    expect(r.parts[1]).toMatchObject({ weight: 30, best: 2 })
+    // Best 1 of 2 stays best 1.
+    const best = marks(null, part('Quiz', 100, [item(10, 5), item(10, 6)], 1))
+    expect(addScore(best, { kind: 'Quiz', got: 9, out: 10, average: null }, () => 'y')!.marks.parts[0]).toMatchObject({ best: 1 })
+  })
 })

@@ -1,4 +1,4 @@
-import { usual } from '../data/usual'
+import { firstYear, usual } from '../data/usual'
 
 /** Branch code in a BITS ID, its name, and the start of its own course codes. */
 export const BRANCHES: [id: string, name: string, own: string[]][] = [
@@ -13,6 +13,7 @@ const key = (code: string) => code.replace(/\s+/g, '').toUpperCase()
 
 /** Course keys a branch usually takes in a year ('1' to '3'), from the placeholder charts. */
 function chart(id: string, year: string): Set<string> {
+  if (year === '1') return new Set(firstYear().map(key))
   return new Set(['1', '2'].flatMap((s) => usual([id], `${year}-${s}`)).flat().map(key))
 }
 /**

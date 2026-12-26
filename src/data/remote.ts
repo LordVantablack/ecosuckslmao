@@ -1,4 +1,5 @@
 import type { People } from '../core/materials'
+import type { Days, SharedBreak } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
@@ -37,12 +38,17 @@ export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
 export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
 export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
 export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id}/flags`, { reason })
+/** Days with no classes for everyone. Only the owner can change them. `old` is the one it replaces. */
+export const saveBreak = (d: Days, old?: SharedBreak) => call<SharedBreak>(old ? 'PUT' : 'POST', old ? `breaks/${old.id}` : 'breaks', { ...d, version: old?.version })
+export const removeBreak = (b: SharedBreak) => call<{}>('DELETE', `breaks/${b.id}`, { version: b.version })
 export interface Appointed extends HeldRole { email: string; at: number; /** null until they first sign in */ name: string | null }
 export const people = () => call<Appointed[]>('GET', 'roles')
 export const appoint = (r: HeldRole & { email: string }) => call<{}>('POST', 'roles', r)
 export const unappoint = (r: HeldRole & { email: string }) => call<{}>('DELETE', 'roles', r)
-/** Newest first, 50 at a time. `before` is the last id you have. */
-export const log = (before = 0) => call<{ log: LogEntry[]; more: boolean }>('GET', `log?before=${before}`)
+/** Whose address this is. Null if they haven't signed in yet. */
+export const nameFor = (email: string) => call<{ name: string | null }>('GET', `roles/name?email=${encodeURIComponent(email)}`)
+/** Newest first, 50 at a time. `before` is the last id you have. The owner can ask for one `branch`. */
+export const log = (before = 0, branch = '') => call<{ log: LogEntry[]; more: boolean }>('GET', `log?before=${before}&branch=${encodeURIComponent(branch)}`)
 export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)
 
 /** Shares how a course is marked, taken from your own tracker without your scores. `old` is the shared one it replaces. */
@@ -92,6 +98,8 @@ export const decide = (r: QueuedReview, choice: 'approve' | 'reject' | 'hide' | 
 
 /** Fetches what changed since last time and keeps it on the device, so it's there offline. */
 export async function sync(db: CgDb): Promise<void> {
+  const breaks = await call<SharedBreak[]>('GET', 'breaks')
+  await db.transaction('rw', db.breaks, async () => { await db.breaks.clear(); await db.breaks.bulkPut(breaks) })
   for (let more = true; more; ) {
     const since = Number((await db.settings.get('sharedSince'))?.value ?? 0)
     const page = await call<{ posts: SharedPost[]; next: number; more: boolean }>('GET', `posts?since=${since}`)
@@ -134,5 +142,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', db.shared, db.schemes, db.resources, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people']) })
+  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people']) })
 }

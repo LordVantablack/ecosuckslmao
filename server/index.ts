@@ -1,11 +1,12 @@
 import type { JWTVerifyGetKey } from 'jose'
 import { deleteAccount, listItems, saveItems } from './account'
+import { addBreak, editBreak, listBreaks, removeBreak } from './breaks'
 import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listProfessors } from './professors'
 import { listLog } from './log'
-import { addRole, listRoles, removeRole } from './roles'
+import { addRole, listRoles, nameFor, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
@@ -43,6 +44,11 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (id && !part && req.method === 'DELETE') return (await removePost(env, user, id, (await readJson(req))?.version, now), {})
       if (id && part && req.method === 'POST') return (await flagPost(env, user, id, (await readJson(req))?.reason, now), {})
       if (id && part && req.method === 'GET') return listFlags(env, user, id)
+      if (route === 'GET /api/breaks') return listBreaks(env)
+      if (route === 'POST /api/breaks') return addBreak(env, user, await readJson(req), now)
+      const bid = /^\/api\/breaks\/([\da-f-]{36})$/.exec(url.pathname)?.[1]
+      if (bid && req.method === 'PUT') return editBreak(env, user, bid, await readJson(req), now)
+      if (bid && req.method === 'DELETE') return (await removeBreak(env, user, bid, (await readJson(req))?.version, now), {})
       if (route === 'GET /api/resources') return listResources(env, user, since)
       if (route === 'POST /api/resources') return addResource(env, user, await readJson(req), now)
       if (route === 'GET /api/resources/handled') return listHandled(env, user)
@@ -82,9 +88,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
       if (route === 'GET /api/professors') return listProfessors(env)
       if (route === 'GET /api/roles') return listRoles(env, user)
+      if (route === 'GET /api/roles/name') return nameFor(env, user, url.searchParams.get('email') ?? '')
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})
-      if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0))
+      if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0), url.searchParams.get('branch') ?? '')
       throw new Fail(404, 'There’s nothing here.')
     }
   } catch (err) {

@@ -1,11 +1,9 @@
 <script lang="ts">
-  import { LETTERS } from '../core/grades'
   import { LIMITS, PART_KINDS, afterRechecks, cleanMarks, courseTotal, isComplete, need, noMarks, range, rescore, resize, soFar, versusClass, weightOf, type Item, type Marks, type Part, type PartKind } from '../core/marks'
   import { codeKey } from '../core/cgpa'
   import { nowParts } from '../core/evals'
   import { offer, sameScheme, termOf, type Scheme } from '../core/scheme'
   import { canPost } from '../core/roles'
-  import type { Letter } from '../core/types'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
   let { id, onclose }: { id: string; onclose: () => void } = $props()
@@ -60,7 +58,7 @@
   }
   function setGoal(el: HTMLInputElement) {
     const v = read(el.value)
-    if (!save({ ...m, goal: v === null ? null : { total: (v / total) * 100, grade: m.goal?.grade ?? null } }, `The total you’re aiming for has to be from 0 to ${total}.`)) el.value = goal === null ? '' : String(goal)
+    if (!save({ ...m, goal: v === null ? null : { total: (v / total) * 100 } }, `The total you’re aiming for has to be from 0 to ${total}.`)) el.value = goal === null ? '' : String(goal)
   }
   function setTotal(el: HTMLInputElement) {
     if (!save({ ...m, total: read(el.value) ?? undefined }, `The course total has to be a number up to ${LIMITS.total}, like 200.`)) el.value = m.total ? String(m.total) : ''
@@ -213,10 +211,10 @@
     </form>
   {:else}
     {#if said}<p role="status">{said}</p>{/if}
-    {#if offered}<button class="miss see" onclick={() => { back(); view = 'offer' }}><span>{m.parts.length ? `${shared!.by} shared a different setup for this course.` : `${shared!.by} has set this course up already.`}</span><b>See it</b></button>{/if}
+    {#if offered}<button class="miss see flat" onclick={() => { back(); view = 'offer' }}><span>{m.parts.length ? `${shared!.by} shared a different setup for this course.` : `${shared!.by} has set this course up already.`}</span><b>See it</b></button>{/if}
     {#if m.parts.length}
       <div class="answer" aria-live="polite">
-        {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {goal} out of {total}{m.goal!.grade ? ` for ${/^[AE]/.test(m.goal!.grade) ? 'an' : 'a'} ${m.goal!.grade.replace('-', '−')}` : ''}.</p>
+        {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {goal} out of {total}.</p>
         {:else if n.kind === 'safe'}<p class="big">You’re there</p><p>Even zero in everything left gets you to {goal}.</p>
         {:else if n.kind === 'impossible'}<p class="big">Out of reach</p><p>Full marks in everything left gets you to {one(inMarks(n.best))}, not {goal}.</p>
         {:else if n.kind === 'done'}<p class="big num">{one(inMarks(n.total))} out of {total}</p><p>{n.reached ? 'That reaches' : 'That’s short of'} the {goal} you aimed for.</p>
@@ -230,20 +228,18 @@
       <div class="two">
         <label>Total I’m aiming for<input id="mk-goal" value={goal ?? ''} inputmode="decimal" autocomplete="off" placeholder="Out of {total}" onchange={(e) => setGoal(e.currentTarget)} /></label>
         <label>Course total<input id="mk-total" value={m.total ?? ''} inputmode="decimal" autocomplete="off" placeholder={String(total)} onchange={(e) => setTotal(e.currentTarget)} /></label>
-        <label>Grade I expect for it<select id="mk-grade" disabled={!m.goal} value={m.goal?.grade ?? ''} onchange={(e) => save({ ...m, goal: { total: m.goal!.total, grade: (e.currentTarget.value || null) as Letter | null } })}>
-          <option value="">Not sure</option>{#each LETTERS as g}<option value={g}>{g.replace('-', '−')}</option>{/each}</select></label>
       </div>
-      <p class="small soft">Grading is relative, so nobody knows the cutoffs yet. This total is your own estimate.</p>
+      <p class="small soft">This total is yours to pick. It’s not a cutoff: every prof grades differently, so the app won’t say what grade it gets.</p>
       {@render problem()}
       {#if undo}<div class="undo" role="status"><span>{undo.text}</span><button class="btn" onclick={() => save(undo!.marks)}>Undo</button></div>{/if}
 
       {#each m.parts as p (p.id)}
         <section>
-          <button class="part" onclick={() => openPart(p)} aria-label="Edit {p.name}"><b>{p.name}</b><span class="small soft num">{p.weight}%{p.best < p.items.length ? `, best ${p.best} of ${p.items.length}` : ''}</span></button>
+          <button class="part flat" onclick={() => openPart(p)} aria-label="Edit {p.name}"><b>{p.name}</b><span class="small soft num">{p.weight}%{p.best < p.items.length ? `, best ${p.best} of ${p.items.length}` : ''}</span></button>
           {#each p.items as i (i.id)}
             {@const want = n.kind === 'need' ? n.items[i.id] : undefined}
             <div class="item">
-              <button class="info" onclick={() => openItem(i)} aria-label="Details for {i.name}"><span>{i.name}</span>
+              <button class="info flat" onclick={() => openItem(i)} aria-label="Details for {i.name}"><span>{i.name}</span>
                 {#if i.guess}<span class="small soft">Your guess</span>
                 {:else if want === null}<span class="small soft">Won’t change your best {p.best}</span>
                 {:else if want !== undefined}<span class="small num">Need {want}</span>
@@ -288,7 +284,7 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
   li div { display: grid; overflow-wrap: anywhere; } li > span { flex: none; }
-  .miss { padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
+  .miss { padding: var(--s3); background: var(--panel); }
   .see { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; } .see b { flex: none; color: var(--accent); }
   .err { color: var(--bad); }
   h3 { font-weight: 400; }

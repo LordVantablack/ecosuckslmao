@@ -4,7 +4,7 @@ Grades, targets and timetable for BITS Goa. Academics only. Phone first, works o
 
 ## Your grades are never saved by us
 - **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
-- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
+- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
 - So grades don't follow you to a new phone by themselves. Move them with a file you save yourself, in More.
 - If your BITS mail stops working, the sign-in screen still lets you download the grades on that device.
 - You can delete your account in More. What you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice. Reviews with your name on them are deleted. Anonymous ones stay, because nothing says which are yours.
@@ -35,7 +35,16 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 | `src/data` | Saving, backup, course list |
 | `src/ui`, `src/screens` | What you see |
 | `server` | Sign-in, accounts, shared posts, roles and the change log. A Cloudflare Worker with a D1 database |
-| `src/tokens.css` | Colours, spacing, type, motion: put the Figma variables here |
+| `src/tokens.css` | Colours, spacing, type, motion |
+
+## Look and motion
+Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else should hold its own. `src/base.css` styles buttons, fields and the coloured blocks.
+- **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links or errors. Courses are told apart by their pattern, `<Mark code>`.
+- **Corners:** buttons are 10px, trays and sheets 14px, everything else is square.
+- **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
+- **Shared pieces** in `src/ui`: `Page` (a whole screen on top, `kind` colours its top), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`.
+- **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
+- **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit.
 
 ## Rules it follows
 - A 10, A- 9, B 8, B- 7, C 6, C- 5, D 4, E 2 (Academic Regulations, April 2023, 4.11).
@@ -100,7 +109,10 @@ Handouts, notes and past papers by course (`src/core/resources.ts`, `server/reso
 Anyone signed in can add photos or PDFs of seating plans to a timetable exam or a shared eval, several per exam (`src/core/seating.ts`, `server/seating.ts`, `src/screens/Seating.svelte`). They can hold names and ID numbers, so only signed-in students can open them, everyone sees who added each one, and they're deleted a day after the exam. Whoever looks after the course can remove a wrong one.
 
 ## Marks
-`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
+`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. A goal is only a total the student picks. It's never linked to a grade, because every prof grades differently. A score can go in before the weights are known (`addScore`): its part has a weight of 0, and `need` stays unknown until every part has one. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
+
+## Target
+`src/core/planner.ts` plans the current semester (`currentSem`), whichever one is open. `course.expected` is the one expected grade for a course, shared by every screen, and only the student ever sets it. `outlook` says where those picks lead, `sgpaFor` gives the SGPA a target takes, and `planBeyond` looks past this semester. The grade mixes from `plan` are only for showing as examples.
 
 ## Assumptions to check
 - BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
@@ -112,5 +124,7 @@ Anyone signed in can add photos or PDFs of seating plans to a timetable exam or 
 
 ## Licence
 [PolyForm Noncommercial 1.0.0](LICENSE): use, change and share it for anything that isn't commercial, and keep the lines in `NOTICE`. Not an official BITS Pilani app.
+
+The font is [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License.
 
 Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, which stay under the MIT License. Their notices are in `src/data/credits.txt`.

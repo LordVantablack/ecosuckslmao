@@ -71,6 +71,6 @@
   .big { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
   h3 { font-size: var(--t-small); font-weight: 400; color: var(--ink-soft); }
   .note { white-space: pre-wrap; overflow-wrap: anywhere; }
-  a { color: var(--accent); overflow-wrap: anywhere; } img { display: block; width: 100%; border-radius: var(--r1); border: 1px solid var(--line); }
+  a { color: var(--accent); overflow-wrap: anywhere; } img { display: block; width: 100%; border: 1px solid var(--line); }
   .link { display: inline-grid; place-items: center; color: var(--ink); text-decoration: none; }
 </style>
