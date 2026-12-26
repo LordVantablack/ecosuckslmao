@@ -45,7 +45,7 @@
 
   {#snippet over()}
     {#if adding}<CourseSheet course={null} onclose={() => (adding = false)} />{/if}
-    {#if at}<Sections only={at} onclose={() => (at = '')} />{/if}
+    {#if at}<Sections only={at} back="My courses" onclose={() => (at = '')} />{/if}
   {/snippet}
 </MorePage>
 

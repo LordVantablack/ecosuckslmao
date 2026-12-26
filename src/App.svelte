@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { niceName } from './core/setup'
   import { store } from './data/store.svelte'
   import { open } from './data/open.svelte'
   import { leaveOpening } from './opening'
@@ -21,6 +20,7 @@
   import SignIn from './screens/SignIn.svelte'
   import Upload from './screens/Upload.svelte'
   let arriving = $state(new URLSearchParams(location.search).get('signin') === 'ok')
+  let wrong = $state(false)
   /** Whether the account has loaded since the app opened. Setup must not start before that: they may have done it on another device. */
   let loaded = $state(false)
   const screens = { home: Home, academics: Academics, calendar: Calendar, materials: Materials, more: More }
@@ -39,7 +39,8 @@
     follow(came)
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'open') follow(e.data.url) })
     await store.start()
-    if (back && back !== 'ok') store.say(back === 'wrong-account' ? 'Use your BITS Goa account to sign in' : back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
+    wrong = back === 'wrong-account'
+    if (back && back !== 'ok' && !wrong) store.say(back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
     // An app left open for days still needs what changed meanwhile.
     let last = Date.now()
     document.addEventListener('visibilitychange', () => {
@@ -49,7 +50,7 @@
     })
     if (back !== 'ok' && !store.me) return
     // Being offline here is fine: what was fetched last time is still shown.
-    await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${niceName(store.me!.name)}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })
+    await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${store.name}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })
     arriving = false
   }
   if (__PREVIEW__) nav.start(window)
@@ -59,7 +60,7 @@
   leaveOpening(Promise.race([shown, started]), 'Loading your account…')
 </script>
 
-{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} />
+{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} {wrong} />
 {:else if store.ready && !__PREVIEW__ && !store.profile.done}
   {#if loaded}<Setup />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
 {:else if store.ready}
@@ -75,7 +76,7 @@
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 {/if}
 
-<Toast />
+<Toast main />
 
 <style>
   main { padding: env(safe-area-inset-top) var(--s5) var(--nav); }

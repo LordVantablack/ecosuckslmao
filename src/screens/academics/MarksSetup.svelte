@@ -86,7 +86,7 @@
 {#snippet problem()}{#if error}<p class="error" role="alert"><Icon name="alert" /><span>{error}</span></p>{/if}{/snippet}
 
 {#if start === 'offer' && shared && offered}
-  <Page title="Shared setup" above={course?.title || course?.code} {onclose}>
+  <Page title="Shared setup" small above={course?.title || course?.code} {onclose}>
     <p class="soft">{shared.by} shared how this course is marked{shared.total ? `, out of ${shared.total}` : ''}.</p>
     <SchemeList s={shared} />
     {#if offered.lost.length}<div><p><b>{offered.lost.length === 1 ? 'One of your scores doesn’t fit' : `${offered.lost.length} of your scores don’t fit`} and would be removed:</b></p>{#each offered.lost as i (i.id)}<p>{i.name}, {one(i.got!)}/{one(i.out)}</p>{/each}</div>
@@ -94,7 +94,7 @@
     <div class="btns"><button class="btn main" onclick={useShared}>{offered.lost.length ? 'Use it and remove those' : 'Use this'}</button><button class="btn" onclick={onclose}>Keep mine</button></div>
   </Page>
 {:else}
-  <Page title="What each eval is worth" above={course?.title || course?.code} {onclose}>
+  <Page title="What each eval is worth" small above={course?.title || course?.code} {onclose}>
     <p aria-live="polite">{#if isComplete(m)}<b>That’s all 100%.</b>{:else if !m.parts.length}Copy the evaluation parts from your course handout.{:else if left < 0}<b>That’s {one(-left)}% too much.</b>{:else if blank}<b>{blank === 1 ? 'One part still needs' : `${blank} parts still need`} a percent.</b>{:else}<b>{one(left)}% is still missing.</b>{/if}</p>
     {#if m.parts.length}<div>{#each m.parts as p (p.id)}<button class="part flat" animate:flip={shuffle()} onclick={() => openPart(p)}><span><b>{p.name}</b><span class="small soft">{p.items.length > 1 ? (p.best < p.items.length ? `Best ${p.best} of ${p.items.length}` : `${p.items.length} of them`) : `Out of ${one(p.items[0]!.out)}`}</span></span><b>{p.weight ? `${one(p.weight)}%` : 'Add'}</b><Icon name="next" size={18} /></button>{/each}</div>{/if}
     {#if !isComplete(m) && m.parts.length < LIMITS.parts}<div class="stack"><h2>Add a part</h2><div class="chips">{#each PART_KINDS as k}<button class="btn" onclick={() => openPart(null, k)}>{k}</button>{/each}</div></div>{/if}

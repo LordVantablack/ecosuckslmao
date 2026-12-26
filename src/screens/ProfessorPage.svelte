@@ -21,18 +21,19 @@
   const go = (codes: string[]) => { open.course = codes.find((c) => browse.mine.has(c)) ?? codes[0]!; open.professor = null }
 </script>
 
-<Page title={name} above="Professor" {onclose}>
+<Page title={name} above="Professor" icon="arrow" nav heading={false} {onclose}>
+<div class="in">
+  <h1>{name}</h1>
   {#if p?.mail}
     <div>
       <dl><div><dt>Mail</dt><dd><a href="mailto:{p.mail}">{p.mail}</a></dd></div>{#if p.room}<div><dt>Room</dt><dd>{p.room}</dd></div>{/if}</dl>
-      <p class="small soft">From <a href={p.page} target="_blank" rel="noopener noreferrer">their page on BITS’s site</a>, so check there if it looks out of date.</p>
     </div>
   {/if}
   {#if table}
-    <section><h2>Teaches in {table.term}</h2>
+    <section><h2>Teaches this semester</h2>
       {#each courses as c (c.codes.join())}
         <button class="block class" onclick={() => go(c.codes)}>
-          <span class="name">{c.title}</span><span>{spaced(c.codes[0]!)}{c.codes.length > 1 ? `, also listed as ${list(c.codes.slice(1).map(spaced))}` : ''}</span>
+          <span class="name">{c.title}</span><span class="codes">{spaced(c.codes[0]!)}{c.codes.length > 1 ? `, also listed as ${list(c.codes.slice(1).map(spaced))}` : ''}</span>
           {#each c.classes as s}<span class="slot"><b>{KINDS[s.kind]} {s.section}</b><b>{s.room}</b><span>{slotText(s.slots) || 'No time listed'}</span></span>{/each}
         </button>
       {:else}<p class="soft">Nothing in this timetable.</p>{/each}
@@ -44,17 +45,19 @@
       <Row name="Reviews" sub="What students say about the course" onclick={() => go(only.codes)} />
     </section>
   {/if}
+</div>
 </Page>
 
 <style>
-  dl { margin: 0 0 var(--s2); }
-  dl div { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 52px; border-top: 1px solid var(--line); }
-  dl div:last-child { border-bottom: 1px solid var(--line); }
+  .in { display: flex; flex-direction: column; }
+  h1 { margin: var(--s2) 0 var(--s5); font-size: 2.25rem; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 72px 1fr; align-items: center; min-height: 53px; border-top: 1px solid var(--line); }
   dt { color: var(--ink-soft); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } dd a { display: flex; align-items: center; min-height: 48px; text-decoration: none; }
   a { color: inherit; text-underline-offset: 3px; }
-  section { display: grid; gap: var(--gap); } .rows { gap: 0; }
+  section { display: grid; gap: var(--gap); } h2 { margin-bottom: calc(-1 * var(--gap)); } div:has(> dl) + section { padding-top: var(--s4); } .rows { gap: 0; padding-top: var(--s5); } .rows h2 { margin: 0; }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
-  .block { display: grid; gap: 2px; padding: var(--s4); font-weight: 500; }
+  .block { display: grid; padding: var(--s4); font-weight: 500; line-height: 1.2; } .codes { margin-top: var(--s1); font-size: 0.9375rem; }
   .name { font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
-  .slot { display: grid; grid-template-columns: 1fr auto; margin-top: var(--s4); } .slot > span { grid-column: 1 / -1; font-size: 0.9375rem; }
+  .slot { display: grid; grid-template-columns: 1fr auto; margin-top: 22px; } .slot + .slot { margin-top: var(--s3); } .slot > span { grid-column: 1 / -1; margin-top: 2px; font-size: 0.9375rem; }
 </style>

@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { LETTERS, OTHER, isLetter, pretty } from '../../core/grades'
+  import { LETTERS, OTHER, isLetter } from '../../core/grades'
   import type { Course, Grade } from '../../core/types'
   import { store } from '../../data/store.svelte'
   import Icon from '../../ui/Icon.svelte'
+  import Letter from './Letter.svelte'
   import { fade } from '../../ui/motion'
   /**
    * A course's grade. A real one is plain and big. One the student expects is outlined, and an empty one is dashed.
@@ -34,11 +35,11 @@
 </script>
 
 <button data-grade class={c.grade ? (isLetter(c.grade) ? 'earned' : 'other') : c.expected ? 'expected' : 'empty'} aria-label={label} onclick={onopen} onkeydown={keys}>
-  {#key c.grade ?? c.expected}<span in:fade>{#if c.grade ?? c.expected}{pretty((c.grade ?? c.expected)!)}{:else}<Icon name="plus" size={20} weight={2.4} />{/if}</span>{/key}
+  {#key c.grade ?? c.expected}<span in:fade>{#if c.grade ?? c.expected}<Letter g={(c.grade ?? c.expected)!} />{:else}<Icon name="plus" size={20} weight={2.4} />{/if}</span>{/key}
 </button>
 
 <style>
-  button { --press: 0.92; flex: none; width: 60px; height: 48px; padding: 0; display: grid; place-items: center; font-size: 1.4375rem; line-height: 1; font-weight: 700; border: 2px solid transparent; }
+  button { --press: 0.92; --apart: 3px; flex: none; width: 60px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 1.4375rem; line-height: 1; font-weight: 700; border: 2px solid transparent; }
   .earned { font-size: 1.9375rem; font-weight: 800; }
   .expected { border-color: var(--ink); }
   .empty { border: 2px dashed var(--edge); }
