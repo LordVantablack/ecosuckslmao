@@ -168,6 +168,8 @@ export function guess(name: string, now: Date, known: (key: string) => boolean =
   return out
 }
 
+/** 'cs f213' and 'CSF2' are the start of a course code, so they should find that course and not every page with a 'cs' in it. */
+export const looksLikeCode = (q: string) => /^[a-z]{2,5}\s*[a-z]\d{1,3}[a-z]?$/i.test(q.trim())
 export type Sort = 'new' | 'year' | 'course'
 export interface Filter { q?: string; kind?: Kind | ''; year?: number; /** decides which courses count; leave out for all */ course?: (key: string) => boolean; sort?: Sort }
 /** Every word has to appear somewhere: the name, the kind, the year, or a course's code or title. */
@@ -179,6 +181,7 @@ export function findResources(all: Resource[], f: Filter, titleOf: (key: string)
     if (!words.length) return true
     const codes = r.courses.map((c) => c.toLowerCase())
     if (codes.some((c) => c.startsWith(tight))) return true
+    if (looksLikeCode(f.q!)) return false
     const hay = [label(r), KINDS.find((k) => k[0] === r.kind)![1], r.kind === 'paper' ? 'pyq question exam' : '', whenOf(r), r.year + 1, ...r.courses.flatMap((c) => [spaced(c), c, titleOf(c)]), r.url ? `link ${hostOf(r.url)}` : 'pdf', r.terms ?? ''].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })

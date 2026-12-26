@@ -19,7 +19,7 @@
   /** One row for each usual course. The other half of a choice, like Management for Economics, waits with the electives. */
   const usual = $derived(options.filter((o) => !o.or.length || !options.some((x) => o.or.includes(x.code) && options.indexOf(x) < options.indexOf(o))))
   let offered = $state.raw<string[]>([])
-  loadTimetable().then((t) => (offered = t.codes), () => {})
+  loadTimetable().then((t) => (offered = Object.keys(t.all.courses)), () => {})
   const hints = $derived([...options.filter((o) => !usual.includes(o)), ...added, ...suggested(offered, new Set([...known, ...added.map((a) => a.code)]), all).slice(0, 4)])
   /** What they searched for. Before that, what they've added and a few they might want. */
   const found = $derived(q.trim() ? search(all, q, 12).filter((e) => !usual.some((o) => o.code === e[0])).map(([code, title, units]): Option => [...options, ...added].find((a) => a.code === code) ?? { code, title, units, on: false, or: [] }) : hints)
