@@ -97,15 +97,14 @@
   .name { margin-top: 14px; font-size: 2.125rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
   .idrow { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: var(--s2); }
   .idrow label { color: inherit; font-size: 0.875rem; }
-  .link { min-height: 44px; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; transition: opacity var(--quick); }
-  .link:active { opacity: 0.6; }
+  .link { min-height: 44px; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .card :focus-visible { outline-color: var(--bg); }
   .id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.7vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
   input.id { width: 100%; padding: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; outline: 0; }
   input.id:focus { border-bottom-width: 4px; }
   input.id::placeholder { color: inherit; opacity: 0.4; }
   .code, .hole { height: 44px; min-width: 96px; display: grid; place-items: center; }
-  .code { padding: 0 8px; background: var(--bg); color: var(--ink); animation: stamp 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .code { padding: 0 8px; background: var(--bg); color: var(--ink); animation: stamp var(--slide) cubic-bezier(0.2, 0.9, 0.3, 1.2); }
   .hole { border: 2px dashed currentColor; }
   @keyframes stamp { from { transform: scale(1.35) rotate(-4deg); opacity: 0; } }
 
@@ -117,15 +116,14 @@
   .card .opt { color: inherit; opacity: 0.75; }
   .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
   .chips.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .chip { min-height: 48px; padding: 0 6px; border-radius: var(--r-button, 10px); background: var(--panel); font-weight: 700; transition: background var(--quick), color var(--quick), transform var(--quick); }
+  .chip { min-height: 48px; padding: 0 6px; border-radius: var(--r-button); background: var(--panel); font-weight: 700; }
   .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-  .chip:active { transform: scale(0.96); }
   .nick { display: grid; gap: 8px; }
   .nudge { animation: nudge 320ms; }
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
   footer { position: sticky; bottom: 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
-  .go { width: 100%; min-height: 56px; transition: background var(--quick), color var(--quick), transform var(--quick); }
+  .go { width: 100%; min-height: 56px; }
   .go.not { background: var(--panel); color: var(--ink-soft); }
 
   @media (min-width: 900px) {
