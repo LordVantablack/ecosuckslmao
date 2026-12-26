@@ -48,7 +48,7 @@
       <div class="row" role="group" aria-label="Remind me before">{#each ALERTS as [m, t]}<button class="btn" aria-pressed={store.alerts.includes(m)} disabled={busy} onclick={() => flip(m)}>{t}</button>{/each}</div>
       <div><button class="btn" disabled={busy} onclick={() => go(async () => { await turnOff(); push = await pushState() })}>Turn off</button></div>
     {:else if push === 'off'}
-      <p class="soft">To send these, the server has to know which courses you take. It’s only told when you turn this on.</p>
+      <p class="soft">The server uses your list of courses to send these. It never gets your grades or marks.</p>
       <div><button class="btn" disabled={busy} onclick={() => go(async () => (push = await turnOn(store.me!.pushKey, store.codes, store.alerts)))}>Turn on</button></div>
     {:else if push === 'install'}<p class="soft">On iPhone, add this app to your Home Screen first, then turn them on here.</p>
     {:else if push === 'blocked'}<p class="soft">Notifications are blocked for this site. Allow them in your browser’s settings.</p>

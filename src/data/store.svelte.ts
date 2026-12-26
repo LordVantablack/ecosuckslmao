@@ -6,7 +6,9 @@ import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
-import { RemoteError, edit, me, post, remove, removeScheme, shareScheme, signOut, sync, type Me } from './remote'
+import { fetchPasses, passId, proof, type Pass } from './passes'
+import type { MyReview, ReviewBody } from '../core/reviews'
+import { RemoteError, edit, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Me } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -19,6 +21,8 @@ class Store {
   schemes = $state.raw<SharedScheme[]>([])
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
+  /** Passes to review courses anonymously. They only ever leave this device in a backup, or with a review. */
+  passes = $state.raw<Pass[]>([])
   /** How long before an eval to send a notification, in minutes. */
   alerts = $state.raw<number[]>([1440, 60])
   /** What a tapped notification asked for: an eval's id or a course's marks. */
@@ -42,7 +46,7 @@ class Store {
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
-      ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
+      ;[this.shared, this.schemes, this.passes] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray()])
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => (this.evals = l), error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => (this.courses = sort(l)), error: () => (this.saving = false) })
@@ -113,6 +117,31 @@ class Store {
     if (filled.length) await this.putMany(filled)
     // Courses may have changed since notifications were turned on.
     await refresh(this.me.pushKey, this.codes, this.alerts).catch(() => {})
+    await this.getPasses().catch(() => {})
+  }
+  /** Fetches any review passes this device is missing, for every course it has. */
+  async getPasses() {
+    if (!this.me) return
+    try { await fetchPasses(db, this.me.email, this.courses.map((c) => c.code)) } finally { this.passes = await db.passes.toArray() }
+  }
+  passFor(course: string) {
+    return this.me ? this.passes.find((p) => p.id === passId(this.me!.email, course)) : undefined
+  }
+  addPasses(l: Pass[]) {
+    this.passes = [...this.passes.filter((p) => !l.some((x) => x.id === p.id)), ...l]
+    if (this.saving) db.passes.bulkPut(l).catch(() => (this.saving = false))
+  }
+  async saveReview(p: Pass, r: ReviewBody): Promise<MyReview> {
+    // Marked first: if the reply is lost, the review may still have arrived.
+    this.addPasses([{ ...p, used: true }])
+    return (await writeReview(proof(p), r)).review
+  }
+  async ownReview(p: Pass): Promise<MyReview | null> {
+    return p.used ? (await myReview(proof(p))).review : null
+  }
+  async dropReview(p: Pass) {
+    await removeReview(proof(p))
+    this.addPasses([{ ...p, used: false }])
   }
   /** Posts an eval for everyone in its course, or saves changes to one. Throws a RemoteError fit to show. */
   async postEval(e: Eval, old?: SharedEval) {

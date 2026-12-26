@@ -32,3 +32,7 @@ export const branchOf = (key: string) => CODE.exec(key)?.[1]
 export function canPost(u: { admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[] }, course: string): boolean {
   return u.admin || u.grants.some((g) => (g.kind === 'course' ? g.value === course : g.value === branchOf(course)))
 }
+/** Whether someone may approve or hide reviews of a course: the owner, or the president of its branch. */
+export function canApproveReviews(u: { admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[] }, course: string): boolean {
+  return u.admin || u.grants.some((g) => g.kind === 'branch' && g.value === branchOf(course))
+}

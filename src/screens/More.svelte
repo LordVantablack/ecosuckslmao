@@ -5,6 +5,8 @@
   import credits from '../data/credits.txt?raw'
   import Account from './Account.svelte'
   import ImportSheet from './ImportSheet.svelte'
+  import { readPasses } from '../data/passes'
+  import ReviewQueue from './ReviewQueue.svelte'
   import { store } from '../data/store.svelte'
 
   let importing = $state(false)
@@ -26,13 +28,13 @@
   ]
   function download() {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([makeBackup(store.courses, store.evals)], { type: 'application/json' }))
+    a.href = URL.createObjectURL(new Blob([makeBackup(store.courses, store.evals, undefined, store.passes)], { type: 'application/json' }))
     a.download = `cg-backup-${new Date().toLocaleDateString('en-CA')}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   async function copy() {
-    const text = makeBackup(store.courses, store.evals)
+    const text = makeBackup(store.courses, store.evals, undefined, store.passes)
     try { await navigator.clipboard.writeText(text); store.say('Backup copied') } catch { failedCopy = text }
   }
   function restore(text: string) {
@@ -40,6 +42,7 @@
     try {
       const l = readBackup(text)
       store.addEvals(readEvals(text))
+      store.addPasses(readPasses(text))
       store.replaceAll(l, `Restored ${l.length} course${l.length === 1 ? '' : 's'}`)
       pasted = ''
     } catch (e) { error = (e as Error).message }
@@ -47,7 +50,7 @@
 </script>
 
 <section class="wrap">
-  {#if !__PREVIEW__}<Account />{/if}
+  {#if !__PREVIEW__}<Account /><ReviewQueue />{/if}
   <div>
     <h2>Links</h2>
     <ul>{#each links as [n, d, u]}<li><a href={u} target="_blank" rel="noreferrer"><b>{n}</b><span class="small soft">{d}</span></a></li>{/each}</ul>
@@ -70,7 +73,7 @@
 
   <div class="stack">
     <h2>Backup</h2>
-    <p class="soft">Your grades are only on this device. Keep a backup, or use one to move them to another device. It includes evals, but not their photos and files.</p>
+    <p class="soft">Your grades are only on this device. Keep a backup, or use one to move them to another device. It includes evals, but not their photos and files. It also holds what lets you edit your anonymous reviews, so don’t share it.</p>
     <div class="row">
       {#if !__PREVIEW__}<button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={download}>Download backup</button>{/if}
       <button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={copy}>Copy backup</button>

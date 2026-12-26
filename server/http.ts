@@ -7,6 +7,8 @@ export interface Env {
   SITE: string
   VAPID_PUBLIC_KEY: string
   VAPID_PRIVATE_KEY: string
+  /** 64 hex digits. Stamps review passes. Changing it cancels every pass already given out. */
+  REVIEW_KEY: string
   GOOGLE_CLIENT_ID: string
   /** Google Workspace domain allowed to sign in, e.g. goa.bits-pilani.ac.in */
   ALLOWED_DOMAIN: string

@@ -45,7 +45,7 @@ Midsems and compres come from the timetable automatically. Anything added by han
 ## Server
 - Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
 - Admins (`ADMIN_EMAILS`) appoint people for a branch (`CS`) or one course (`MATH F211`).
-- Phones download every changed post and pick out their own courses, so the server only learns someone's courses if they turn notifications on.
+- Phones download every changed post and pick out their own courses, so nothing they fetch shows which courses they take. Notifications and review passes do tell the server someone's courses, but never their grades or marks.
 - For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals.
 - Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
 - Shared handouts (`src/core/scheme.ts`, `server/schemes.ts`): someone who can post for a course shares their own tracker, without scores, as its marking scheme and class averages. One per course per semester. `store.pull()` fetches everything shared and fills in this semester's trackers. A tracker the student changed keeps its parts and only gets averages, and a score is never dropped without asking.
@@ -53,7 +53,21 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - Schemes can't be flagged yet, only posts can.
 - For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open.
 - Not built: file uploads for shared posts.
-- To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS` and `VAPID_PRIVATE_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+- To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+
+## Anonymous course reviews
+`server/reviews.ts`, `src/data/passes.ts` and `src/screens/Reviews.svelte`, which takes a course `code` and works for any course. `ReviewQueue.svelte` is where reviews are approved.
+
+- Each review waits until the owner or that branch's president approves it, and again after every edit. Students can report one. The change log records who approved or hid a review, never who wrote it.
+- **One each, without names.** Signed in, the phone gets one pass for each of its courses. The server stamps it without being able to read it (a blind token, RFC 9497). The review is sent later with that pass and no sign-in cookie, so the server can tell the pass is real but not whose it is. Passes are fetched for every course as soon as it's added, so having one doesn't mean someone wrote a review.
+- The database keeps no author, time or order for a review. Request logs are off in `wrangler.jsonc`. Keep both that way, and never send a pass with anything that says who someone is.
+- A pass lives on the device that first signed in, and in its backup. Without either, that person can't edit their review or write one for those courses, because the server can't tell which review was theirs. Changing `REVIEW_KEY` cancels every pass.
+
+What this can't hide:
+- Whoever runs the server could change the code, or watch live traffic, and see the internet address a review comes from.
+- Someone could be guessed from their writing, or because few people took the course. The app warns the writer when fewer than 5 people have it.
+- Cloudflare can restore old copies of the database. If someone signs up and writes a review within minutes, comparing copies could suggest who it was.
+- An approver can't tell when a review is their own.
 
 ## Marks
 `src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
