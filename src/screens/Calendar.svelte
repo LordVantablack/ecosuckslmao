@@ -16,9 +16,8 @@
 
   let find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
   let term = $state('')
-  let compres = $state.raw<[string, string]>(['', ''])
   let failed = $state(false)
-  loadTimetable().then((t) => { term = t.term; find = t.find; compres = t.compres }, () => (failed = true))
+  loadTimetable().then((t) => { term = t.term; find = t.find }, () => (failed = true))
 
   let now = $state.raw(nowParts())
   $effect(() => { const t = setInterval(() => (now = nowParts()), 30000); return () => clearInterval(t) })
@@ -40,8 +39,7 @@
   const clash = $derived(new Set(exams(offered).filter((r) => r.clash).map((r) => `${r.code} ${r.name}`)))
   const current = $derived(evals.find((e) => e.id === looking))
   const on = $derived((d: string) => evals.filter((e) => e.date === d))
-  // No classes once compres begin.
-  const classes = $derived((d: string) => (compres[0] && d >= compres[0] && d <= compres[1] ? [] : blocks.filter((b) => b.day === weekday(d))))
+  const classes = $derived((d: string) => (store.noClasses(d) ? [] : blocks.filter((b) => b.day === weekday(d))))
 
   const days = $derived(weekOf(at))
   const shown = $derived(view !== 'month' ? [] : only ? on(at) : evals.filter((e) => e.date.startsWith(at.slice(0, 7))).sort((a, b) => +isPast(a, now) - +isPast(b, now)))
