@@ -1,0 +1,104 @@
+<script lang="ts">
+  import { cgpa, codeKey, expectedCgpa, mixesUnitsAndHours, sgpa, show } from '../../core/cgpa'
+  import { isLetter, pretty } from '../../core/grades'
+  import { branchOf } from '../../core/roles'
+  import { SEMESTERS, semName, semRank } from '../../core/semesters'
+  import type { Course } from '../../core/types'
+  import { academics } from '../../data/academics.svelte'
+  import { open } from '../../data/open.svelte'
+  import { store } from '../../data/store.svelte'
+  import Count from '../../ui/Count.svelte'
+  import Icon from '../../ui/Icon.svelte'
+  import Sheet from '../../ui/Sheet.svelte'
+  import { place } from '../../ui/motion'
+  import CourseSheet from '../CourseSheet.svelte'
+  import ImportSheet from '../ImportSheet.svelte'
+  import CourseRow from './CourseRow.svelte'
+  import GradePicker from './GradePicker.svelte'
+  import GradeSlot from './GradeSlot.svelte'
+  import SemBars from './SemBars.svelte'
+
+  let grading = $state.raw<Course | null>(null)
+  let editing = $state.raw<Course | 'new' | null>(null)
+  let importing = $state(false)
+  let choosing = $state(false)
+
+  const sem = $derived(academics.seen)
+  const list = $derived(store.courses.filter((c) => c.sem === sem))
+  const past = $derived(semRank(sem) < semRank(store.sem))
+  const total = $derived(cgpa(store.courses))
+  const term = $derived(sgpa(store.courses, sem))
+  const units = $derived(list.reduce((n, c) => n + c.units, 0))
+  const graded = $derived(list.filter((c) => c.grade).length)
+  /** Whether a tap on a grade is for the real one: always in a past semester, and once results start coming in. */
+  const actual = $derived(past || graded > 0)
+  const picks = $derived(list.filter((c) => !c.grade && c.expected).length)
+  const before = $derived(cgpa(store.courses.filter((c) => (past ? semRank(c.sem) < semRank(sem) : c.sem !== sem))))
+  const moved = $derived(before.units && term.units ? Number(show(total)) - Number(show(before)) : null)
+  const right = $derived(!list.length ? '' : past || (graded === list.length && term.units) ? `${term.units ? `SGPA ${show(term)}, ` : ''}${units} ${units === 1 ? 'unit' : 'units'}` : graded ? `${graded} of ${list.length} grades in` : 'What you expect')
+
+  const sub = (c: Course) => {
+    const u = `${c.units} ${c.units === 1 ? 'unit' : 'units'}`
+    return c.grade && c.expected ? `${u}, expected ${pretty(c.expected)}` : c.title && c.code ? `${c.code}, ${u}` : u
+  }
+  const go = (s: string) => { academics.seen = s; choosing = false }
+</script>
+
+<section aria-label="Your CGPA">
+  <div class="hero">
+    <div>
+      <h2 class="soft">CGPA</h2>
+      <p class="big" data-cgpa><Count value={show(total)} /></p>
+      <p class="line soft">
+        {#if past}{#if before.units}Was {show(before)}<br />before {semName(sem)}{:else}{semName(sem)} was<br />your first semester{/if}
+        {:else}
+          {#if moved !== null && term.units}{Math.abs(moved) < 0.005 ? 'No change' : `${moved > 0 ? 'Up' : 'Down'} ${Math.abs(moved).toFixed(2)}`} {graded < list.length ? 'so far.' : `in ${semName(sem)}`}<br />{/if}
+          {#if picks}<b><Count value={show(expectedCgpa(store.courses))} /></b> {graded ? 'if the rest hold' : `with the ${picks === 1 ? 'grade' : picks} ${picks === 1 ? '' : 'grades '}you expect`}
+          {:else if moved === null}{total.units ? `Over ${total.units} units` : 'Add your grades to see it'}{/if}
+        {/if}
+      </p>
+    </div>
+    <SemBars />
+  </div>
+
+  <div class="head"><button class="sem" onclick={() => (choosing = true)}><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2><Icon name="down" size={18} weight={2.4} /></button><span class="soft">{right}</span></div>
+  {#key sem}
+    <div in:place>
+      {#each list as c (c.id)}
+        <CourseRow course={c} sub={sub(c)} label="Open {c.title || c.code}" onopen={() => (branchOf(c.code) ? (open.course = codeKey(c.code)) : (editing = c))}>
+          <GradeSlot course={c} {actual} onopen={() => (grading = c)} />
+        </CourseRow>
+      {:else}
+        <div class="none"><p>No courses here yet.</p>{#if !store.courses.length}<p class="soft">Already a few semesters in? Fill them all from your ERP sheet.</p><button class="btn" onclick={() => (importing = true)}>Import from ERP</button>{/if}</div>
+      {/each}
+    </div>
+  {/key}
+  {#if mixesUnitsAndHours(store.courses)}
+    <p class="note">You have both 2026-curriculum courses (codes with a U) and older ones. The new ones count credit hours and the old ones count units, so check the numbers match your ERP.</p>
+  {/if}
+  <div class="add">
+    <button class="btn" onclick={() => (editing = 'new')}>Add a course</button>
+    {#if semRank(sem) > semRank(store.sem)}<button class="btn" onclick={() => { store.setSem(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
+  </div>
+</section>
+
+{#if grading}<GradePicker course={grading} actual={actual || isLetter(grading.grade)} onclose={() => (grading = null)} />{/if}
+{#if importing}<ImportSheet onclose={() => (importing = false)} />{/if}
+{#if editing}<CourseSheet course={editing === 'new' ? null : editing} into={sem} onclose={() => (editing = null)} />{/if}
+{#if choosing}<Sheet title="Which semester?" onclose={() => (choosing = false)}>
+  <div class="sems">{#each SEMESTERS as s}<button class="btn" aria-pressed={s === sem} onclick={() => go(s)}>{semName(s)}{#if s === store.sem}<span>Now</span>{/if}</button>{/each}</div>
+</Sheet>{/if}
+
+<style>
+  .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); padding-block: var(--s5) var(--s2); }
+  .hero > div { flex: none; }
+  h2 { font-size: var(--t-body); } .hero h2 { font-weight: 500; }
+  .big { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
+  .line { max-width: 150px; margin-top: var(--s3); min-height: 2.6em; font-size: 0.9375rem; line-height: 1.3; } .line b { color: var(--ink); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; text-align: end; }
+  .sem { min-height: var(--tap); padding: 0; display: flex; align-items: center; gap: var(--s1); }
+  .none { display: grid; justify-items: start; gap: var(--s3); padding-block: var(--s5); border-top: 1px solid var(--line); }
+  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: var(--t-small); }
+  .add { display: grid; gap: var(--s2); padding-block: var(--s4) var(--s2); }
+  .sems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } .sems .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; } .sems span { font-weight: 500; font-size: var(--t-small); }
+</style>

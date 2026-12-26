@@ -1,6 +1,7 @@
 import type { Break } from './breaks'
 import { addDays, addMonths, say, weekOf, weekday } from './dates'
 import type { Eval } from './evals'
+import type { SharedEval } from './shared'
 import type { Block } from './timetable'
 
 /** What the calendar shows and where, for every view. The screens only draw it. */
@@ -40,10 +41,13 @@ function evalItem(e: Eval): Item {
 /** Hour 1 of the timetable is 8 AM, and classes end ten minutes early. */
 const classItem = (b: Block): Item => ({ id: `${b.id} ${b.kind} ${b.day} ${b.from}`, type: 'class', from: (b.from + 7) * 60, to: (b.to + 7) * 60 - 10, block: b })
 
-export interface Source { blocks: Block[]; evals: Eval[]; shown: Shown; /** store.noClasses */ off: (date: string) => Break | null }
+export interface Source { blocks: Block[]; evals: Eval[]; shown: Shown; /** store.noClasses */ off: (date: string) => Break | null; /** the last day these classes are for, or '' */ until?: string }
+/** The classes that really happen on a date, whether or not they're switched on. */
+export const classesOn = (date: string, s: Pick<Source, 'blocks' | 'off' | 'until'>): Block[] =>
+  (s.until && date > s.until) || s.off(date) ? [] : s.blocks.filter((b) => b.day === weekday(date))
 /** A day in order, with anything that has no time first. */
 export function itemsOn(date: string, s: Source): Item[] {
-  const classes = s.shown.class && !s.off(date) ? s.blocks.filter((b) => b.day === weekday(date)).map(classItem) : []
+  const classes = s.shown.class ? classesOn(date, s).map(classItem) : []
   const evals = s.evals.filter((e) => e.date === date).map(evalItem).filter((i) => s.shown[i.type])
   return [...evals, ...classes].sort((a, b) => (a.from ?? -1) - (b.from ?? -1))
 }
@@ -54,7 +58,7 @@ export function place(items: Item[]): Placed[] {
   const all = items.filter((i) => i.from !== null).map((item): Placed => {
     const top = Math.min(item.from!, DAY - SHORTEST)
     return { item, top, height: Math.max(item.to - top, SHORTEST), column: 0, columns: 1 }
-  }).sort((a, b) => a.top - b.top || b.height - a.height)
+  }).sort((a, b) => a.top - b.top || +(b.item.type === 'class') - +(a.item.type === 'class') || b.height - a.height) // evals go beside a class, not under it
   let group: Placed[] = [], ends: number[] = []
   const close = () => { for (const p of group) p.columns = ends.length; group = []; ends = [] }
   for (const p of all) {
@@ -119,21 +123,48 @@ export const heading = (view: View, at: string, today: string) =>
   say(at, { ...(view === 'day' ? { weekday: 'long', day: 'numeric' } : {}), month: 'long', ...(at.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 
 /** A course's next few classes, for "when is the quiz?". Skips days with no classes. */
-export function nextClasses(course: string, blocks: Block[], off: Source['off'], now: { date: string; time: string }, count = 5): { date: string; block: Block }[] {
-  const mine = blocks.filter((b) => b.id === course)
+export function nextClasses(course: string, s: Pick<Source, 'blocks' | 'off' | 'until'>, now: { date: string; time: string }, count = 5): { date: string; block: Block }[] {
   const out: { date: string; block: Block }[] = []
-  for (let i = 0; mine.length && i < 120 && out.length < count; i++) {
+  for (let i = 0; i < 120 && out.length < count; i++) {
     const date = addDays(now.date, i)
-    if (!off(date)) for (const block of mine) if (block.day === weekday(date) && (i || (block.from + 7) * 60 > minutes(now.time))) out.push({ date, block })
+    for (const block of classesOn(date, s)) if (block.id === course && (i || (block.from + 7) * 60 > minutes(now.time))) out.push({ date, block })
   }
   return out.slice(0, count)
 }
 
 /** What hiding classes on these days would do, said before anyone saves it. */
 export function effectOf(first: string, last: string, s: Source): { classes: number; evals: Eval[]; /** the next day with classes, or null */ back: string | null } {
-  const on = (d: string) => (s.off(d) ? 0 : s.blocks.filter((b) => b.day === weekday(d)).length)
+  const on = (d: string) => classesOn(d, s).length
   let classes = 0
   for (let d = first; d <= last; d = addDays(d, 1)) classes += on(d)
   const later = Array.from({ length: 120 }, (_, i) => addDays(last, i + 1))
   return { classes, evals: s.evals.filter((e) => e.date >= first && e.date <= last), back: later.find(on) ?? null }
+}
+
+const WORDS: Record<Eval['kind'], string> = { Quiz: 'Quiz', Midsem: 'Midsem', Compre: 'Compre', Lab: 'Lab test', Assignment: 'Assignment', Project: 'Project', Reminder: 'Reminder' }
+export const kindWord = (k: Eval['kind']) => WORDS[k]
+/** "Quiz 2", for beside a course's name. */
+export const shortName = (e: Pick<Eval, 'title' | 'kind'>) => e.title || WORDS[e.kind]
+/** "Databases quiz 2" */
+export function fullName(e: Pick<Eval, 'title' | 'kind' | 'code'>, course: string): string {
+  const name = shortName(e)
+  return e.code ? `${course || e.code} ${/^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name}` : name
+}
+
+/** How many of a day's things fit in a month cell. If some don't, a line saying "+2" needs room too. */
+export function fit(heights: number[], room: number, more: number, gap: number): number {
+  let used = 0, n = 0
+  for (; n < heights.length; n++) {
+    const next = used + heights[n]! + gap
+    if (next + (n < heights.length - 1 ? more : 0) > room) break
+    used = next
+  }
+  return n
+}
+
+/** What moved since they last looked. */
+export function moved(e: Eval & Partial<Pick<SharedEval, 'was'>>): 'Room changed' | 'Time changed' | 'Time and room changed' | null {
+  if (!e.was) return null
+  const room = e.was.place !== e.place, time = e.was.date !== e.date || e.was.start !== e.start || e.was.end !== e.end
+  return room && time ? 'Time and room changed' : room ? 'Room changed' : time ? 'Time changed' : null
 }

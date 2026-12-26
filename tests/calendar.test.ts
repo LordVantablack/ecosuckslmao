@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { breaksOn } from '../src/core/breaks'
-import { NEW_PREFS, cleanPrefs, datesIn, effectOf, flip, heading, isOver, itemsOn, nextClasses, opensAt, place, schedule, shownIn, step, strips, type Source } from '../src/core/calendar'
+import { NEW_PREFS, cleanPrefs, datesIn, effectOf, fit, flip, fullName, heading, isOver, itemsOn, moved, nextClasses, opensAt, place, schedule, shownIn, step, strips, type Source } from '../src/core/calendar'
 import { cleanEval, isPast, type Eval } from '../src/core/evals'
 import type { Block } from '../src/core/timetable'
 
@@ -75,14 +75,29 @@ it('names the days, with the year only when it isn’t this one', () => {
 })
 it('offers a course’s next classes, skipping ones already started and days off', () => {
   const blocks = [cls(0, 3), cls(1, 3), cls(4, 3)].map((b) => ({ ...b, id: 'x' }))
-  const next = (time: string) => nextClasses('x', [...blocks, cls(2, 3)], off, { date: MON, time }, 3).map((c) => c.date.slice(8))
+  const next = (time: string) => nextClasses('x', { blocks: [...blocks, cls(2, 3)], off }, { date: MON, time }, 3).map((c) => c.date.slice(8))
   expect(next('09:00')).toEqual(['15', '19', '22'])
   expect(next('10:00')).toEqual(['19', '22', '23'])
-  expect(nextClasses('none', blocks, off, { date: MON, time: '09:00' })).toEqual([])
+  expect(nextClasses('none', { blocks, off }, { date: MON, time: '09:00' })).toEqual([])
 })
 it('says what hiding classes would do', () => {
   const s = src({ off, evals: [ev('lab', '2027-03-19')] })
   expect(effectOf(MON, '2027-03-19', s)).toMatchObject({ classes: 3, evals: [{ id: 'lab' }], back: '2027-03-22' })
   expect(effectOf(MON, MON, s).back).toBe('2027-03-19')
   expect(effectOf(MON, MON, { ...s, blocks: [] })).toMatchObject({ classes: 0, back: null })
+})
+it('has no classes after the timetable ends', () => {
+  expect([MON, '2027-03-22'].map((d) => itemsOn(d, src({ until: '2027-03-19' })).length)).toEqual([2, 0])
+})
+it('names evals the way people say them', () => {
+  const name = (title: string, kind: Eval['kind'] = 'Quiz') => fullName({ code: 'CS F212', title, kind }, 'Databases')
+  expect([name('Quiz 2'), name(''), name('', 'Lab'), name('SQL test'), fullName({ code: '', title: 'Pack', kind: 'Reminder' }, '')]).toEqual(['Databases quiz 2', 'Databases quiz', 'Databases lab test', 'Databases SQL test', 'Pack'])
+})
+it('fits what it can in a month cell and leaves room to say how many more', () => {
+  expect([fit([20, 20], 44, 14, 2), fit([20, 20, 20], 44, 14, 2), fit([20, 20], 43, 14, 2), fit([], 40, 14, 2), fit([50], 40, 14, 2)]).toEqual([2, 1, 1, 0, 0])
+})
+it('says what moved', () => {
+  const e = { ...ev('q', MON, '16:00'), place: 'D102' }
+  const was = { date: MON, start: '16:00', end: '', place: 'D104' }
+  expect([moved(e), moved({ ...e, was }), moved({ ...e, was: { ...was, place: 'D102', start: '15:00' } }), moved({ ...e, was: { ...was, date: '2027-03-14' } })]).toEqual([null, 'Room changed', 'Time changed', 'Time and room changed'])
 })

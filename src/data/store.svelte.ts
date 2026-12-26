@@ -10,7 +10,7 @@ import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
-import { refresh } from './push'
+import { refresh, type PushState } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
 import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeBreak, removeReview, removeScheme, saveBreak, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
@@ -53,6 +53,10 @@ class Store {
   target = $state('')
   /** Planning past this semester: a CGPA to finish on, and the student's guess at what's left. Kept on this device only. */
   beyond = $state.raw<Beyond>({})
+  /** Things shown only once on this device, such as the greeting and the question about reminders. */
+  seen = $state.raw<string[]>([])
+  /** When the shared posts were last fetched, for "Offline, saved 8:10 AM". 0 if never. */
+  fetched = $state(0)
   ready = $state(false)
   /** False when this browser won't let us save, e.g. some private windows. */
   saving = $state(true)
@@ -61,7 +65,7 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner, beyond, calendar] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'calendar'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched, calendar] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched', 'calendar'].map((k) => db.settings.get(k)))
       this.calendar = cleanPrefs(calendar?.value)
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
@@ -69,6 +73,8 @@ class Store {
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.beyond = cleanBeyond(beyond?.value)
+      if (Array.isArray(seen?.value)) this.seen = seen.value
+      if (typeof fetched?.value === 'number') this.fetched = fetched.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
@@ -180,6 +186,8 @@ class Store {
     this.#whose((await db.settings.get('owner'))?.value)
     await sync(db)
     ;[this.shared, this.schemes, this.resources, this.breaks] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray(), db.breaks.toArray()])
+    this.fetched = Date.now()
+    this.#set('fetched', this.fetched)
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
@@ -231,11 +239,11 @@ class Store {
     if (this.saving) await db.settings.put({ key: 'profile', value: $state.snapshot(this.profile) }).catch(() => {})
     this.#later()
   }
-  /** Empties this device, grades included. Someone else's account, or a borrowed laptop. */
-  async clearDevice() {
+  /** Empties this device, grades included. Someone else's account, or a borrowed laptop. `then` is what to open with. */
+  async clearDevice(then = '') {
     clearTimeout(this.#soon)
     await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((t) => t.clear())))
-    location.reload()
+    location.replace(location.pathname + then)
   }
   /** Removes the account from the server. Everything on this device stays. */
   async deleteAccount() {
@@ -357,9 +365,22 @@ class Store {
     return this.#write([...this.courses.filter((c) => !ids.has(c.id)), ...list], () => db.courses.bulkPut(list))
   }
 
+  see(what: string) {
+    if (this.seen.includes(what)) return
+    this.seen = [...this.seen, what]
+    this.#set('seen', this.seen)
+  }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setCalendar(p: Prefs) { this.calendar = p; this.#set('calendar', p) }
+  /** Whether to ask about notifications now: only once, and only if they're off. Returns what to say, or null. */
+  async askPush(check: () => Promise<PushState>): Promise<PushState | null> {
+    if (!this.me || __PREVIEW__ || (await db.settings.get('askedPush').catch(() => null))?.value) return null
+    const s = await check().catch(() => 'unsupported' as const)
+    if (s !== 'off' && s !== 'install') return null
+    this.#set('askedPush', true)
+    return s
+  }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
   setBeyond(b: Beyond) { this.beyond = cleanBeyond({ ...this.beyond, ...b }); this.#set('beyond', this.beyond) }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }

@@ -21,4 +21,6 @@ export const OTHER: { grade: Grade; label: string }[] = [
 const ALL = new Set<string>([...LETTERS, ...OTHER.map((o) => o.grade)])
 
 export const isLetter = (g: Grade | null): g is Letter => g !== null && Object.hasOwn(POINTS, g)
+/** With a proper minus sign, for showing. */
+export const pretty = (g: Grade) => g.replace('-', '−')
 export const isGrade = (g: unknown): g is Grade => typeof g === 'string' && ALL.has(g)
