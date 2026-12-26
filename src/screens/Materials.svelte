@@ -2,7 +2,7 @@
   import { codeKey } from '../core/cgpa'
   import { allEvals, isPast, nowParts } from '../core/evals'
   import { examsOf, findEvals, findProfessors, professors } from '../core/materials'
-  import { findResources } from '../core/resources'
+  import { findResources, looksLikeCode } from '../core/resources'
   import { withShared } from '../core/shared'
   import type { Taken, Timetable } from '../core/timetable'
   import { browse, type Tab } from '../data/browse.svelte'
@@ -39,7 +39,12 @@
   const people = $derived(table ? professors(table, store.people) : [])
 
   const files = $derived(findResources(store.resources, { q, kind: browse.kind, year: browse.from || undefined, course: browse.course, sort: browse.sort === 'eval' ? 'year' : browse.sort }, titleOf))
-  const courses = $derived(q ? search(catalog, q, 60) : [])
+  const courses = $derived.by(() => {
+    const l = q ? search(catalog, q, 60) : []
+    // Someone who typed a whole code wants that course, not ones that nearly match.
+    const same = looksLikeCode(q) ? l.filter((e) => codeKey(e[0]).startsWith(codeKey(q))) : []
+    return same.length ? same : l
+  })
   const profs = $derived(findProfessors(people, q, q || !browse.profBranch ? undefined : browse.within(browse.profBranch, '')))
   // A search covers every course's evals, for the same reason it covers every course's files.
   const pool = $derived(browse.evalsOf === 'mine' && !q ? mine : browse.evalsOf === 'all' || browse.evalsOf === 'mine' ? every : every.filter((e) => browse.within(browse.evalsOf, '')(codeKey(e.code))))

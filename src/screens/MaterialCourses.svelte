@@ -1,6 +1,7 @@
 <script lang="ts">
   import { BRANCHES } from '../core/branches'
   import { codeKey } from '../core/cgpa'
+  import { branchOf } from '../core/roles'
   import { spaced } from '../core/resources'
   import { browse } from '../data/browse.svelte'
   import type { Entry } from '../data/catalog'
@@ -17,7 +18,14 @@
   const searching = $derived(!!browse.q.trim())
   const yours = $derived(store.courses.filter((c) => c.sem === store.sem && c.code))
   const inIt = $derived(browse.courseBranch ? browse.within(browse.courseBranch, browse.courseYear) : () => true)
-  const rest = $derived(searching ? found : catalog.filter((e) => { const k = codeKey(e[0]); return !browse.mine.has(k) && inIt(k) }))
+  const rest = $derived.by(() => {
+    if (searching) return found
+    const l = catalog.filter((e) => { const k = codeKey(e[0]); return !browse.mine.has(k) && inIt(k) })
+    // A branch also takes other departments' courses. Its own come first.
+    const own = BRANCHES.find((b) => b[0] === browse.courseBranch)?.[2] ?? []
+    const other = (e: Entry) => +!own.includes(branchOf(codeKey(e[0])) ?? '')
+    return own.length ? l.sort((a, b) => other(a) - other(b)) : l
+  })
   const branch = $derived(BRANCHES.find((b) => b[0] === browse.courseBranch)?.[1] ?? 'All courses')
   const units = (u: number | null) => (u ? `, ${u} ${u === 1 ? 'unit' : 'units'}` : '')
 </script>

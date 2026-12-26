@@ -28,10 +28,18 @@
     try { await r.report(reporting!.id, reason); reporting = null; store.say('Reported. Someone will check it.') } catch (e) { error = (e as Error).message }
     busy = false
   }
+  /** After sending or editing theirs from further down, show them where it went. */
+  let card = $state<HTMLElement>()
+  let seen = r.mine?.version
+  $effect(() => {
+    const v = r.mine?.version
+    if (v !== seen && v) card?.scrollIntoView({ block: 'center' })
+    seen = v
+  })
 </script>
 
 <Page title="Reviews" above={title} {onclose}>
-  {#if r.mine}<MyReviewCard {r} {onwrite} />{/if}
+  <div class="mine" bind:this={card}>{#if r.mine}<MyReviewCard {r} {onwrite} />{/if}</div>
   <ReviewSummary list={shown} />
   <div class="row">
     {#if profs.length}<Pick id="rv-prof" label="Taught by" options={[['', 'Any professor'], ...profs.map((p) => [p, p] as const)]} value={prof} onpick={(p) => (prof = p)} />{/if}
@@ -61,11 +69,12 @@
 {/if}
 
 <style>
+  .mine:empty { display: none; }
   article { padding: var(--s4) 0 var(--s1); border-top: 1px solid var(--line); background: var(--bg); }
   .by { display: flex; align-items: center; gap: var(--s3); line-height: 1.3; } .by p b { font-weight: 600; }
   .stars { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); font-size: 1.375rem; }
   .text { margin-block: var(--s3) var(--s2); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
   .by + .small { margin-top: var(--s3); }
   .report { min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-  .bar { position: sticky; inset-block-end: calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); margin-inline: calc(-1 * var(--s5)); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; }
+  .bar { position: sticky; inset-block-end: 0; margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: grid; }
 </style>

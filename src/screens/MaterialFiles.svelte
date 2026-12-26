@@ -48,7 +48,7 @@
     <div class="cols">
       {#each groups as g (g.course)}
         <section animate:flip={shuffle()}>
-          <div class="head"><Mark code={g.course} size={30} /><h2>{nameOf(g.course)}</h2>{#if g.next}<span class="tag">{g.next.kind} {whenText(g.next).replace(/^\d/, 'in $&').toLowerCase()}</span>{/if}
+          <div class="head"><Mark code={g.course} size={30} /><h2><button onclick={() => (open.course = g.course)}>{nameOf(g.course)}</button></h2>{#if g.next}<span class="tag">{g.next.kind} {whenText(g.next).replace(/^\d/, 'in $&').toLowerCase()}</span>{/if}
             {#if g.files.length > FEW}<button class="all" aria-label="All {g.files.length} files for {nameOf(g.course)}" onclick={() => browse.files(g.course)}>All {g.files.length}</button>{/if}</div>
           <ul>{#each g.files.slice(0, FEW) as r (r.id)}<ResourceRow {r} />{/each}</ul>
         </section>
@@ -67,11 +67,13 @@
 {#if filtering}<FileFilters {years} {titleOf} count={found.length} onclose={() => (filtering = false)} />{/if}
 
 <style>
-  .chips .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s3); font-size: 0.9375rem; }
-  .who { max-width: 100%; } .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s5) * -1); padding-inline: var(--s5); }
+  .chips .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s3); font-size: 0.9375rem; }
+  .who { max-width: 220px; } .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cols { display: grid; gap: var(--s4) var(--s6); }
-  .head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .head { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-block: var(--s1); }
   h2 { font-size: var(--t-body); }
+  h2 button { min-height: 44px; padding: 0; font: inherit; text-align: start; }
   .tag { flex: none; padding: 4px 8px; background: var(--eval); color: var(--on-eval); font-size: var(--t-small); font-weight: 700; line-height: 1.2; }
   .all { flex: none; margin-inline-start: auto; min-height: 44px; padding: 0; font-size: 0.9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   ul { margin: 0; padding: 0; list-style: none; }
