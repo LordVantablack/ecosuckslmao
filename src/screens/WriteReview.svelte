@@ -72,7 +72,7 @@
 </Page>
 
 <style>
-  label { gap: 6px; }
+  label { gap: 6px; font-weight: 600; }
   form { display: grid; gap: 22px; margin-top: 2px; }
   section { display: grid; gap: 10px; }
   h2 { font-size: var(--t-body); line-height: normal; } h2 span { font-weight: 500; color: var(--ink-soft); }

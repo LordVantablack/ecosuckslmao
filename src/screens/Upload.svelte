@@ -149,7 +149,7 @@
 </Page>
 
 <style>
-  .in { display: grid; } label { gap: 6px; } .share { margin-top: 24px; }
+  .in { display: grid; } label { gap: 6px; font-weight: 600; } .share { margin-top: 24px; }
   .btn { min-height: 52px; font-size: var(--t-body); } .big { min-height: 64px; font-size: 1.1875rem; } .big:not(.pick) { min-height: 52px; font-size: var(--t-body); }
   .pick { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--s2); font-weight: 700; color: var(--bg); cursor: pointer; text-align: center; }
   .pick input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }

@@ -50,7 +50,7 @@
 </Sheet>
 
 <style>
-  .all { display: grid; gap: var(--s4); padding-top: var(--s1); } label { gap: 6px; }
+  .all { display: grid; gap: var(--s4); padding-top: var(--s1); } label { gap: 6px; font-weight: 600; }
   h3 { margin-bottom: var(--s2); font-size: 0.9375rem; font-weight: 600; }
   .row .btn { min-height: 44px; padding: 0 14px; font-size: 0.9375rem; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }

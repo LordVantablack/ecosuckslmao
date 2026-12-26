@@ -50,7 +50,7 @@
 </div>
 
 <style>
-  label { gap: 6px; }
+  label { gap: 6px; font-weight: 600; }
   .form { display: grid; gap: 22px; } .two + label { margin-top: -4px; }
   section { display: grid; gap: 10px; }
   h3 { line-height: normal; font-size: var(--t-body); font-weight: 700; }
