@@ -66,6 +66,5 @@ export const ACTIONS: Record<string, string> = {
   'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'took down the upload',
   'resource.publish': 'added', 'resource.keep': 'kept the reported upload', 'resource.restore': 'put back',
   'seating.remove': 'removed a seating plan for', 'seating.keep': 'kept a reported seating plan for',
-  'break.add': 'set no classes for', 'break.edit': 'changed the days with no classes for', 'break.remove': 'removed the days with no classes for',
   'review.approve': 'approved a review of', 'review.reject': 'turned down a review of', 'review.hide': 'hid a review of', 'review.keep': 'kept a reported review of',
 }
