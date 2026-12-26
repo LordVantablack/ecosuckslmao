@@ -5,10 +5,11 @@ import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
+import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
-import { RemoteError, deleteAccount, edit, forget, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Me } from './remote'
+import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
@@ -21,6 +22,10 @@ class Store {
   /** What others have posted, for every course. withShared picks out yours. */
   shared = $state.raw<SharedEval[]>([])
   schemes = $state.raw<SharedScheme[]>([])
+  /** Handouts, notes and papers for every course, so searching them works offline. */
+  resources = $state.raw<Resource[]>([])
+  /** Your own uploads, and any you can approve or fix. Fetched when a screen needs it. */
+  handling = $state.raw<Handling>({ mine: [], waiting: [], reported: [], gone: [] })
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
   /** Name, branch and so on, the same on every device. `done` says setup is finished. */
@@ -53,7 +58,7 @@ class Store {
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
-      ;[this.shared, this.schemes, this.passes] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray()])
+      ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => { this.evals = l; this.#later() }, error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => { this.courses = sort(l); this.#later() }, error: () => (this.saving = false) })
@@ -121,7 +126,7 @@ class Store {
     const owner = (await db.settings.get('owner'))?.value as string | undefined
     this.other = owner && owner !== this.me.email && (this.courses.length || this.evals.length) ? owner : null
     await sync(db)
-    ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
+    ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
@@ -211,6 +216,8 @@ class Store {
     this.#set('me', null)
     this.shared = []
     this.schemes = []
+    this.resources = []
+    this.handling = { mine: [], waiting: [], reported: [], gone: [] }
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
   async share(c: Course) {
@@ -227,6 +234,19 @@ class Store {
     await this.#fresh(() => removeScheme(s))
     this.schemes = this.schemes.filter((x) => x.course !== s.course)
     if (this.saving) await db.schemes.delete(s.course).catch(() => {})
+  }
+  async loadHandling() { this.handling = await handled() }
+  /** Runs a change to a resource, shows its result at once, and refreshes the approval lists. Throws a RemoteError fit to show. */
+  async handle(run: () => Promise<Handled | {}>): Promise<Handled | null> {
+    const out = await this.#fresh(run)
+    const r = 'state' in out ? out : null
+    if (r) {
+      const { state, reason, by, mine, ...plain } = r
+      this.resources = [...this.resources.filter((x) => x.id !== r.id), ...(state === 'live' ? [plain] : [])]
+      if (this.saving) await Promise.resolve(state === 'live' ? db.resources.put(plain) : db.resources.delete(r.id)).catch(() => {})
+    }
+    await this.loadHandling().catch(() => {})
+    return r
   }
   /** If someone else got there first, fetches their version before passing the error on. */
   async #fresh<T>(run: () => Promise<T>): Promise<T> {

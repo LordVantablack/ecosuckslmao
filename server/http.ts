@@ -3,6 +3,10 @@ import type { Job } from './notify'
 export interface Env {
   DB: D1Database
   JOBS: Queue<Job>
+  /** Shared PDFs */
+  FILES: R2Bucket
+  /** Stops uploads sooner than the built-in limit, in MB */
+  FILE_LIMIT_MB?: string
   /** The app's address, so push services know who to contact */
   SITE: string
   VAPID_PUBLIC_KEY: string
@@ -18,7 +22,7 @@ export interface Env {
 
 /** An error whose message is fit to show the student. */
 export class Fail extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
+  constructor(readonly status: number, message: string, /** sent along with the message */ readonly more: object = {}) { super(message) }
 }
 
 export const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>

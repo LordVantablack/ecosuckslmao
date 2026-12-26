@@ -1,9 +1,14 @@
 <script lang="ts">
   import { store } from './data/store.svelte'
+  import { open } from './data/open.svelte'
   import Calendar from './screens/Calendar.svelte'
+  import CoursePage from './screens/CoursePage.svelte'
   import More from './screens/More.svelte'
   import Planner from './screens/Planner.svelte'
+  import ResourceSheet from './screens/ResourceSheet.svelte'
+  import Search from './screens/Search.svelte'
   import Semester from './screens/Semester.svelte'
+  import Upload from './screens/Upload.svelte'
   let tab = $state<'grades' | 'plan' | 'calendar' | 'more'>('grades')
   const tabs = [['grades', 'Grades'], ['plan', 'Plan'], ['calendar', 'Calendar'], ['more', 'More']] as const
   function go(t: typeof tab) { tab = t; scrollTo(0, 0) }
@@ -47,6 +52,11 @@
 <nav aria-label="Sections">
   {#each tabs as [id, name]}<button class={id} aria-current={tab === id ? 'page' : undefined} onclick={() => go(id)}>{name}</button>{/each}
 </nav>
+
+{#if open.search}<Search onclose={() => (open.search = false)} />{/if}
+{#if open.course}{#key open.course}<CoursePage code={open.course} onclose={() => (open.course = null)} />{/key}{/if}
+{#if open.upload}<Upload course={typeof open.upload === 'string' ? open.upload : ''} onclose={() => (open.upload = false)} />{/if}
+{#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 
 <div class="toast" role="status">
   {#if store.toast}<div><span>{store.toast.text}</span>{#if store.toast.undo}<button onclick={() => { store.toast?.undo?.(); store.hush() }}>Undo</button>{/if}</div>{/if}

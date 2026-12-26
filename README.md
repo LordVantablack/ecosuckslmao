@@ -65,8 +65,8 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - The marks screen offers a shared setup that differs from the student's own, listing scores that wouldn't fit, and lets people who can post share or remove one (`store.share`, `store.unshare`). It appears once `store.pull()` has run, which also sets `store.me`. Average notifications open `/?marks=<course>`.
 - Schemes can't be flagged yet, only posts can.
 - For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open.
-- Not built: file uploads for shared posts.
-- To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+- Not built: file uploads for shared evals.
+- To deploy: create the D1 database, the `cg-files` R2 bucket and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 
 ## Anonymous course reviews
 `server/reviews.ts`, `src/data/passes.ts` and `src/screens/Reviews.svelte`, which takes a course `code` and works for any course. `ReviewQueue.svelte` is where reviews are approved.
@@ -81,6 +81,16 @@ What this can't hide:
 - Someone could be guessed from their writing, or because few people took the course. The app warns the writer when fewer than 5 people have it.
 - Cloudflare can restore old copies of the database. If someone signs up and writes a review within minutes, comparing copies could suggest who it was.
 - An approver can't tell when a review is their own.
+
+## Notes and papers
+Handouts, notes and past papers by course (`src/core/resources.ts`, `server/resources.ts`). Files are in Cloudflare R2 and need sign-in to open.
+- **Who:** any student can send one. People who can approve uploads for its course (`canApproveUploads`) approve it, and their own go up at once.
+- **What:** PDFs up to 10 MB, photos (made into one PDF) and links. The phone redraws big scans at about 140 dots per inch before sending, which is what makes the storage last.
+- **Checks:** the phone opens each PDF and refuses ones with a password, a script, files packed inside, over 400 pages, or that take over 20 seconds. The server checks both ends of the file and its hash, and never unpacks anything. The approver's phone repeats the full check, because someone could skip the first one.
+- **Repeats:** exact copies, a shrunk copy of the same original, and the same link written differently are blocked. A PDF whose text nearly matches another is questioned, not blocked.
+- **Search:** every phone holds the list, with up to 80 main words from each PDF, so search works offline and the server isn't told what anyone looks for. Scans have no text, so they're found only by their details.
+- **Limits:** uploads stop at 9.5 GB, under R2's free 10 GB. `FILE_LIMIT_MB` lowers that. R2 counts everything in the account, so don't share it with other projects. A removed file can be put back for 30 days, then it's deleted.
+- Branch filters use the placeholder charts in `src/data/usual.json`, plus every course with the branch's own code.
 
 ## Marks
 `src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.

@@ -1,6 +1,7 @@
 import type { Eval } from '../core/evals'
 import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
+import type { Details, Handled, Resource, ResourceChange, State } from '../core/resources'
 import type { Marks } from '../core/marks'
 import type { MyReview, QueuedReview, Review, ReviewBody } from '../core/reviews'
 import type { SharedEval, SharedPost } from '../core/shared'
@@ -10,18 +11,18 @@ export interface Me { email: string; name: string; admin: boolean; roles: HeldRo
 
 /** `status` 0 means the server couldn't be reached. The message is fit to show. */
 export class RemoteError extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
+  constructor(readonly status: number, message: string, /** anything else the server said */ readonly more: any = {}) { super(message) }
 }
 
 export async function call<T>(method: string, path: string, body?: unknown, extra: RequestInit = {}): Promise<T> {
   let r: Response
   try {
-    r = await fetch(`/api/${path}`, { ...extra, method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
+    r = await fetch(`/api/${path}`, { ...extra, method, ...(body === undefined ? {} : body instanceof Blob ? { body } : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
   } catch {
     throw new RemoteError(0, 'You’re offline. Try again when you’re connected.')
   }
   const data = (await r.json().catch(() => null)) as any
-  if (!r.ok || data === null) throw new RemoteError(r.status, data?.error ?? 'The server isn’t answering. Try again soon.')
+  if (!r.ok || data === null) throw new RemoteError(r.status, data?.error ?? 'The server isn’t answering. Try again soon.', data ?? {})
   return data
 }
 
@@ -46,6 +47,22 @@ export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET
 export const shareScheme = (code: string, m: Marks, old?: SharedScheme) => call<SharedScheme>('PUT', `schemes/${encodeURIComponent(code)}`, { ...toScheme(m), version: old?.version ?? 0 })
 export const removeScheme = (s: SharedScheme) => call<{}>('DELETE', `schemes/${s.course}`, { version: s.version })
 
+/** What's sent before a file: enough to catch repeats without uploading anything. */
+export interface FileFacts { sha: string; from: string; size: number; pages: number; terms: string; sketch: number[] | null }
+export type Handling = Record<'mine' | 'waiting' | 'reported' | 'gone', Handled[]>
+export const handled = () => call<Handling>('GET', 'resources/handled')
+/** `different` says the person has checked it isn't the look-alike the server found. */
+export const addLink = (d: Details, url: string) => call<Handled>('POST', 'resources', { ...d, url })
+export async function addFile(d: Details, file: FileFacts, bytes: Uint8Array, different = false): Promise<Handled> {
+  const { id } = await call<{ id: string }>('POST', 'resources', { ...d, file, different })
+  return call<Handled>('PUT', `resources/${id}/file`, new Blob([bytes as BlobPart], { type: 'application/pdf' }))
+}
+export const editResource = (r: Resource, d: Details) => call<Handled>('PUT', `resources/${r.id}`, { ...d, version: r.version })
+export const decideResource = (r: Resource, state: Exclude<State, 'waiting'>, reason = '') => call<Handled>('PUT', `resources/${r.id}/state`, { state, reason, version: r.version })
+export const withdraw = (r: Resource) => call<{}>('DELETE', `resources/${r.id}`)
+export const reportResource = (id: string, reason: string) => call<{}>('POST', `resources/${id}/flags`, { reason })
+export const resourceReports = (id: string) => call<{ reason: string; at: number }[]>('GET', `resources/${id}/flags`)
+export const fileUrl = (r: Resource) => r.url ?? `/api/resources/${r.id}/file`
 /** Proof that this phone was given a pass for a course. It never says whose phone. */
 export interface Proof { course: string; secret: string; pass: string }
 export const passes = (l: { course: string; blinded: string }[]) => call<{ course: string; stamped: string | null }[]>('POST', 'reviews/passes', { passes: l })
@@ -82,6 +99,16 @@ export async function sync(db: CgDb): Promise<void> {
     })
     more = page.more
   }
+  for (let more = true; more; ) {
+    const since = Number((await db.settings.get('resourcesSince'))?.value ?? 0)
+    const page = await call<{ resources: ResourceChange[]; next: number; more: boolean }>('GET', `resources?since=${since}`)
+    await db.transaction('rw', db.resources, db.settings, async () => {
+      await db.resources.bulkDelete(page.resources.filter((r) => 'deleted' in r).map((r) => r.id))
+      await db.resources.bulkPut(page.resources.filter((r): r is Resource => !('deleted' in r)))
+      await db.settings.put({ key: 'resourcesSince', value: page.next })
+    })
+    more = page.more
+  }
 }
 
 /** Shared posts go. Grades and your own evals stay. */
@@ -93,5 +120,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', db.shared, db.schemes, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince']) })
+  await db.transaction('rw', db.shared, db.schemes, db.resources, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince']) })
 }

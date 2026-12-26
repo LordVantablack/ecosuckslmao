@@ -2,6 +2,7 @@ import { exportJWK, generateKeyPair, createLocalJWKSet, SignJWT } from 'jose'
 import { startSignIn } from './auth'
 import { handle } from './index'
 import type { Env } from './http'
+import { tidy } from './resources'
 import { remind, run, type Job } from './notify'
 
 /**
@@ -13,7 +14,7 @@ const PEOPLE = {
   president: { name: 'CS president', note: 'Looks after CS third year, and picks the two reps' },
   rep2: { name: 'Second-year rep', note: 'Only once the president adds rep2@goa.bits-pilani.ac.in' },
   rep1: { name: 'First-year rep', note: 'Only once the president adds rep1@goa.bits-pilani.ac.in' },
-  student: { name: 'Student', note: 'Can only read and report mistakes' },
+  student: { name: 'Student', note: 'Can read, report mistakes, and send notes and papers for approval' },
   outsider: { name: 'Outsider', note: 'Not a BITS account, so sign-in should be refused' },
 }
 const google = generateLater()
@@ -79,6 +80,6 @@ export default {
     const route = `${req.method} ${new URL(req.url).pathname}`
     return plainCookies(await (route === 'GET /api/auth/start' ? choose(req, env) : route === 'POST /api/local/sign-in' ? pretend(req, env) : handle(req, env)))
   },
-  scheduled: (_, env) => remind(env, Date.now()),
+  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()) },
   queue: async (batch, env) => { for (const m of batch.messages) await run(env, m.body) },
 } satisfies ExportedHandler<Env, Job>

@@ -1,0 +1,241 @@
+import { MAX_FILE, SKETCH, canManage, cleanDetails, cleanLink, cleanTerms, label, linkKey, pdfProblem, spaced, whenOf, type Details, type Handled, type Resource, type ResourceChange, type State } from '../src/core/resources'
+import { canApproveUploads } from '../src/core/roles'
+import type { User } from './auth'
+import { Fail, type Env } from './http'
+import { logged } from './log'
+
+/** Cloudflare gives 10 GB free, so uploads stop before it. FILE_LIMIT_MB can lower this. */
+const LIMIT = 9_500_000_000
+const HOUR = 3600000
+const DAY = 24 * HOUR
+/** A removed file can be put back for this long. Then it's deleted for good. */
+const KEEP = 30 * DAY
+const PAGE = 500
+
+interface Row { id: string; seq: number | null; version: number; state: State | 'sending'; body: string; same: string; sha: string | null; terms: string; url: string | null; size: number; pages: number | null; created_by: string; created_at: number; updated_at: number; reason: string; by: string; flags: number }
+const SELECT = `SELECT r.*, u.name AS by, (SELECT COUNT(*) FROM resource_flags f WHERE f.resource = r.id) AS flags FROM resources r JOIN users u ON u.id = r.created_by`
+const NEXT = '(SELECT COALESCE(MAX(seq), 0) + 1 FROM resources)'
+
+const details = (r: Row): Details => JSON.parse(r.body)
+function show(r: Row, u: User): Resource {
+  const d = details(r)
+  return { ...d, id: r.id, version: r.version, at: r.created_at, ...(r.url ? { url: r.url } : { size: r.size }), ...(r.pages ? { pages: r.pages } : {}), ...(r.terms ? { terms: r.terms } : {}), ...(canManage(u, d) ? { flags: r.flags } : {}) }
+}
+const handled = (r: Row, u: User): Handled => ({ ...show(r, u), state: r.state as State, reason: r.reason, by: r.by, mine: r.created_by === u.id })
+const named = (d: Details) => `${d.courses.map(spaced).join(', ')} ${label(d)}, ${whenOf(d)}`
+/** Students' own uploads aren't logged, only what's done by people with a role. It goes under a course they look after. */
+const note = (env: Env, u: User, action: string, d: Details, now: number, detail = '') =>
+  logged(env, u, { action, course: d.courses.find((c) => canApproveUploads(u, c)) ?? d.courses[0]!, target: named(d), detail }, now)
+
+async function find(env: Env, id: string) {
+  const r = await env.DB.prepare(`${SELECT} WHERE r.id = ? AND r.state != 'sending'`).bind(id).first<Row>()
+  if (!r) throw new Fail(404, 'That’s no longer here.')
+  return r
+}
+const stale = () => new Fail(409, 'Someone else just changed this. Check it again first.')
+
+/** Every public one changed since `since`. The phone does the searching, so the server isn't told what anyone looks for. */
+export async function listResources(env: Env, u: User, since: number) {
+  const { results } = await env.DB.prepare(`${SELECT} WHERE r.seq > ? ORDER BY r.seq LIMIT ${PAGE}`).bind(since).all<Row>()
+  return { resources: results.map((r): ResourceChange => (r.state === 'live' ? show(r, u) : { id: r.id, deleted: true })), next: results.at(-1)?.seq ?? since, more: results.length === PAGE }
+}
+
+/** What this person has to deal with, and what happened to their own uploads. */
+export async function listHandled(env: Env, u: User) {
+  const manages = u.admin || u.roles.length > 0
+  const [mine, waiting, reported, gone] = await env.DB.batch<Row>([
+    env.DB.prepare(`${SELECT} WHERE r.created_by = ? AND r.state != 'sending' ORDER BY r.created_at DESC LIMIT 50`).bind(u.id),
+    env.DB.prepare(`${SELECT} WHERE ? AND r.state = 'waiting' ORDER BY r.updated_at LIMIT 300`).bind(+manages),
+    env.DB.prepare(`${SELECT} WHERE ? AND r.state = 'live' AND r.id IN (SELECT resource FROM resource_flags) LIMIT 300`).bind(+manages),
+    env.DB.prepare(`${SELECT} WHERE ? AND r.state IN ('removed', 'rejected') AND (r.size > 0 OR r.url IS NOT NULL) ORDER BY r.updated_at DESC LIMIT 100`).bind(+manages),
+  ])
+  const yours = (l: typeof mine) => l!.results.filter((r) => canManage(u, details(r))).map((r) => handled(r, u))
+  return { mine: mine!.results.map((r) => handled(r, u)), waiting: yours(waiting), reported: yours(reported), gone: yours(gone) }
+}
+
+function read(x: any, now: number): Details {
+  const d = cleanDetails(x, new Date(now))
+  if (typeof d === 'string') throw new Fail(400, d)
+  return d
+}
+
+/**
+ * Step one of an upload: the details, and for a file its size and hash. Repeats are caught here, before anything is sent.
+ * A link is finished at this point. A file then goes to sendFile.
+ */
+export async function addResource(env: Env, u: User, x: any, now: number) {
+  const d = read(x, now)
+  const link = x.url === undefined ? null : cleanLink(x.url)
+  if (x.url !== undefined && !link) throw new Fail(400, 'That link doesn’t look right.')
+  const f = x.file
+  if (!link && (!/^[\da-f]{64}$/.test(f?.sha) || !Number.isInteger(f?.size) || f.size < 1)) throw new Fail(400, 'Add a PDF, photos or a link.')
+  if (!link && f.size > MAX_FILE) throw new Fail(413, `That’s over ${MAX_FILE / 1048576} MB. Share it as a link instead.`)
+  const parts: number[] = !link && Array.isArray(f.sketch) && f.sketch.length === SKETCH && f.sketch.every((n: unknown, k: number) => Number.isInteger(n) && Math.floor((n as number) / 2 ** 32) === k) ? f.sketch : []
+  if (!link && f.from !== undefined && !/^[\da-f]{64}$/.test(f.from)) throw new Fail(400, 'That file wasn’t read properly. Choose it again.')
+  const pages = !link && Number.isInteger(f.pages) && f.pages > 0 && f.pages < 10000 ? (f.pages as number) : null
+  const sha: string | null = link ? null : f.sha
+  const same: string = link ? `link:${linkKey(link)}` : f.from ?? f.sha
+
+  await sweep(env, now, same, u.id)
+  const twin = await env.DB.prepare(`${SELECT} WHERE (r.same IN (?1, ?2) OR r.sha IN (?1, ?2)) AND r.state IN ('sending', 'waiting', 'live')`).bind(same, sha ?? same).first<Row>()
+  if (twin) throw repeat(twin)
+  // Not proof: a handout barely changes from year to year. So this only asks, and expects a perfect match across years.
+  if (parts.length && x.different !== true) {
+    const { results } = await env.DB.prepare(`SELECT r.*, COUNT(*) AS hits FROM resource_sketch s JOIN resources r ON r.id = s.resource WHERE s.part IN (${parts.map(() => '?')}) AND r.state IN ('waiting', 'live') GROUP BY r.id HAVING hits >= 12 ORDER BY hits DESC LIMIT 10`).bind(...parts).all<Row & { hits: number }>()
+    const alike = results.find((r) => r.hits === SKETCH || details(r).year === d.year)
+    if (alike) throw new Fail(409, `This says nearly the same as something already ${alike.state === 'live' ? 'here' : 'waiting for approval'}: ${named(details(alike))}.`, { alike: true })
+  }
+
+  const trusted = d.courses.every((c) => canApproveUploads(u, c))
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS today, (SELECT COUNT(*) FROM resources WHERE created_by = ?1 AND state = 'waiting') AS waiting FROM resources WHERE created_by = ?1 AND created_at > ?2`).bind(u.id, now - DAY).first<{ today: number; waiting: number }>())!
+  if (n.today >= (trusted ? 300 : 30)) throw new Fail(429, 'That’s a lot for one day. Send the rest tomorrow.')
+  if (!trusted && n.waiting >= 20) throw new Fail(429, 'You have 20 uploads waiting for approval. Send more once those are checked.')
+
+  const id = crypto.randomUUID()
+  const state = !link ? 'sending' : trusted ? 'live' : 'waiting'
+  const limit = Math.min(LIMIT, (Number(env.FILE_LIMIT_MB) || Infinity) * 1e6)
+  const add = env.DB.prepare(`INSERT INTO resources (id, seq, state, body, same, sha, url, size, pages, created_by, created_at, updated_at, terms)
+    SELECT ?1, ${state === 'live' ? NEXT : 'NULL'}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?12 WHERE ?7 = 0 OR (SELECT COALESCE(SUM(size), 0) FROM resources) + ?7 <= ?11`)
+    .bind(id, state, JSON.stringify(d), same, sha, link?.href ?? null, link ? 0 : f.size, pages, u.id, now, limit, link ? '' : cleanTerms(f.terms))
+  const [done] = await env.DB.batch([add, ...(state === 'live' ? [note(env, u, 'resource.publish', d, now)] : [])]).catch(async (e) => {
+    if (String(e).includes('UNIQUE') && String(e).includes('resources.same')) throw repeat(await env.DB.prepare(`${SELECT} WHERE r.same = ? AND r.state IN ('sending', 'waiting', 'live')`).bind(same).first<Row>())
+    throw e
+  })
+  if (done!.meta.changes && parts.length) await env.DB.prepare(`INSERT INTO resource_sketch (part, resource) VALUES ${parts.map((_, i) => `(?${i + 2}, ?1)`)}`).bind(id, ...parts).run()
+  if (!done!.meta.changes) throw new Fail(507, 'Storage is full, so new files are off for now. You can still share a link.')
+  return link ? handled(await find(env, id), u) : { id }
+}
+function repeat(r: Row | null) {
+  if (!r || r.state === 'sending') return new Fail(409, 'Someone is uploading this right now.')
+  return new Fail(409, `Already ${r.state === 'live' ? 'here' : 'sent, and waiting for approval'}: ${named(details(r))}.`)
+}
+
+/** Step two: the bytes. R2 refuses them if they don't match the hash from step one. */
+export async function sendFile(env: Env, u: User, id: string, req: Request, now: number) {
+  const r = await env.DB.prepare(`${SELECT} WHERE r.id = ? AND r.state = 'sending' AND r.created_by = ?`).bind(id, u.id).first<Row>()
+  if (!r) throw new Fail(404, 'That upload took too long. Try it again.')
+  if (Number(req.headers.get('content-length')) !== r.size) throw new Fail(400, 'That file changed while it was being sent. Choose it again.')
+  const bytes = new Uint8Array(await req.arrayBuffer())
+  const wrong = bytes.length !== r.size ? 'Only part of that file arrived. Try again.' : pdfProblem(bytes)
+  if (wrong) { await drop(env, [id]); throw new Fail(400, wrong) }
+  try {
+    await env.FILES.put(id, bytes, { sha256: r.sha!, httpMetadata: { contentType: 'application/pdf' } })
+  } catch (e) {
+    console.error(e)
+    await drop(env, [id])
+    throw new Fail(400, 'That file didn’t arrive in one piece. Try again.')
+  }
+  const d = details(r)
+  const trusted = d.courses.every((c) => canApproveUploads(u, c))
+  const [done] = await env.DB.batch([
+    env.DB.prepare(`UPDATE resources SET state = ?, seq = ${trusted ? NEXT : 'NULL'}, updated_at = ? WHERE id = ? AND state = 'sending'`).bind(trusted ? 'live' : 'waiting', now, id),
+    ...(trusted ? [note(env, u, 'resource.publish', d, now)] : []),
+  ])
+  if (!done!.meta.changes) { await env.FILES.delete(id); throw new Fail(404, 'That upload took too long. Try it again.') }
+  return handled(await find(env, id), u)
+}
+
+/** Anyone signed in can open a public one. Others are only for whoever sent it and whoever can approve it. */
+export async function openFile(env: Env, u: User, id: string): Promise<Response> {
+  const r = await find(env, id)
+  if (r.state !== 'live' && r.created_by !== u.id && !canManage(u, details(r))) throw new Fail(404, 'That’s no longer here.')
+  const o = r.url ? null : await env.FILES.get(id)
+  if (!o) throw new Fail(404, 'That file has been deleted.')
+  const name = named(details(r)).replace(/[^\w ,.-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 120)
+  return new Response(o.body, {
+    headers: {
+      'content-type': 'application/pdf', 'content-length': String(o.size), 'content-disposition': `inline; filename="${name}.pdf"`,
+      'x-content-type-options': 'nosniff', 'cache-control': r.state === 'live' ? 'private, max-age=86400' : 'no-store',
+    },
+  })
+}
+
+export async function editResource(env: Env, u: User, id: string, x: any, now: number) {
+  const r = await find(env, id)
+  const old = details(r)
+  const d = read(x, now)
+  if (!canManage(u, old) || !canManage(u, d)) throw new Fail(403, 'You can’t change this one.')
+  if (x.version !== r.version) throw stale()
+  const [done] = await env.DB.batch([
+    env.DB.prepare(`UPDATE resources SET body = ?, version = version + 1, seq = ${r.seq === null ? 'NULL' : NEXT} WHERE id = ? AND version = ?`).bind(JSON.stringify(d), id, r.version),
+    note(env, u, 'resource.edit', old, now, `Now ${named(d)}`),
+  ])
+  if (!done!.meta.changes) throw stale()
+  return handled(await find(env, id), u)
+}
+
+const MOVES: Record<string, { to: State; action: string; why?: boolean }> = {
+  'waiting live': { to: 'live', action: 'resource.approve' },
+  'waiting rejected': { to: 'rejected', action: 'resource.reject', why: true },
+  'live removed': { to: 'removed', action: 'resource.remove', why: true },
+  'live live': { to: 'live', action: 'resource.keep' }, // the reports were wrong
+  'removed live': { to: 'live', action: 'resource.restore' },
+  'rejected live': { to: 'live', action: 'resource.restore' },
+}
+/** Approve, turn down, remove, put back, or clear reports. */
+export async function decideResource(env: Env, u: User, id: string, x: any, now: number) {
+  const r = await find(env, id)
+  const d = details(r)
+  if (!canManage(u, d)) throw new Fail(403, 'You can’t decide on this one.')
+  const move = MOVES[`${r.state} ${x?.state}`]
+  if (!move || x.version !== r.version) throw stale()
+  const reason = move.why ? String(x.reason ?? '').trim() : ''
+  if (move.why && (!reason || reason.length > 200)) throw new Fail(400, 'Say why, in under 200 characters. The person who sent it will see this.')
+  if (!r.url && !r.size) throw new Fail(410, 'That file has been deleted for good.')
+  const [done] = await env.DB.batch([
+    env.DB.prepare(`UPDATE resources SET state = ?, reason = ?, version = version + 1, updated_at = ?, seq = ${move.to === 'rejected' && r.seq === null ? 'NULL' : NEXT} WHERE id = ? AND version = ?`).bind(move.to, reason, now, id, r.version),
+    note(env, u, move.action, d, now, reason),
+    env.DB.prepare('DELETE FROM resource_flags WHERE resource = ?').bind(id),
+  ]).catch((e) => { throw String(e).includes('resources.same') ? new Fail(409, 'The same thing has been added again since, so this can’t go back.') : e })
+  if (!done!.meta.changes) throw stale()
+  return handled(await find(env, id), u)
+}
+
+/** Someone taking back their own upload before anyone has approved it. */
+export async function withdraw(env: Env, u: User, id: string) {
+  const r = await find(env, id)
+  if (r.created_by !== u.id || r.state !== 'waiting') throw new Fail(403, 'You can only take back your own uploads, before they’re approved.')
+  const done = await env.DB.prepare("DELETE FROM resources WHERE id = ? AND state = 'waiting'").bind(id).run()
+  if (!done.meta.changes) throw stale()
+  await env.FILES.delete(id)
+}
+
+export async function flagResource(env: Env, u: User, id: string, reason: unknown, now: number) {
+  if (typeof reason !== 'string' || !reason.trim() || reason.length > 300) throw new Fail(400, 'Say what’s wrong, in under 300 characters.')
+  if ((await find(env, id)).state !== 'live') throw new Fail(404, 'That’s no longer here.')
+  await env.DB.prepare('INSERT INTO resource_flags (resource, user_id, reason, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO UPDATE SET reason = ?3, created_at = ?4').bind(id, u.id, reason.trim(), now).run()
+}
+/** Reasons only, never who sent them. */
+export async function resourceFlags(env: Env, u: User, id: string) {
+  if (!canManage(u, details(await find(env, id)))) throw new Fail(403, 'Only people who can edit this see its reports.')
+  return (await env.DB.prepare('SELECT reason, created_at AS at FROM resource_flags WHERE resource = ? ORDER BY created_at DESC LIMIT 100').bind(id).all()).results
+}
+
+async function drop(env: Env, ids: string[]) {
+  if (!ids.length) return
+  await env.FILES.delete(ids)
+  await env.DB.batch(ids.map((id) => env.DB.prepare("DELETE FROM resources WHERE id = ? AND state = 'sending'").bind(id)))
+}
+/** Clears uploads that never finished: anyone's after an hour, or your own at once if you're trying the same file again. */
+async function sweep(env: Env, now: number, same = '', user = '') {
+  const { results } = await env.DB.prepare("SELECT id FROM resources WHERE state = 'sending' AND (created_at < ? OR (same = ? AND created_by = ?)) LIMIT 50").bind(now - HOUR, same, user).all<{ id: string }>()
+  await drop(env, results.map((r) => r.id))
+}
+/** Runs with the reminders. Frees the space of files removed over 30 days ago. */
+export async function tidy(env: Env, now: number) {
+  await sweep(env, now)
+  const { results } = await env.DB.prepare("SELECT id FROM resources WHERE state IN ('rejected', 'removed') AND size > 0 AND updated_at < ? LIMIT 50").bind(now - KEEP).all<{ id: string }>()
+  if (!results.length) return
+  await env.FILES.delete(results.map((r) => r.id))
+  await env.DB.batch(results.map((r) => env.DB.prepare('UPDATE resources SET size = 0 WHERE id = ?').bind(r.id)))
+}
+
+/** For someone deleting their account: everything of theirs that isn't public goes, files included. */
+export async function forgetUploads(env: Env, u: User) {
+  const { results } = await env.DB.prepare("SELECT id FROM resources WHERE created_by = ? AND state != 'live'").bind(u.id).all<{ id: string }>()
+  for (let i = 0; i < results.length; i += 500) await env.FILES.delete(results.slice(i, i + 500).map((r) => r.id))
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM resource_flags WHERE user_id = ?').bind(u.id),
+    env.DB.prepare("DELETE FROM resources WHERE created_by = ? AND state != 'live'").bind(u.id),
+  ])
+}

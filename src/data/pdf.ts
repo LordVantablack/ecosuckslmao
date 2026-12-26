@@ -2,20 +2,24 @@ import { readSheet, type Bit, type Sheet } from '../core/sheet'
 
 const MAX = 10 * 1024 * 1024
 
+/** PDF.js, fetched the first time it's needed. */
+export async function loadPdf(): Promise<typeof import('pdfjs-dist')> {
+  try {
+    const url = new URL('./pdf/pdf.js', document.baseURI).href
+    const pdfjs = await import(/* @vite-ignore */ url)
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf/worker.js', document.baseURI).href
+    return pdfjs
+  } catch {
+    throw new Error('The PDF reader couldn’t load. Check your connection and try again.')
+  }
+}
+
 /** PDF.js is only fetched when someone imports a sheet. The file never leaves the device. */
 export async function openSheet(file: File): Promise<Sheet> {
   if (file.size > MAX) throw new Error('That file is too big to be a performance sheet.')
   const data = new Uint8Array(await file.arrayBuffer())
   if (!String.fromCharCode(...data.slice(0, 1024)).includes('%PDF')) throw new Error("That isn't a PDF. Download the performance sheet from ERP and try again.")
-  let pdfjs: typeof import('pdfjs-dist')
-  try {
-    const url = new URL('./pdf/pdf.js', document.baseURI).href
-    pdfjs = await import(/* @vite-ignore */ url)
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf/worker.js', document.baseURI).href
-  } catch {
-    throw new Error('The PDF reader couldn’t load. Check your connection and try again.')
-  }
-  const task = pdfjs.getDocument({ data, verbosity: 0 })
+  const task = (await loadPdf()).getDocument({ data, verbosity: 0 })
   try {
     const doc = await task.promise
     const bits: Bit[] = []

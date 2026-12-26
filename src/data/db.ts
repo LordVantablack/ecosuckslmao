@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Eval } from '../core/evals'
 import type { SharedScheme } from '../core/scheme'
+import type { Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import type { Pass } from './passes'
 import type { Course } from '../core/types'
@@ -20,6 +21,7 @@ export class CgDb extends Dexie {
   files!: Table<Attachment, string>
   shared!: Table<SharedEval, string>
   schemes!: Table<SharedScheme, string>
+  resources!: Table<Resource, string>
   synced!: Table<Synced, string>
   passes!: Table<Pass, string>
   constructor(name = 'cg') {
@@ -29,6 +31,7 @@ export class CgDb extends Dexie {
     this.version(3).stores({ shared: 'id' })
     this.version(4).stores({ schemes: 'course' })
     this.version(5).stores({ synced: 'key' })
+    this.version(6).stores({ resources: 'id' })
     this.version(7).stores({ passes: 'id' })
   }
 }
