@@ -77,6 +77,7 @@ describe('moving to the next semester', () => {
     expect(newSem(cs, '2-1', new Date(2026, 11, 26), '2026-12-16')).toBe('2-2')
     expect(newSem(cs, '2-2', new Date(2026, 11, 26), '2026-12-16')).toBe(null)
   })
+  it('never asks before the timetable has said when the last exam is', () => expect(newSem(cs, '2-1', new Date(2026, 11, 26), null)).toBe(null))
   it('waits for a late last exam, but not for one a whole semester away', () => {
     expect(newSem(cs, '2-1', new Date(2026, 11, 19), '2026-12-20')).toBe(null)
     expect(newSem(cs, '2-1', new Date(2027, 0, 11), '2027-05-15')).toBe('2-2')

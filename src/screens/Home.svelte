@@ -47,7 +47,7 @@
   const asked = $derived(new Set(choices(offered).map((c) => c.id)))
 
   /** The semester to move on to, once this one's exams are over. */
-  const next = $derived(newSem(store.profile, store.sem, new Date(`${now.date}T12:00`), list.map((c) => term.find(c.code)?.c?.[0] ?? '').sort().at(-1)))
+  const next = $derived(newSem(store.profile, store.sem, new Date(`${now.date}T12:00`), term.ready && !term.failed ? list.map((c) => term.find(c.code)?.c?.[0] ?? '').sort().at(-1) : null))
   /** Courses they've already added for it, in Academics, are the ones they want. */
   function moveOn() {
     if (store.courses.some((c) => c.sem === next)) { store.setSem(next!); store.say(`You’re in ${next} now`) } else open.semester = next

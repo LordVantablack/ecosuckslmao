@@ -38,10 +38,10 @@ export function setupSem(joined: number, on: Date): string {
 }
 /**
  * The semester to move on to, or null if they're already in it. Waits for the last exam (a date like 2026-12-16),
- * and stops after the last semester of their degree: four years, or five for a dual one.
+ * says no while that date isn't known (null), and stops after the last semester of their degree: four years, or five for a dual one.
  */
-export function newSem(who: { joined: number; be: string; msc: string }, now: string, on: Date, lastExam = ''): string | null {
-  if (!who.joined) return null
+export function newSem(who: { joined: number; be: string; msc: string }, now: string, on: Date, lastExam: string | null = ''): string | null {
+  if (!who.joined || lastExam === null) return null
   const to = semesterNow(who.joined, soon(on))
   if (!to || semRank(to) <= semRank(now) || Number(to[0]) > (who.be && who.msc ? 5 : 4)) return null
   const days = (Date.parse(lastExam) - on.getTime()) / 86400000
