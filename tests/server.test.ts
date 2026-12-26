@@ -126,6 +126,27 @@ it('each of them posts for their own year only', async () => {
   expect((await rep2('POST', 'roles', { email: `x@${DOMAIN}`, role: 'rep1', value: 'CS' })).status).toBe(403)
   expect((await prez('GET', 'log')).data.log.map((l: any) => l.course)).toContain('MATHF111')
 })
+it('a president covers a year with no rep, only in their branch and only until someone is picked', async () => {
+  const { vanta, prez } = await cast()
+  await vanta('POST', 'roles', { email: `e@${DOMAIN}`, role: 'president', value: 'EEE' })
+  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code })).status
+  const tries = async () => [await post(prez, 'CS F111'), await post(prez, 'CS F213'), await post(prez, 'CS F303'), await post(prez, 'EEE F211')]
+  const pick = (method: string, role: string) => prez(method, 'roles', { email: `${role}@${DOMAIN}`, role, value: 'CS' })
+  const held = async () => (await prez('GET', 'me')).data.roles
+  const own = { role: 'president', value: 'CS' }
+  expect(await tries()).toEqual([200, 200, 200, 403])
+  expect(await held()).toEqual(expect.arrayContaining([own, { role: 'rep2', value: 'CS', cover: true }, { role: 'rep1', value: 'CS', cover: true }]))
+  expect((await prez('GET', 'roles')).data).toHaveLength(1) // covering doesn't fill the place
+  await pick('POST', 'rep2')
+  expect(await tries()).toEqual([200, 403, 200, 403])
+  await pick('POST', 'rep1')
+  expect(await tries()).toEqual([403, 403, 200, 403])
+  expect(await held()).toEqual([own])
+  await pick('DELETE', 'rep2')
+  expect(await tries()).toEqual([403, 200, 200, 403])
+  await vanta('DELETE', 'roles', { email: `prez@${DOMAIN}`, role: 'president', value: 'CS' })
+  expect([await held(), await tries()]).toEqual([[], [403, 403, 403, 403]])
+})
 it('logs every change, only when it happened, and nobody can edit the log', async () => {
   const { vanta, prez, student } = await cast()
   const { data: p } = await prez('POST', 'posts', quiz)
