@@ -1,0 +1,164 @@
+<script lang="ts">
+  import { kindWord, nextClasses } from '../../core/calendar'
+  import { codeKey } from '../../core/cgpa'
+  import { say } from '../../core/dates'
+  import { EVAL_KINDS, cleanEval, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
+  import { canPost } from '../../core/roles'
+  import { seatingKey } from '../../core/seating'
+  import { isShared } from '../../core/shared'
+  import { startOf } from '../../core/timetable'
+  import type { Attachment } from '../../data/db'
+  import { prepare } from '../../data/files'
+  import { addSeating } from '../../data/remote'
+  import { store } from '../../data/store.svelte'
+  import { cal } from '../../data/week.svelte'
+  import { grow } from '../../ui/motion'
+  import Icon from '../../ui/Icon.svelte'
+  import Tray from '../../ui/Tray.svelte'
+  import Alerts from './Alerts.svelte'
+  import Form from './Form.svelte'
+  let { e, day = '', course = '', everyone = false, onclose }: { e: Eval | null; day?: string; course?: string; everyone?: boolean; /** true when something new was added */ onclose: (added?: boolean) => void } = $props()
+
+  // svelte-ignore state_referenced_locally
+  const start = e
+  const codes = [...store.codes]
+  if (start?.code && !codes.includes(start.code)) codes.unshift(start.code)
+  /** Set when changing a post that everyone in the course sees. */
+  const posted = start && isShared(start) ? start : undefined
+  const id = start && !start.official ? start.id : crypto.randomUUID()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  // svelte-ignore state_referenced_locally
+  let f = $state({ kind: (start?.kind ?? 'Quiz') as EvalKind, code: start?.code ?? codes.find((c) => codeKey(c) === codeKey(course)) ?? (course || undefined) ?? (codes.length === 1 ? codes[0]! : ''), title: start?.title ?? '', date: start?.date ?? day, start: start?.start ?? '', end: start?.end ?? '', place: start?.place ?? '', note: start?.note ?? '', link: start?.link ?? '', seatLink: start?.seatLink ?? '' })
+  let alerts = $state.raw<number[]>(start?.alerts ?? [1440, 60])
+  let files = $state.raw<Attachment[]>([])
+  let dropped: string[] = []
+  let error = $state('')
+  let more = $state(!!(start && (start.link || start.seatLink)))
+  if (start && !start.official) store.filesOf(id).then((l) => { files = l; if (l.length) more = true })
+
+  const MAIN: EvalKind[] = ['Quiz', 'Lab', 'Assignment']
+  let kinds = $state(!!start && !MAIN.includes(start.kind))
+  /** Most quizzes are held in class, so those come first. */
+  const slots = $derived(nextClasses(store.courses.findLast((c) => c.sem === store.sem && c.code === f.code)?.id ?? '', cal.source, cal.now))
+  let other = $state(!!f.date)
+  const custom = $derived(other || !slots.length)
+  let typed = $state(!!start?.place)
+  const at = (h: number) => `${pad(h + 7)}:00`
+  function pick(s: (typeof slots)[number]) {
+    other = false; error = ''
+    f.date = s.date; f.start = at(s.block.from); f.end = `${pad(s.block.to + 6)}:50`
+    if (!typed) f.place = s.block.room
+  }
+  function choose(c: string) {
+    if (c === f.code) return
+    f.code = c; error = ''
+    if (!other && !start) { f.date = f.start = f.end = ''; if (!typed) f.place = '' }
+  }
+  const mayShare = $derived(!!f.code && !!store.me && canPost(store.me, codeKey(f.code)))
+  /** Reps and presidents look after courses they may not take. */
+  const looksAfter = $derived(store.me && (store.me.admin || store.me.roles.length) ? cal.codes.filter((c) => canPost(store.me!, codeKey(c))) : [])
+  const couldShare = $derived(!posted && !!store.me && (looksAfter.length > 0 || codes.some((c) => canPost(store.me!, codeKey(c)))))
+  let search = $state('')
+  function find(v: string) {
+    search = v
+    const c = looksAfter.find((x) => codeKey(x) === codeKey(v.split(',')[0]!))
+    if (c) { if (!codes.includes(c)) extra = c; choose(c); search = '' }
+  }
+  let extra = $state('')
+  // svelte-ignore state_referenced_locally
+  let share = $state(everyone)
+  let busy = $state(false)
+  const sharing = $derived(!!posted || (share && mayShare))
+
+  async function attach(role: Attachment['role'], el: HTMLInputElement) {
+    error = ''
+    try { for (const x of el.files ?? []) { const p = await prepare(x); files = [...files, { id: crypto.randomUUID(), evalId: id, role, ...p }] } } catch (err) { error = (err as Error).message }
+    el.value = ''
+  }
+  function drop(x: Attachment) { files = files.filter((y) => y !== x); dropped.push(x.id) }
+  /** Runs something on the server. Closes if it worked, and says why if it didn't. */
+  async function online(run: () => Promise<void>) {
+    busy = true
+    try { await run(); onclose() } catch (err) { error = (err as Error).message }
+    busy = false
+  }
+  async function save() {
+    error = ''
+    if (!f.code) return void (error = 'Choose a course.')
+    if (!f.date) return void (error = custom ? 'Pick a date.' : 'Pick when it is.')
+    if (f.end && (!f.start || f.end <= f.start)) return void (error = 'The end time has to be after the start time.')
+    if (safeUrl(f.link) === null || safeUrl(f.seatLink) === null) return void (error = 'That link doesn’t look right. Paste the full web address.')
+    const c = cleanEval({ ...f, id, title: f.title.trim(), place: f.place.trim(), note: f.note.trim(), alerts, exam: start?.exam })
+    if (!c) return void (error = 'Something here doesn’t look right. Check the date and times.')
+    if (sharing) {
+      if (files.some((x) => x.role === 'notice')) return void (error = 'A photo of the notice can’t be shared yet. Remove it and paste a link instead.')
+      return online(async () => {
+        const saved = await store.postEval(c, posted)
+        store.say(posted ? 'Changed for everyone' : `Posted for everyone in ${cal.titleOf(c.code)}`)
+        try { for (const x of files) await addSeating(seatingKey(saved)!, x.name, x.blob) } catch (err) { store.say(`Shared, but not the seating plan: ${(err as Error).message}`) }
+        if (start && !start.official && !posted) await store.dropEval(start.id) // it's the shared one now
+      })
+    }
+    await store.putEval(c, [...files], dropped)
+    store.say(start ? 'Saved' : `${kindWord(c.kind)} saved`)
+    onclose(!start)
+  }
+</script>
+
+{#snippet picker(role: 'notice' | 'seating', label: string)}
+  <div class="stack">
+    {#each files.filter((x) => x.role === role) as x (x.id)}<div class="file" transition:grow><Icon name={x.blob.type === 'application/pdf' ? 'doc' : 'photo'} /><span>{x.name}</span><button type="button" class="btn" onclick={() => drop(x)}>Remove</button></div>{/each}
+    <label class="btn up">{label}<input type="file" accept="image/*,.pdf,application/pdf" multiple onchange={(v) => attach(role, v.currentTarget)} /></label>
+  </div>
+{/snippet}
+
+<Form {save} {error} {busy} note={sharing ? `Everyone taking ${cal.titleOf(f.code)} will see ${posted ? 'this change' : 'it'}.` : 'Only you see this.'} button={posted ? 'Save for everyone' : sharing ? 'Post for everyone' : start ? 'Save' : `Save ${kindWord(f.kind).toLowerCase()}`}>
+  {#if couldShare}<fieldset><legend>Who sees it?</legend><Tray label="Who sees it?" options={[['me', 'Just me'], ['all', 'Everyone']]} value={share ? 'all' : 'me'} onpick={(v) => (share = v === 'all')} />
+    {#if share && f.code && !mayShare}<p class="small soft" transition:grow>You can’t post for {cal.titleOf(f.code)}, so only you will see it.</p>{/if}</fieldset>{/if}
+  <fieldset><legend>Course</legend>
+    {#if codes.length || extra}<div class="chips">{#each extra ? [...codes, extra] : codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} disabled={!!start?.exam && f.code !== c} onclick={() => choose(c)}>{cal.titleOf(c)}</button>{/each}</div>
+    {:else if !share}<p class="soft">Add this semester’s courses in Academics first.</p>{/if}
+    {#if share && looksAfter.length && !start?.exam}<div transition:grow><label>Or any course you look after<input id="ev-find" list="ev-courses" bind:value={() => search, find} autocomplete="off" autocapitalize="characters" placeholder="CS F111" /></label><datalist id="ev-courses">{#each looksAfter as c}<option value={c}>{cal.titleOf(c)}</option>{/each}</datalist></div>{/if}
+  </fieldset>
+  <fieldset><legend>Type</legend>
+    <div class="chips">
+      {#each EVAL_KINDS.filter((k) => k !== 'Reminder' && (kinds || MAIN.includes(k))) as k (k)}<button type="button" class="btn" aria-pressed={f.kind === k} disabled={!!start?.exam && f.kind !== k} onclick={() => (f.kind = k)}>{kindWord(k)}</button>{/each}
+      {#if !kinds}<button type="button" class="btn" aria-pressed="false" onclick={() => (kinds = true)}>Other</button>{/if}
+    </div>
+  </fieldset>
+  {#if f.code}
+    <fieldset transition:grow><legend>When?{slots.length ? ` Your next ${cal.titleOf(f.code)} classes` : ''}</legend>
+      {#if slots.length}<div class="three">
+        {#each slots as s (s.date + s.block.from)}<button type="button" class="btn" aria-pressed={!other && f.date === s.date && f.start === at(s.block.from)} onclick={() => pick(s)}>{say(s.date, { weekday: 'short', day: 'numeric' })}<br />{startOf(s.block.from)}</button>{/each}
+        <button type="button" class="btn" aria-pressed={other} onclick={() => (other = true)}>Another time</button>
+      </div>{/if}
+      {#if custom}<div class="stack" transition:grow>
+        <label>Date<input id="ev-date" type="date" max="2099-12-31" bind:value={f.date} /></label>
+        <div class="two"><label>Starts, if you know<input id="ev-start" type="time" bind:value={f.start} /></label><label>Ends<input id="ev-end" type="time" bind:value={f.end} /></label></div>
+      </div>{/if}
+    </fieldset>
+  {/if}
+  <label class="field">Room<input id="ev-place" bind:value={f.place} oninput={() => (typed = !!f.place)} maxlength="120" autocomplete="off" placeholder="DLT7" /></label>
+  <label class="field">Name, optional<input id="ev-title" bind:value={f.title} maxlength="120" autocomplete="off" placeholder={f.kind === 'Quiz' ? 'Quiz 2' : ''} /></label>
+  <label class="field">Syllabus, optional<textarea id="ev-note" rows="3" maxlength="4000" bind:value={f.note} placeholder="What’s included, what to bring"></textarea></label>
+  {#if more}
+    <div class="stack" transition:grow>
+      <label>Link to the notice<input id="ev-link" type="text" inputmode="url" bind:value={f.link} autocomplete="off" autocapitalize="none" /></label>
+      {@render picker('notice', 'Add a photo of the notice')}
+      <label>Link to the seating plan<input id="ev-seat" type="text" inputmode="url" bind:value={f.seatLink} autocomplete="off" autocapitalize="none" /></label>
+      {@render picker('seating', 'Add the seating plan')}
+    </div>
+  {:else}<button type="button" class="btn" onclick={() => (more = true)}>Add the notice or seating plan</button>{/if}
+  {#if !sharing && !start?.exam}<Alerts chosen={alerts} onpick={(l) => (alerts = l)} />{/if}
+  {#if sharing && !posted && f.code && f.date}
+    <fieldset transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><br />{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' })}{f.start ? `, ${timeText({ ...f, id, alerts: [] })}` : ''}</span><b>{f.place}</b></div></fieldset>
+  {/if}
+  {#if posted}<button type="button" class="btn" disabled={busy} onclick={() => online(async () => { await store.unpostEval(posted); store.say('Removed for everyone') })}>Remove for everyone</button>
+  {:else if start && !start.official}<button type="button" class="btn" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
+</Form>
+
+<style>
+  .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
+  .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+</style>

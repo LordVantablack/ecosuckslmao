@@ -27,7 +27,7 @@
 </section>
 
 <style>
-  .lead { --tint: color-mix(in srgb, currentColor 14%, transparent); position: relative; min-height: 244px; padding: 18px var(--s5) var(--s4); display: flex; flex-direction: column; }
+  .lead { --tint: color-mix(in srgb, currentColor 14%, transparent); position: relative; min-height: 244px; padding: 18px var(--s5) var(--s4); display: flex; flex-direction: column; line-height: normal; }
   /* White words on red need a darker tile, not a lighter one. */
   .eval { --tint: color-mix(in srgb, var(--scrim) 40%, transparent); }
   .mark { position: absolute; right: 18px; top: 18px; }
@@ -35,7 +35,7 @@
   h2 { margin-top: 6px; padding-inline-end: 60px; font-size: 1.6875rem; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
   .was { margin-top: var(--s3); display: flex; justify-content: space-between; align-items: center; } .was s { font-size: 1.5rem; }
   .when { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); }
-  .big { font-size: clamp(2.4rem, 13.3vw, 3.25rem); line-height: 0.95; letter-spacing: -0.025em; white-space: nowrap; }
+  .big { font-size: clamp(2.4rem, 13.34vw, 3.25rem); line-height: 0.95; letter-spacing: -0.025em; white-space: nowrap; }
   .big span { margin-inline-start: 6px; font-size: 1.375rem; letter-spacing: 0; }
   .mid { font-size: 1.375rem; line-height: 1.1; overflow-wrap: anywhere; }
   .bar { margin-top: var(--s3); height: 8px; background: var(--tint); }
