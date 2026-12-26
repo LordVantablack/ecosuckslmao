@@ -66,6 +66,16 @@ describe('back', () => {
     a.close(); const b = opens(nav); await settled()
     expect([depth(), b.open]).toEqual([1, true])
   })
+  it('closes what is open when a place is tapped, even the one they are in', async () => {
+    const { nav, depth } = begin()
+    nav.go('more'); await settled()
+    const page = opens(nav), sheet = opens(nav); await settled()
+    nav.go('more'); await settled()
+    expect([page.open, sheet.open, nav.place, depth()]).toEqual([false, false, 'more', 1])
+    const again = opens(nav); await settled()
+    nav.go('home'); await settled()
+    expect([again.open, nav.place, depth()]).toEqual([false, 'home', 0])
+  })
   it('keeps up with taps faster than the history', async () => {
     const { nav, depth, url } = begin()
     nav.go('more'); await Promise.resolve()
