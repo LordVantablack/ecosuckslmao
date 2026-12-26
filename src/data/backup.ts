@@ -1,0 +1,49 @@
+import { cleanEval, type Eval } from '../core/evals'
+import { isGrade } from '../core/grades'
+import { isSemester } from '../core/semesters'
+import type { Course } from '../core/types'
+
+export const BACKUP_VERSION = 2
+const MAX_COURSES = 500
+
+export const makeBackup = (courses: Course[], evals: Eval[] = [], when = new Date()) =>
+  JSON.stringify({ app: 'cg', version: BACKUP_VERSION, savedAt: when.toISOString(), courses, evals }, null, 1)
+
+/** Checks everything before anything is written. Throws a message fit to show the student. */
+export function readBackup(text: string): Course[] {
+  let raw: any
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw new Error("That isn't a backup file from this app.")
+  }
+  if (raw?.app !== 'cg' || !Array.isArray(raw.courses)) throw new Error("That isn't a backup file from this app.")
+  if (!(raw.version <= BACKUP_VERSION)) throw new Error('This backup is from a newer version. Update the app first.')
+  if (raw.courses.length > MAX_COURSES) throw new Error('This backup has too many courses to be real.')
+  const ids = new Set<string>()
+  return raw.courses.map((x: any, i: number): Course => {
+    const bad = (what: string) => new Error(`Course ${i + 1} in this backup has a bad ${what}. Nothing was changed.`)
+    if (typeof x?.id !== 'string' || !x.id || ids.has(x.id)) throw bad('id')
+    ids.add(x.id)
+    if (typeof x.code !== 'string' || x.code.length > 40) throw bad('code')
+    if (typeof x.title !== 'string' || x.title.length > 200) throw bad('name')
+    if (!validUnits(x.units)) throw bad('number of units')
+    if (!isSemester(x.sem)) throw bad('semester')
+    if (x.grade !== null && !isGrade(x.grade)) throw bad('grade')
+    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks) }
+  })
+}
+
+function readPicks(p: any): Pick<Course, 'picks'> {
+  const ok = Object.fromEntries(['L', 'T', 'P'].filter((k) => Number.isInteger(p?.[k]) && p[k] > 0).map((k) => [k, p[k]]))
+  return Object.keys(ok).length ? { picks: ok } : {}
+}
+
+/** Evals in a backup (older backups have none). Any that don't look right are left out. */
+export function readEvals(text: string): Eval[] {
+  const l = JSON.parse(text)?.evals
+  return Array.isArray(l) ? l.slice(0, 1000).flatMap((x) => cleanEval(x) ?? []) : []
+}
+
+/** Some courses carry half units. */
+export const validUnits = (u: unknown): u is number => typeof u === 'number' && Number.isInteger(u * 2) && u >= 0 && u <= 40
