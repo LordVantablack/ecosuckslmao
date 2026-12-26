@@ -1,10 +1,13 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Marks } from '../src/core/marks'
 import { makeBackup, readBackup } from '../src/data/backup'
+import { carryOver } from '../src/data/carry'
+import { shareScheme } from '../src/data/remote'
 import { CgDb } from '../src/data/db'
 import { c } from './helpers'
 
-const list = [{ ...c('1-1', 'CS F111', 4, 'A-'), picks: { L: 2, T: 1 } }, c('1-1', 'BITS K101', 0.5, 'GD'), c('1-2', 'X', 3, null), c('2-1', 'Y', 3, 'NC')]
+const list = [{ ...c('1-1', 'CS F111', 4, 'A-'), picks: { L: 2, T: 1 }, expected: 'B' as const }, c('1-1', 'BITS K101', 0.5, 'GD'), c('1-2', 'X', 3, null), c('2-1', 'Y', 3, 'NC')]
 
 describe('backup', () => {
   it('comes back exactly the same', () => expect(readBackup(makeBackup(list))).toEqual(list))
@@ -13,6 +16,7 @@ describe('backup', () => {
     ['another app', '{"courses":[]}'],
     ['a future version', '{"app":"cg","version":99,"courses":[]}'],
     ['a made-up grade', makeBackup([{ ...list[0]!, grade: 'S+' as any }])],
+    ['a made-up expected grade', makeBackup([{ ...list[0]!, expected: 'NC' as any }])],
     ['negative units', makeBackup([{ ...list[0]!, units: -3 }])],
     ['third-of-a-unit', makeBackup([{ ...list[0]!, units: 0.3 }])],
     ['text units', makeBackup([{ ...list[0]!, units: '4' as any }])],
@@ -21,6 +25,21 @@ describe('backup', () => {
     ['a grade named after an object method', makeBackup([{ ...list[0]!, grade: 'toString' as any }])],
   ]
   for (const [name, text] of broken) it(`refuses ${name}`, () => expect(() => readBackup(text)).toThrow())
+})
+
+it('importing an ERP sheet keeps what you expected', () => {
+  const [now] = carryOver([{ ...c('1-1', 'CS F111', 4, null), expected: 'B' }], [c('1-1', 'CS F111', 4, 'A')])
+  expect(now).toMatchObject({ grade: 'A', expected: 'B' })
+})
+
+it('sharing how a course is marked sends no scores, and nothing else about the course', async () => {
+  const sent: string[] = []
+  vi.stubGlobal('fetch', async (_: string, r: RequestInit) => { sent.push(String(r.body)); return new Response('{}') })
+  await shareScheme('CS F111', { goal: { grade: 'A', total: 77.7 }, parts: [{ id: 'p', kind: 'Compre', name: 'Compre', weight: 100, best: 1, items: [{ id: 'i', name: 'Compre', out: 80, got: 61.5, guess: false, average: 40 }] }] } as Marks)
+  vi.unstubAllGlobals()
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toContain('"average":40')
+  expect(sent[0]).not.toMatch(/61\.5|77\.7|goal|grade|expected/)
 })
 
 it('grades survive closing and reopening the app', async () => {

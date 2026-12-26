@@ -40,6 +40,8 @@ export function countedAttempts(courses: Iterable<Course>): Course[] {
 }
 
 export const sgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem))
+/** The SGPA your expected grades would give, over the courses that have one. */
+export const expectedSgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem && c.expected).map((c) => ({ ...c, grade: c.expected! })))
 export const cgpa = (courses: Course[]) => tally(countedAttempts(courses))
 
 export interface HistoryPoint {

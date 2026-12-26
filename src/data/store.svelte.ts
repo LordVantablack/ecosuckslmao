@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import type { Course, Grade } from '../core/types'
+import type { Course, Grade, Letter } from '../core/types'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
@@ -166,6 +166,10 @@ class Store {
   }
   setGrade(c: Course, grade: Grade | null) {
     return this.put({ ...c, grade })
+  }
+  setExpected(c: Course, g: Letter | null) {
+    const { expected: _, ...rest } = c
+    return this.put(g ? { ...rest, expected: g } : rest)
   }
   setMarks(id: string, marks: Marks) {
     const c = this.courses.find((x) => x.id === id)
