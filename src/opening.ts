@@ -4,6 +4,8 @@
  */
 const el = document.getElementById('opening')
 const app = document.getElementById('app')!
+/** The drawing outlives the opening: the sign-in screen carries on with the same one. */
+export const library = el?.querySelector('svg') ?? null
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Milliseconds for the drawing, matching --sp in opening.html. */
 const DRAW = 4400
@@ -33,9 +35,25 @@ export async function leaveOpening(ready: Promise<unknown>, waiting = '') {
   try { localStorage.setItem('opened', '1') } catch { /* it plays in full again next time */ }
   removeEventListener('keydown', skip)
   app.inert = false
-  if (calm) return el.remove()
   el.style.pointerEvents = 'none'
-  el.querySelector('svg')!.animate({ transform: ['none', 'scale(1.06)'] }, { duration: 260, easing: 'ease-in', fill: 'forwards' })
+  const slot = document.querySelector<HTMLElement>('[data-library]')
+  if (slot) return handOver(slot)
+  if (calm) return el.remove()
+  library!.animate({ transform: ['none', 'scale(1.06)'] }, { duration: 260, easing: 'ease-in', fill: 'forwards' })
   await el.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished
+  library!.getAnimations().forEach((a) => a instanceof CSSAnimation || a.effect?.getTiming().fill !== 'forwards' || a.cancel())
   el.remove()
+}
+/** The library doesn't leave, it walks to where the sign-in screen wants it. */
+function handOver(slot: HTMLElement) {
+  const a = library!.getBoundingClientRect()
+  slot.append(library!)
+  el!.remove()
+  const b = library!.getBoundingClientRect()
+  if (calm) return
+  // The slot may be zoomed in, so the starting place is worked out in its own size.
+  const zoom = b.width / library!.clientWidth, by = a.width / b.width
+  library!.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${(a.left - b.left) / zoom}px, ${(a.top - b.top) / zoom}px) scale(${by})`, 'none'] }, { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.1, 1)' })
+  // The rest of the screen comes in around it.
+  document.querySelectorAll('[data-after-library]').forEach((x) => x.animate({ opacity: [0, 1] }, { duration: 500, delay: 350, easing: 'ease-out', fill: 'backwards' }))
 }
