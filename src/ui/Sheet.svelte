@@ -27,6 +27,7 @@
   function drop(e: PointerEvent) {
     if (!held) return
     held = false
+    if (e.timeStamp - last.t > 80) speed = 0 // they stopped before letting go, so it isn't a flick
     if (e.type === 'pointerup' && pull > 8 && (speed > 0.5 || pull > panel.offsetHeight / 3)) onclose()
     else pull = 0
   }
@@ -47,7 +48,7 @@
   dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; }
   dialog::backdrop { background: none; }
   .scrim { position: absolute; inset: 0; background: var(--scrim); }
-  .panel { position: absolute; inset: auto 0 0; margin: 0 auto; max-width: 520px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: var(--r-tray) var(--r-tray) 0 0; translate: 0 var(--drag); transition: translate var(--move); }
+  .panel { position: absolute; inset: auto 0 0; margin: 0 auto; max-width: 520px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--bg); box-shadow: 0 0 0 1px var(--panel-strong); border-radius: var(--r-tray) var(--r-tray) 0 0; translate: 0 var(--drag); transition: translate var(--move); }
   .held { transition: none; }
   /* So that pulling it up past its place doesn't show a gap below. */
   .panel::after { content: ''; position: absolute; inset: 100% 0 auto; height: 80px; background: var(--bg); }

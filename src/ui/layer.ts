@@ -11,11 +11,13 @@ export const layer = (close: () => void) => (el: HTMLDialogElement) => {
   // Escape, and Android's back. A file picker inside sends its own 'cancel' up here when it's dismissed.
   const cancel = (e: Event) => { if (e.target === el) { e.preventDefault(); ask() } }
   const left = () => { leaving = true; release() }
+  // Only the dialog itself, or the sheet in it. A message or a row leaving inside it isn't it closing.
+  const going = (e: Event) => { if (e.target === el || (e.target as Element).parentElement === el) left() }
   const stop = new AbortController()
   const on = (type: string, run: (e: Event) => void, capture = false) => el.addEventListener(type, run, { capture, signal: stop.signal })
   on('cancel', cancel)
   on('close', ask)
-  on('outrostart', left, true)
+  on('outrostart', going, true)
   el.showModal()
   return () => {
     left()

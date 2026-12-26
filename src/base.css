@@ -8,6 +8,8 @@ button { border: 0; background: none; border-radius: var(--r-button); cursor: po
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 input, textarea, select { width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); border: 2px solid var(--edge); border-radius: 0; background: var(--bg); transition: border-color var(--quick); }
 :is(input, textarea, select):focus { border-color: var(--ink); }
+:is(input, textarea, select):focus-visible { outline-width: 1px; outline-offset: 0; }
+::file-selector-button { margin-inline-end: var(--s3); padding: 6px 12px; border: 0; border-radius: var(--r-button); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; }
 [aria-invalid='true'] { border-color: var(--ink); border-width: 3px; }
 label { display: grid; gap: var(--s1); font-size: var(--t-small); color: var(--ink-soft); }
 label input, label textarea, label select { font-size: var(--t-body); color: var(--ink); }
@@ -20,8 +22,10 @@ label input, label textarea, label select { font-size: var(--t-body); color: var
 /* Pressing. Everything tappable shrinks a little at once and springs back slower.
    Something as wide as the screen would look like it's falling over, so it dims instead: give it .flat */
 button, .btn, .press { transition: scale var(--press-out) var(--ease), background-color var(--quick), color var(--quick), opacity var(--quick); }
-:is(button, .btn, .press):active:not(:disabled, .flat, li > button:not(.btn)) { scale: var(--press); transition-duration: var(--press-in), var(--quick), var(--quick), var(--quick); }
-:is(.flat, li > button:not(.btn)):active:not(:disabled) { opacity: 0.55; transition-duration: var(--press-in); }
+:is(button, .btn, .press):active:not(:disabled, .flat) { scale: var(--press); transition-duration: var(--press-in), var(--quick), var(--quick), var(--quick); }
+.flat:active:not(:disabled) { opacity: 0.55; transition-duration: var(--press-in); }
+/* a row is square, so its line runs straight */
+.flat { border-radius: 0; }
 
 .btn { min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r-button); background: var(--panel); font-weight: 700; }
 .btn:active:not(:disabled) { background: var(--panel-strong); }

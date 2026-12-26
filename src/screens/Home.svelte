@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { breakLabel } from '../core/breaks'
   import { cgpa, show } from '../core/cgpa'
   import { say, weekday } from '../core/dates'
   import { allEvals, isPast, nameOf, nowParts, timeText, whenText } from '../core/evals'
@@ -10,14 +11,14 @@
   import Mark from '../ui/Mark.svelte'
 
   let find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
-  let compres = $state.raw<[string, string]>(['', ''])
-  loadTimetable().then((t) => { find = t.find; compres = t.compres }, () => {})
+  loadTimetable().then((t) => { find = t.find }, () => {})
   let now = $state.raw(nowParts())
   $effect(() => { const t = setInterval(() => (now = nowParts()), 30000); return () => clearInterval(t) })
 
   const list = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC'))
   const taken = $derived(list.flatMap((c): Taken[] => { const o = find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }))
-  const today = $derived(compres[0] && now.date >= compres[0] && now.date <= compres[1] ? [] : week(taken).filter((b) => b.day === weekday(now.date)))
+  const off = $derived(store.noClasses(now.date))
+  const today = $derived(off ? [] : week(taken).filter((b) => b.day === weekday(now.date)))
   /** Classes run from the hour to ten minutes before the next. */
   const at = $derived(Number(now.time.slice(0, 2)) * 60 + Number(now.time.slice(3, 5)))
   const starts = (b: Block) => (b.from + 7) * 60
@@ -47,7 +48,7 @@
       {#each left.slice(1) as b}
         <button class="later flat" onclick={() => nav.go('calendar')}><Mark code={b.code} /><span class="grow">{titleOf(b)}</span><span class="end">{startOf(b.from)}<br />{b.room}</span></button>
       {/each}
-    {:else}<p class="block none">{!list.length ? 'Add this semester’s courses in Academics, and your day shows here.' : today.length ? 'No more classes today.' : 'No classes today.'}</p>{/if}
+    {:else}<p class="block none">{!list.length ? 'Add this semester’s courses in Academics, and your day shows here.' : off ? breakLabel(off) : today.length ? 'No more classes today.' : 'No classes today.'}</p>{/if}
   </section>
 
   {#if soon.length}

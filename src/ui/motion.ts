@@ -54,6 +54,13 @@ export function rise(_: Element): TransitionConfig {
   if (prefersReducedMotion.current) return calm()
   return { duration: ms('--slide'), easing: ease('--ease'), css: (t, u) => `opacity: ${t}; translate: 0 ${u * 16}px` }
 }
+/** Blocks that appear and go in place, like classes when they're switched off. `transition:fade` */
+export const fade = (_: Element): TransitionConfig => ({ duration: ms('--quick'), css: (t) => `opacity: ${t}` })
+/** The next or previous day, week or month. `way` is 1 for later and -1 for earlier: `in:turn={way} out:turn={-way}` */
+export function turn(_: Element, way: number): TransitionConfig {
+  if (prefersReducedMotion.current) return calm()
+  return { duration: ms('--slide'), easing: ease('--ease'), css: (_, u) => `translate: ${u * way * 100}% 0` }
+}
 /** Something opening in the page, pushing what's below it down. `transition:grow` */
 export const grow = (el: Element): TransitionConfig => prefersReducedMotion.current ? { duration: 0 } : slide(el, { duration: ms('--slide'), easing: ease('--ease') })
 /** For `animate:flip={shuffle()}` on a list whose rows move, join or leave. */

@@ -54,7 +54,7 @@
       onkeydown={(e) => e.key === 'Enter' && hits[0] && !here.has(codeKey(hits[0][0])) && choose(hits[0])} />
     <div class="hits">
       {#each hits as h (h[0])}
-        <button class="hit" disabled={here.has(codeKey(h[0]))} onclick={() => choose(h)}>
+        <button class="hit flat" disabled={here.has(codeKey(h[0]))} onclick={() => choose(h)}>
           <span><b>{h[0]}</b><br /><span class="soft">{h[1]}</span></span>
           <span class="small soft num">{here.has(codeKey(h[0])) ? 'Added' : h[2] === null ? 'Set units' : `${h[2]} units`}</span>
         </button>

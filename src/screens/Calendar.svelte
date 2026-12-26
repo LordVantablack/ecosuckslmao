@@ -65,7 +65,7 @@
 </script>
 
 {#snippet row(e: Eval)}
-  <li><button class={['item', isPast(e, now) && 'past']} onclick={() => (looking = e.id)}>
+  <li><button class={['item flat', isPast(e, now) && 'past']} onclick={() => (looking = e.id)}>
     {#if view === 'month'}<span class={['date', 'num', tone(e)]}><b>{Number(e.date.slice(8))}</b><span class="small">{say(e.date, next.length ? { month: 'short' } : { weekday: 'short' })}</span></span>{/if}
     <span class="what"><b>{nameOf(e)}</b><br /><span class="small soft">{[timeText(e) || (e.kind === 'Reminder' ? '' : 'Time not set'), e.place].filter(Boolean).join(' · ')}</span>
       {#if clash.has(`${e.code} ${e.kind}`)}<br /><span class="small err">Overlaps another exam</span>{/if}</span>
@@ -73,7 +73,7 @@
   </button></li>
 {/snippet}
 {#snippet lesson(b: Block)}
-  <li><button class="item" onclick={() => (choosing = course(b.id))}>
+  <li><button class="item flat" onclick={() => (choosing = course(b.id))}>
     <span class="num time">{startOf(b.from)}<br /><span class="small soft">{endOf(b.to)}</span></span>
     <span class="what">{course(b.id).title || b.code}<br /><span class="small soft">{b.code} · {KINDS[b.kind]} {b.section}{b.room ? ` · ${b.room}` : ''}</span>{#if b.clash}<br /><span class="small err">Clashes with another class</span>{/if}</span>
   </button></li>
@@ -115,7 +115,7 @@
       <div class="weeks">{#each days as d}
         {@const c = classes(d)}
         <div class={{ today: d === now.date }}>
-          <button class="head" onclick={() => { at = d; view = 'day' }}><b>{say(d, { weekday: 'short', day: 'numeric' })}</b><span class="small soft">{c.length ? `${c.length} ${c.length === 1 ? 'class' : 'classes'}, from ${startOf(c[0]!.from)}` : on(d).length || open.length ? '' : 'Free'}</span></button>
+          <button class="head flat" onclick={() => { at = d; view = 'day' }}><b>{say(d, { weekday: 'short', day: 'numeric' })}</b><span class="small soft">{c.length ? `${c.length} ${c.length === 1 ? 'class' : 'classes'}, from ${startOf(c[0]!.from)}` : on(d).length || open.length ? '' : 'Free'}</span></button>
           {#if on(d).length}<ul>{#each on(d) as e (e.id)}{@render row(e)}{/each}</ul>{/if}
         </div>
       {/each}</div>
