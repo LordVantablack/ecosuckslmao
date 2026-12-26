@@ -1,6 +1,15 @@
 # CG (working name)
 
-Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline. Grades need no login and never leave the device.
+Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline.
+
+## Your grades are never saved by us
+- **The CGPA calculator needs no login.** Open the app and use it.
+- **Grades, marks, expected grades and CGPA never leave your device**, signed in or not. They aren't sent to the server, so nobody running it can see, store or share them.
+- Signing in with a BITS email saves your courses, sections, your own evals and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
+- So grades don't follow you to a new phone by themselves. Move them with a backup file from More.
+- You can delete your account in More. What you posted for others stays.
+
+## Run it
 
     npm install
     npm run dev      # http://localhost:5173
@@ -25,7 +34,7 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 | `src/core` | Grade rules and planner. No UI code. Every rule has a test. |
 | `src/data` | Saving, backup, course list |
 | `src/ui`, `src/screens` | What you see |
-| `server` | Sign-in, shared posts and who can post. A Cloudflare Worker with a D1 database |
+| `server` | Sign-in, accounts, shared posts, roles and the change log. A Cloudflare Worker with a D1 database |
 | `src/tokens.css` | Colours, spacing, type, motion: put the Figma variables here |
 
 ## Rules it follows
@@ -48,7 +57,8 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
 - Who can do what is all in `src/core/roles.ts`, limits included. The owner (`ADMIN_EMAILS`) does everything and picks one president per branch. A president looks after third-year courses and up, approves the branch's reviews, and picks a second-year and a first-year rep, who look after their own year. First-year reps of any branch can update first-year courses. The owner can also put someone on a single course, such as MATH F211.
 - Every change by these people goes in a change log (`server/log.ts`) that the database refuses to edit or erase. Presidents see their branch's, the owner sees all of it. It never says who wrote a review.
-- Phones download every changed post and pick out their own courses, so the server only learns someone's courses if they turn notifications on.
+- Account sync (`server/account.ts`, `src/data/account.ts`): each device sends what it changed and fetches what others did. If two devices change the same thing, the later save wins. A course with a grade or marks on a device is never removed from it by another device. `store.profile` and `store.setProfile` hold the nickname, degrees, BITS ID, joining year and whether setup is done.
+- Phones download every changed post and pick out their own courses.
 - For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals.
 - Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
 - Shared handouts (`src/core/scheme.ts`, `server/schemes.ts`): someone who can post for a course shares their own tracker, without scores, as its marking scheme and class averages. One per course per semester. `store.pull()` fetches everything shared and fills in this semester's trackers. A tracker the student changed keeps its parts and only gets averages, and a score is never dropped without asking.

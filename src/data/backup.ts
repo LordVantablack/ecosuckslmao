@@ -1,3 +1,4 @@
+import { units } from '../core/account'
 import { cleanEval, type Eval } from '../core/evals'
 import { cleanMarks } from '../core/marks'
 import { isGrade, isLetter } from '../core/grades'
@@ -28,7 +29,7 @@ export function readBackup(text: string): Course[] {
     ids.add(x.id)
     if (typeof x.code !== 'string' || x.code.length > 40) throw bad('code')
     if (typeof x.title !== 'string' || x.title.length > 200) throw bad('name')
-    if (!validUnits(x.units)) throw bad('number of units')
+    if (!units(x.units)) throw bad('number of units')
     if (!isSemester(x.sem)) throw bad('semester')
     if (x.grade !== null && !isGrade(x.grade)) throw bad('grade')
     if (x.expected !== undefined && !(isGrade(x.expected) && isLetter(x.expected))) throw bad('expected grade')
@@ -50,4 +51,4 @@ export function readEvals(text: string): Eval[] {
 }
 
 /** Some courses carry half units. */
-export const validUnits = (u: unknown): u is number => typeof u === 'number' && Number.isInteger(u * 2) && u >= 0 && u <= 40
+export { units as validUnits } from '../core/account'

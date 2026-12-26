@@ -71,7 +71,7 @@
 
   <div class="stack">
     <h2>Backup</h2>
-    <p class="soft">Your grades are only on this device. Keep a backup, or use one to move them to another device. It includes evals, but not their photos and files.</p>
+    <p class="soft">Your grades are only on this device, even if you’re signed in. Keep a backup, or use one to move them to another device. It includes evals, but not their photos and files.</p>
     <div class="row">
       {#if !__PREVIEW__}<button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={download}>Download backup</button>{/if}
       <button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={copy}>Copy backup</button>

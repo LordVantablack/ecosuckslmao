@@ -252,7 +252,7 @@ it('the app fetches schemes, and drops last semester’s', async () => {
 })
 
 it('shows only your courses, and joins a shared exam with your own notes', () => {
-  const s = { ...quiz, id: 's', kind: 'Midsem', exam: 'CSF213:Midsem:2027-02-14', alerts: [], version: 1, by: 'prez', at: 0 } as SharedEval
+  const s = { ...quiz, code: 'CS F213', id: 's', kind: 'Midsem', exam: 'CSF213:Midsem:2027-02-14', alerts: [], version: 1, by: 'prez', at: 0 } as SharedEval
   const mine = { ...s, id: 'm', place: 'LT9', note: 'bring calculator', alerts: [60] }
   expect(withShared([], [s], ['MATH F211'])).toEqual([])
   expect(withShared([mine], [s], ['cs f213'])).toMatchObject([{ id: 's', place: 'LT1', note: 'Ch 1 to 4\n\nbring calculator', alerts: [60] }])

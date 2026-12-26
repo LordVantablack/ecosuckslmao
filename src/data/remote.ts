@@ -27,6 +27,8 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 /** Send the browser here to sign in. It comes back to /?signin=ok, wrong-account, cancelled or failed. */
 export const SIGN_IN = '/api/auth/start'
 export const me = () => call<Me>('GET', 'me')
+/** Removes everything the server holds about you and signs out every device. */
+export const deleteAccount = () => call<{}>('DELETE', 'account')
 export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
 export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
 export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
@@ -71,6 +73,9 @@ export async function sync(db: CgDb): Promise<void> {
 /** Shared posts go. Grades and your own evals stay. */
 export async function signOut(db: CgDb): Promise<void> {
   await call('POST', 'auth/signout')
+  await forget(db)
+}
+export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()

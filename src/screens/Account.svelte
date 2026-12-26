@@ -3,9 +3,12 @@
   import { pushState, turnOff, turnOn, type PushState } from '../data/push'
   import { SIGN_IN } from '../data/remote'
   import { store } from '../data/store.svelte'
+  import PrivacySheet from './PrivacySheet.svelte'
 
   let error = $state('')
   let busy = $state(false)
+  let ask = $state<'' | 'out' | 'delete'>('')
+  let why = $state(false)
   async function go(run: () => Promise<unknown>) {
     busy = true; error = ''
     try { await run() } catch (e) { error = (e as Error).message }
@@ -14,6 +17,7 @@
 
   let push = $state<PushState | null>(null)
   pushState().then((s) => (push = s), () => (push = 'unsupported'))
+  const leave = () => go(async () => { await store.signOut(); ask = ''; push = await pushState() })
   const flip = (m: number) => go(async () => {
     store.setAlerts(store.alerts.includes(m) ? store.alerts.filter((a) => a !== m) : [...store.alerts, m])
     if (push === 'on') await turnOn(store.me!.pushKey, store.codes, store.alerts)
@@ -21,19 +25,38 @@
 </script>
 
 <div class="stack">
-  <h2>Shared evals</h2>
+  <h2>Account</h2>
   {#if store.me}
     <p>Signed in as <b>{store.me.name}</b><br /><span class="small soft">{store.me.email}</span></p>
-    <div class="row">
-      <button class="btn" disabled={busy} onclick={() => go(async () => { await store.pull(); store.say('Up to date') })}>Check for updates</button>
-      <button class="btn" disabled={busy} onclick={() => go(async () => { await store.signOut(); push = await pushState() })}>Sign out</button>
-    </div>
+    {#if store.other}
+      <p role="alert">The courses on this device belong to <b>{store.other}</b>. Load yours instead? That removes theirs from here, grades included. Download a backup below first if they’ll want them.</p>
+      <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.clearDevice() })}>Remove theirs, load mine</button><button class="btn" disabled={busy} onclick={leave}>Sign out</button></div>
+    {:else}
+      <p class="soft">Your courses, sections and evals are saved to your account, so they’re there on any device you sign in on.</p>
+      {@render promise()}
+      {#if ask === 'out'}
+        <p>Keep your courses and grades on this device? If it isn’t yours, remove them. Grades aren’t saved anywhere else.</p>
+        <div class="row"><button class="btn" disabled={busy} onclick={leave}>Keep them, sign out</button><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.signOut(); await store.clearDevice() })}>Remove everything</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
+      {:else if ask === 'delete'}
+        <p>Delete your account? The courses, evals and profile we hold are erased and every device is signed out. What’s on this device stays. Anything you posted for others stays too.</p>
+        <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.deleteAccount(); ask = ''; push = await pushState() })}>Delete account</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
+      {:else}
+        <div class="row">
+          <button class="btn" disabled={busy} onclick={() => go(async () => { await store.pull(); store.say('Up to date') })}>Check for updates</button>
+          <button class="btn" onclick={() => (ask = 'out')}>Sign out</button>
+          <button class="btn bad" onclick={() => (ask = 'delete')}>Delete account</button>
+        </div>
+      {/if}
+    {/if}
   {:else}
-    <p class="soft">See quizzes, room changes and class averages that others post for your courses. Your grades stay on this device.</p>
+    <p class="soft">The CGPA calculator works without signing in. Sign in to have your courses and evals on every device, and to see what others post for your courses.</p>
+    {@render promise()}
     <div><a class="btn main go" href={SIGN_IN}>Sign in with BITS mail</a></div>
   {/if}
   {#if error}<p role="alert" class="err">{error}</p>{/if}
 </div>
+{#snippet promise()}<p><b>Your grades, marks and CGPA are never sent to us.</b> They stay on this device, signed in or not. <button class="why" onclick={() => (why = true)}>How that works</button></p>{/snippet}
+{#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 
 {#if store.me}
   <div class="stack">
@@ -43,7 +66,7 @@
       <div class="row" role="group" aria-label="Remind me before">{#each ALERTS as [m, t]}<button class="btn" aria-pressed={store.alerts.includes(m)} disabled={busy} onclick={() => flip(m)}>{t}</button>{/each}</div>
       <div><button class="btn" disabled={busy} onclick={() => go(async () => { await turnOff(); push = await pushState() })}>Turn off</button></div>
     {:else if push === 'off'}
-      <p class="soft">To send these, the server has to know which courses you take. It’s only told when you turn this on.</p>
+      <p class="soft">Get told about new quizzes, room changes and averages for your courses, and reminded before each eval.</p>
       <div><button class="btn" disabled={busy} onclick={() => go(async () => (push = await turnOn(store.me!.pushKey, store.codes, store.alerts)))}>Turn on</button></div>
     {:else if push === 'install'}<p class="soft">On iPhone, add this app to your Home Screen first, then turn them on here.</p>
     {:else if push === 'blocked'}<p class="soft">Notifications are blocked for this site. Allow them in your browser’s settings.</p>
@@ -53,6 +76,7 @@
 
 <style>
   .go { display: inline-grid; place-items: center; text-decoration: none; }
+  .why { min-height: var(--tap); text-decoration: underline; }
   .err { color: var(--bad); }
   [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 </style>
