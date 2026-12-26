@@ -26,6 +26,8 @@ export interface Eval {
   exam?: string
   /** true for a timetable exam nobody has added details to */
   official?: boolean
+  /** a reminder that's been ticked off */
+  done?: boolean
 }
 
 export const ALERTS: [number, string][] = [[10080, '1 week'], [1440, '1 day'], [180, '3 hours'], [60, '1 hour'], [15, '15 min']]
@@ -50,7 +52,7 @@ export function nowParts(d = new Date()) {
   return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}` }
 }
 export function isPast(e: Eval, now = nowParts()) {
-  return e.date < now.date || (e.date === now.date && !!(e.end || e.start) && (e.end || e.start) < now.time)
+  return !!e.done || e.date < now.date || (e.date === now.date && !!(e.end || e.start) && (e.end || e.start) < now.time)
 }
 export function whenText(e: Eval, now = nowParts()): string {
   const n = day(e.date) - day(now.date)
@@ -84,7 +86,7 @@ export function cleanEval(x: any): Eval | null {
   if (!f.id || Object.values(f).includes(null) || link === null || seatLink === null) return null
   if (!EVAL_KINDS.includes(x.kind) || !realDate(x.date)) return null
   const alerts = Array.isArray(x.alerts) ? ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) : []
-  return { ...(f as Record<keyof typeof f, string>), kind: x.kind, date: x.date, link, seatLink, alerts, ...(text(x.exam, 80) ? { exam: x.exam } : {}) }
+  return { ...(f as Record<keyof typeof f, string>), kind: x.kind, date: x.date, link, seatLink, alerts, ...(text(x.exam, 80) ? { exam: x.exam } : {}), ...(x.kind === 'Reminder' && x.done === true ? { done: true } : {}) }
 }
 export const realDate = (d: unknown): d is string => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d + 'T00:00Z')) && new Date(d + 'T00:00Z').toISOString().slice(0, 10) === d
 
