@@ -34,19 +34,21 @@ export function nextEvals(evals: Eval[], now = nowParts()): Map<string, Eval> {
 /** One class a professor takes. `codes` has more than one when the same class runs under several. */
 export interface Class { codes: string[]; title: string; kind: Kind; section: number; slots: Slot[]; room: string }
 export interface Professor { name: string; classes: Class[]; mail?: string; room?: string; /** their page on BITS's site */ page?: string }
-/** From professors.json: `same` joins two spellings of one person. */
-export interface People { same: Record<string, string>; people: Record<string, { page: string; mail: string; room?: string }> }
+/** From the server, by name. It's never in the app itself, because the app's files are public. */
+export type People = Record<string, { page: string; mail: string; room?: string }>
+/** Two spellings of one person in the timetable. */
+const SAME: Record<string, string> = { 'Gautam G Bacher': 'Gautam Bacher', 'Narayan Manjarekar': 'Narayan Suresh Manjarekar' }
 
-/** Everyone the timetable names, in order of name. */
-export function professors(t: Timetable, p: People): Professor[] {
+/** Everyone the timetable names, in order of name. Without `people` there are no mails or rooms, and the rest still works. */
+export function professors(t: Timetable, people: People = {}): Professor[] {
   const by = new Map<string, Professor>()
   for (const [code, o] of Object.entries(t.courses))
     for (const [kind, section, teacher, slots, room] of o.s) {
-      const name = realName(teacher, p)
+      const name = realName(teacher)
       if (!name) continue
       let who = by.get(name)
       if (!who) {
-        const x = Object.hasOwn(p.people, name) ? p.people[name] : undefined
+        const x = Object.hasOwn(people, name) ? people[name] : undefined
         by.set(name, (who = { name, classes: [], ...(x && { mail: `${x.mail}@goa.bits-pilani.ac.in`, page: `https://www.bits-pilani.ac.in/goa/${x.page}/`, ...(x.room && { room: x.room }) }) }))
       }
       const twin = who.classes.find((c) => c.kind === kind && c.section === section && c.title === o.t && c.room === room && c.slots.join() === slots.join())
@@ -55,7 +57,7 @@ export function professors(t: Timetable, p: People): Professor[] {
     }
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
-export const realName = (teacher: string, p: People) => (Object.hasOwn(p.same, teacher) ? p.same[teacher]! : teacher)
+export const realName = (teacher: string) => (Object.hasOwn(SAME, teacher) ? SAME[teacher]! : teacher)
 /** What they teach, each course once. */
 export const teaches = (p: Professor) => [...new Set(p.classes.map((c) => c.title))]
 

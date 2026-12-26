@@ -3,6 +3,7 @@ import { deleteAccount, listItems, saveItems } from './account'
 import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
+import { listProfessors } from './professors'
 import { listLog } from './log'
 import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
@@ -79,6 +80,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (about && req.method === 'GET') return listReviews(env, plain(about))
       const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
       if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
+      if (route === 'GET /api/professors') return listProfessors(env)
       if (route === 'GET /api/roles') return listRoles(env, user)
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})

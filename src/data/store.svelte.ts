@@ -7,9 +7,10 @@ import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
+import type { People } from '../core/materials'
 import { refresh } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
-import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
+import { RemoteError, deleteAccount, edit, forget, handled, me, professorList, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
@@ -24,6 +25,8 @@ class Store {
   schemes = $state.raw<SharedScheme[]>([])
   /** Handouts, notes and papers for every course, so searching them works offline. */
   resources = $state.raw<Resource[]>([])
+  /** Professors' mails and rooms. Fetched with everything else and kept for offline, until you sign out. */
+  people = $state.raw<People>({})
   /** Your own uploads, and any reported or taken down that you can deal with. Fetched when a screen needs it. */
   handling = $state.raw<Handling>({ mine: [], reported: [], gone: [] })
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
@@ -50,10 +53,11 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, people] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'people'].map((k) => db.settings.get(k)))
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
       else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
+      if (people?.value) this.people = people.value as People
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
@@ -128,6 +132,7 @@ class Store {
     this.#whose((await db.settings.get('owner'))?.value)
     await sync(db)
     ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
+    await professorList().then((p) => { this.people = p; this.#set('people', p) }, () => {})
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
@@ -219,6 +224,7 @@ class Store {
     this.shared = []
     this.schemes = []
     this.resources = []
+    this.people = {}
     this.handling = { mine: [], reported: [], gone: [] }
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */

@@ -68,6 +68,7 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open.
 - Not built: file uploads for shared evals.
 - To deploy: create the D1 database, the `cg-files` R2 bucket and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+- Professors' mails and rooms are kept out of this repo, because it's public. `scripts/professors.py` writes them to `private/`, which git ignores. `npm run server` and `docker compose up` load them by themselves, and they never go into the Docker image. On Cloudflare, run `npx wrangler d1 execute cg --remote --file private/professors.sql`. The app shows them only after sign-in, and works without them.
 
 ## Course reviews, anonymous or named
 `server/reviews.ts`, `src/data/passes.ts` and `src/screens/Reviews.svelte`, which takes a course `code` and works for any course. `ReviewQueue.svelte` is where reviews are approved.

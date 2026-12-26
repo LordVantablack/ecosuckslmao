@@ -1,14 +1,16 @@
-"""Refreshes src/data/professors.json from the public profile pages on bits-pilani.ac.in.
+"""Reads each professor's BITS mail name and office room from their public page on bits-pilani.ac.in.
 
     python3 scripts/professors.py
 
-Run it after scripts/timetable.py each semester. It keeps a person's mail name and office room and
-nothing else: no phone numbers and no personal mail. It lists every teacher it found no page for. If
-the site spells one differently, add them to "people" by hand with the last part of their page's
-address as "page", then run it again. "same" joins two spellings of one person in the timetable.
+Run it after scripts/timetable.py each semester. It writes two files into private/, which git ignores:
+professors.json, which it starts from next time, and professors.sql, which goes into the database. The
+list must never be committed, because the repo is public and a ready-made list of mails invites spam.
+It keeps no phone numbers and no personal mail. It lists every teacher it found no page for. If the
+site spells one differently, add them to professors.json by hand with the last part of their page's
+address as "page", then run it again.
 """
-import html, json, re, time, urllib.error, urllib.request
-FILE = 'src/data/professors.json'
+import html, json, os, re, time, urllib.error, urllib.request
+FILE = 'private/professors.json'
 SITE = 'https://www.bits-pilani.ac.in/goa/'
 # 'NAB, Chamber 308/15', 'D-161', 'A 313/7', 'CC-107', 'A EX-4'
 ROOM = re.compile(r'(?<![A-Za-z0-9#])(NAB,? (?:Chamber )?\d{3}/\d{1,3}|(?:[A-F]|CC)[ -]{0,3}\d{3}(?:\s?/\s?\d{1,3})?|[A-F][ -]?E[xX][ -]{0,3}\d)(?!\d)')
@@ -33,16 +35,20 @@ def page(slug):
         out['room'] = re.sub(r'^([A-F]) ?EX[ -]*(\d)$', r'\1 EX-\2', r.upper()) if 'EX' in r.upper() else r if r.startswith('NAB') else re.sub(r'^([A-Z]+) ?(\d)', r'\1-\2', r)
     return out
 
-data = json.load(open(FILE))
-names = sorted({s[2] for c in json.load(open('src/data/timetable.json'))['courses'].values() for s in c['s'] if s[2]} - set(data['same']))
+old_list = json.load(open(FILE)) if os.path.exists(FILE) else {}
+names = sorted({s[2] for c in json.load(open('src/data/timetable.json'))['courses'].values() for s in c['s'] if s[2]})
 people, missing = {}, []
 for n in names:
-    old = data['people'].get(n)
+    old = old_list.get(n)
     new = page(old['page'] if old else re.sub(r'[^a-z0-9]+', '-', n.lower()).strip('-'))
     if new: people[n] = new
     elif old: people[n] = old; missing.append(f'{n} (kept what we had)')
     else: missing.append(n)
     time.sleep(0.2)
-rows = ',\n'.join(f'  {json.dumps(n)}: {json.dumps(p)}' for n, p in people.items())
-open(FILE, 'w').write('{\n "same": ' + json.dumps(data['same']) + ',\n "people": {\n' + rows + '\n }\n}\n')
+os.makedirs('private', exist_ok=True)
+json.dump(people, open(FILE, 'w'), indent=1)
+q = lambda x: 'NULL' if x is None else "'" + x.replace("'", "''") + "'"
+with open('private/professors.sql', 'w') as f:
+    f.write('DELETE FROM professors;\n')
+    for n, p in people.items(): f.write(f"INSERT INTO professors VALUES ({q(n)}, {q(p['page'])}, {q(p['mail'])}, {q(p.get('room'))});\n")
 print(len(people), 'found. No page:', *missing, sep='\n  ')

@@ -1,3 +1,4 @@
+import type { People } from '../core/materials'
 import type { Eval } from '../core/evals'
 import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
@@ -82,6 +83,8 @@ export const writeNamed = (p: Proof, r: ReviewBody) => call<{ review: MyReview }
 export const myReview = (p: Proof) => unsigned<{ review: MyReview | null; /** this pass has been used with a name, so it can't be anonymous again */ named: boolean }>('mine', p)
 export const removeReview = (p: Proof) => unsigned<{}>('remove', p)
 export const reviewsOf = (course: string) => call<{ reviews: Review[]; few: boolean }>('GET', `reviews/of/${encodeURIComponent(course)}`)
+/** Professors' mails and rooms, by name. */
+export const professorList = () => call<People>('GET', 'professors')
 export const ratings = () => call<Record<string, Rating>>('GET', 'reviews/ratings')
 export const reportReview = (id: string, reason: string) => call<{}>('POST', `reviews/${id}/report`, { reason })
 export const reviewQueue = () => call<QueuedReview[]>('GET', 'reviews')
@@ -131,5 +134,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', db.shared, db.schemes, db.resources, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince']) })
+  await db.transaction('rw', db.shared, db.schemes, db.resources, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people']) })
 }

@@ -240,3 +240,10 @@ it('gives each course a count, and an average only once there are enough reviews
   for (const i of [0, 1, 2, 3]) await add('CSF211', 1, 'shown', i)
   expect(await p.do(remote.ratings)).toEqual({ CSF213: { count: 5, stars: '4.2' }, CSF211: { count: 4, stars: '' } })
 })
+
+it('shows professors’ mails and rooms only to someone signed in', async () => {
+  await env.DB.prepare("INSERT INTO professors VALUES ('A Person', 'a-person', 'aperson', NULL), ('B Person', 'b-person', 'bperson', 'Z-1')").run()
+  expect((await send('/api/professors', {})).status).toBe(401)
+  const p = await phone('reader')
+  expect(await p.do(remote.professorList)).toEqual({ 'A Person': { page: 'a-person', mail: 'aperson' }, 'B Person': { page: 'b-person', mail: 'bperson', room: 'Z-1' } })
+})
