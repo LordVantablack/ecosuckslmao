@@ -56,4 +56,7 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - ERP import has only been tested on made-up sheets, not a real one.
 - The Wi-Fi login address, on campus.
 
+## Licence
+MIT, in `LICENSE`. Not an official BITS Pilani app.
+
 Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, all MIT. Notices are in `src/data/credits.txt`.
