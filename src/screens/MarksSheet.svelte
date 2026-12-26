@@ -1,6 +1,10 @@
 <script lang="ts">
   import { LETTERS } from '../core/grades'
   import { LIMITS, PART_KINDS, afterRechecks, cleanMarks, courseTotal, isComplete, need, noMarks, range, rescore, resize, soFar, versusClass, weightOf, type Item, type Marks, type Part, type PartKind } from '../core/marks'
+  import { codeKey } from '../core/cgpa'
+  import { nowParts } from '../core/evals'
+  import { offer, sameScheme, termOf, type Scheme } from '../core/scheme'
+  import { canPost } from '../core/shared'
   import type { Letter } from '../core/types'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
@@ -44,6 +48,7 @@
     if (!ok) { error = problem; return false }
     error = ''
     undo = null
+    said = ''
     store.setMarks(id, ok)
     return true
   }
@@ -112,13 +117,59 @@
     const settled = was.recheck && got !== was.got // new marks are the recheck's result
     if (save(withItem({ ...rescore(was, got), name, out, average: read(f.average), guess: f.guess, recheck: f.recheck && !f.guess && !settled ? { hope: read(f.hope) } : undefined }), `Your marks and the average have to be numbers up to ${out}.`)) item = null
   }
-  const back = () => { part = item = null; error = '' }
+
+  // --- the course's shared setup ---
+  let view = $state<'offer' | 'share' | null>(null)
+  let busy = $state(false)
+  const key = $derived(codeKey(course?.code ?? ''))
+  const current = $derived(!!key && course?.sem === store.sem)
+  const shared = $derived(current ? store.schemes.find((s) => s.course === key && s.term === termOf(nowParts().date)) : undefined)
+  const offered = $derived(shared && offer(course?.marks, shared))
+  const poster = $derived(current && !!store.me && canPost(store.me, key))
+  const canShare = $derived(poster && m.parts.length > 0 && isComplete(m) && !(shared && sameScheme(m, shared)))
+  function useShared() {
+    const before = m
+    if (!save(offered!.marks)) return
+    undo = { text: 'Now using the shared setup', marks: before }
+    view = null
+  }
+  async function send(run: () => Promise<void>, done: string) {
+    busy = true; error = ''
+    try { await run(); view = null; said = done } catch (e) { error = (e as Error).message }
+    busy = false
+  }
+  let said = $state('')
+  const back = () => { part = item = view = null; error = '' }
 </script>
 
+{#snippet setup(s: Scheme)}
+  <ul>{#each s.parts as p (p.id)}
+    {@const known = p.items.filter((i) => i.average !== null)}
+    <li><div><b>{p.name}</b>{#if new Set(p.items.map((i) => i.out)).size === 1}<span class="small soft num">{p.items.length > 1 ? `${p.items.length} of them, each out of` : 'Out of'} {p.items[0]!.out}</span>{:else}<span class="small soft num">{p.items.map((i) => `${i.name} out of ${i.out}`).join(', ')}</span>{/if}
+      {#if known.length}<span class="small soft num">Class average: {known.map((i) => (p.items.length > 1 ? `${i.name} (${i.average})` : i.average)).join(', ')}</span>{/if}</div>
+      <span class="num">{p.weight}%{p.best < p.items.length ? `, best ${p.best}` : ''}</span></li>
+  {/each}</ul>
+{/snippet}
 {#snippet problem()}{#if error}<p role="alert" class="err">{error}</p>{/if}{/snippet}
 
-<Sheet title={part ? (part.id ? 'Edit part' : 'Add part') : item ? item.name : `${course?.code || course?.title || ''} marks`} {onclose}>
-  {#if part}
+<Sheet title={view === 'offer' ? 'Shared setup' : view === 'share' ? 'Share this setup' : part ? (part.id ? 'Edit part' : 'Add part') : item ? item.name : `${course?.code || course?.title || ''} marks`} {onclose}>
+  {#if view === 'offer' && shared && offered}
+    <p class="soft">{shared.by} shared how {course?.code} is marked{shared.total ? `, out of ${shared.total}` : ''}.</p>
+    {@render setup(shared)}
+    {#if offered.lost.length}<div class="miss"><p><b>{offered.lost.length === 1 ? 'One of your scores doesn’t fit' : `${offered.lost.length} of your scores don’t fit`} and would be removed:</b></p>{#each offered.lost as i (i.id)}<p class="num">{i.name}, {i.got} / {i.out}</p>{/each}</div>
+    {:else if m.parts.length}<p>Your scores and target stay.</p>{/if}
+    {@render problem()}
+    <button class="btn main" onclick={useShared}>{offered.lost.length ? 'Use it and remove those' : 'Use this setup'}</button>
+    <button class="btn" onclick={back}>{m.parts.length ? 'Keep mine' : 'Not now'}</button>
+  {:else if view === 'share'}
+    <p>Everyone taking {course?.code} who’s signed in gets this. <b>Your own scores and target aren’t shared.</b></p>
+    {#if canShare}{@render setup(m)}{/if}
+    {#if shared && canShare}<p class="miss">This replaces what {shared.by} shared.</p>{/if}
+    {@render problem()}
+    {#if canShare}<button class="btn main" disabled={busy} onclick={() => send(() => store.share(course!), 'Shared with the course')}>{busy ? 'Sharing…' : 'Share with the course'}</button>{/if}
+    {#if shared}<button class="btn bad" disabled={busy} onclick={() => send(() => store.unshare(shared!), 'No longer shared')}>Stop sharing for everyone</button>{/if}
+    <button class="btn" onclick={back}>Cancel</button>
+  {:else if part}
     <form class="stack" onsubmit={savePart}>
       <div class="two">
         <label>Name<input id="mk-name" bind:value={part.name} maxlength="40" autocomplete="off" placeholder="Attendance" /></label>
@@ -161,6 +212,8 @@
       <button type="button" class="btn" onclick={back}>Cancel</button>
     </form>
   {:else}
+    {#if said}<p role="status">{said}</p>{/if}
+    {#if offered}<button class="miss see" onclick={() => { back(); view = 'offer' }}><span>{m.parts.length ? `${shared!.by} shared a different setup for this course.` : `${shared!.by} has set this course up already.`}</span><b>See it</b></button>{/if}
     {#if m.parts.length}
       <div class="answer" aria-live="polite">
         {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {goal} out of {total}{m.goal!.grade ? ` for ${/^[AE]/.test(m.goal!.grade) ? 'an' : 'a'} ${m.goal!.grade.replace('-', '−')}` : ''}.</p>
@@ -212,6 +265,7 @@
       <div class="stack"><h3 class="small soft">Add a part</h3>
         <div class="row">{#each PART_KINDS as k}<button class="btn" onclick={() => openPart(null, k)}>{k}</button>{/each}</div></div>
     {/if}
+    {#if canShare || (poster && shared)}<button class="btn" onclick={() => { back(); view = 'share' }}>{canShare ? (shared ? 'Update the shared setup' : 'Share this setup with the course') : 'Shared with the course'}</button>{/if}
   {/if}
 </Sheet>
 
@@ -231,6 +285,11 @@
   .check { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); font-size: 1rem; color: var(--ink); }
   .check input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
   .undo { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+  li div { display: grid; overflow-wrap: anywhere; } li > span { flex: none; }
+  .miss { padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
+  .see { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; } .see b { flex: none; color: var(--accent); }
   .err { color: var(--bad); }
   h3 { font-weight: 400; }
 </style>

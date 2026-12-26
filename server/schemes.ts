@@ -1,9 +1,9 @@
 import { codeKey } from '../src/core/cgpa'
 import { cleanScheme, termOf, type Scheme } from '../src/core/scheme'
+import { branchOf, canPost } from '../src/core/shared'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { announceAverages } from './notify'
-import { branchOf, canPost } from './posts'
 
 interface Row { course: string; term: string; seq: number; version: number; body: string; updated_at: number; deleted: number; by: string }
 const SELECT = 'SELECT s.*, u.name AS by FROM schemes s JOIN users u ON u.id = s.updated_by'

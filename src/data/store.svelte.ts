@@ -2,9 +2,10 @@ import { liveQuery } from 'dexie'
 import type { Course, Grade } from '../core/types'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
-import { fillMarks, type SharedScheme } from '../core/scheme'
+import { codeKey } from '../core/cgpa'
+import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { SharedEval } from '../core/shared'
-import { sync } from './remote'
+import { RemoteError, me, removeScheme, shareScheme, sync, type Me } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -15,6 +16,8 @@ class Store {
   /** What others have posted, for every course. withShared picks out yours. */
   shared = $state.raw<SharedEval[]>([])
   schemes = $state.raw<SharedScheme[]>([])
+  /** Who's signed in, once the server has said so. pull() fills it in. */
+  me = $state.raw<Me | null>(null)
   sem = $state('1-1')
   target = $state('')
   ready = $state(false)
@@ -85,10 +88,34 @@ class Store {
 
   /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
   async pull() {
+    this.me = await me()
     await sync(db)
     ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
+  }
+  /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
+  async share(c: Course) {
+    const marks = c.marks!
+    const key = codeKey(c.code)
+    const s = await this.#fresh(() => shareScheme(c.code, marks, this.schemes.find((x) => x.course === key)))
+    this.schemes = [...this.schemes.filter((x) => x.course !== key), s]
+    if (this.saving) await db.schemes.put(s).catch(() => {})
+    // From now on it's the shared setup, so it follows later changes by others.
+    const now = this.courses.find((x) => x.id === c.id)?.marks
+    if (now) await this.setMarks(c.id, { ...now, shape: shapeOf(marks) })
+  }
+  async unshare(s: SharedScheme) {
+    await this.#fresh(() => removeScheme(s))
+    this.schemes = this.schemes.filter((x) => x.course !== s.course)
+    if (this.saving) await db.schemes.delete(s.course).catch(() => {})
+  }
+  /** If someone else got there first, fetches their version before passing the error on. */
+  async #fresh<T>(run: () => Promise<T>): Promise<T> {
+    try { return await run() } catch (e) {
+      if (e instanceof RemoteError && e.status === 409) await this.pull().catch(() => {})
+      throw e
+    }
   }
 
   put(c: Course) {

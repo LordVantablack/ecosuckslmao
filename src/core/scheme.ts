@@ -69,6 +69,14 @@ export function applyScheme(mine: Marks | undefined, s: Scheme): { marks: Marks;
   return { marks: { ...marks, shape: shapeOf(marks) }, lost: [...left.values()].flat().filter(scored) }
 }
 
+/** What using the shared scheme would do, or null if your tracker is already set up that way. */
+export function offer(mine: Marks | undefined, s: Scheme): { marks: Marks; lost: Item[] } | null {
+  const o = applyScheme(mine, s)
+  return mine && o.marks.shape === shapeOf(mine) ? null : o
+}
+/** True when sharing this tracker would change nothing. */
+export const sameScheme = (m: Marks, s: Scheme) => JSON.stringify(toScheme(m)) === JSON.stringify(cleanScheme(s))
+
 /**
  * What a newly shared scheme does to your tracker without asking. An empty tracker,
  * or one that came from sharing and wasn't changed since, follows it. One you set up

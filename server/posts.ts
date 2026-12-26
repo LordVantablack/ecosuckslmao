@@ -1,17 +1,9 @@
 import { codeKey } from '../src/core/cgpa'
 import { cleanEval, type Eval } from '../src/core/evals'
-import type { SharedPost } from '../src/core/shared'
+import { branchOf, canPost, type SharedPost } from '../src/core/shared'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { announceSoon, startsAt } from './notify'
-
-const CODE = /^([A-Z]{2,5})[A-Z]\d{3}[A-Z]*(-\d)?$/
-/** 'CSF213' belongs to branch 'CS'. */
-export const branchOf = (key: string) => CODE.exec(key)?.[1]
-
-export function canPost(u: User, course: string): boolean {
-  return u.admin || u.grants.some((g) => (g.kind === 'course' ? g.value === course : g.value === branchOf(course)))
-}
 
 interface Row { id: string; seq: number; version: number; course: string; body: string; created_by: string; updated_at: number; deleted: number; by: string; flags: number }
 const SELECT = `SELECT p.*, u.name AS by, (SELECT COUNT(*) FROM flags f WHERE f.post_id = p.id AND f.version = p.version) AS flags

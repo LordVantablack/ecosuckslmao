@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { cleanMarks, type Item, type Marks } from '../src/core/marks'
-import { applyScheme, cleanScheme, fillMarks, follow, termOf, toScheme, type Scheme } from '../src/core/scheme'
+import { applyScheme, cleanScheme, fillMarks, follow, offer, sameScheme, termOf, toScheme, type Scheme } from '../src/core/scheme'
 import { c } from './helpers'
 
 const item = (id: string, name: string, out: number, x: Partial<Item> = {}): Item => ({ id, name, out, got: null, guess: false, average: null, ...x })
@@ -68,4 +68,13 @@ it('fills only this semester’s courses, and settles after one go', () => {
 })
 it('knows the semester, even before it starts', () => {
   expect(['2026-12-26', '2027-01-07', '2027-05-18', '2027-05-24', '2027-08-01', '2026-12-18'].map(termOf)).toEqual(['2026-2', '2026-2', '2026-2', '2026-S', '2027-1', '2026-1'])
+})
+it('offers a switch only when the setup differs', () => {
+  const mine = follow(undefined, shared())!
+  expect(offer(undefined, shared())?.lost).toEqual([])
+  expect(offer(mine, shared(11))).toBeNull() // averages alone aren't a different setup
+  expect(offer({ ...mine, total: 300 }, shared())).not.toBeNull()
+  expect(sameScheme(mine, shared())).toBe(true)
+  expect(sameScheme(score(mine, 'q1', { got: 15 }), shared())).toBe(true)
+  expect(sameScheme(mine, shared(11))).toBe(false)
 })

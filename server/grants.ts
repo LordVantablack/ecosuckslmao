@@ -1,7 +1,7 @@
 import { codeKey } from '../src/core/cgpa'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
-import { branchOf } from './posts'
+import { branchOf } from '../src/core/shared'
 
 function read(x: any, env: Env) {
   const email = String(x?.email ?? '').trim().toLowerCase()
