@@ -10,8 +10,9 @@ import { remind, run, type Job } from './notify'
  */
 const PEOPLE = {
   admin: { name: 'Admin (you)', note: 'The owner: does everything, and picks presidents' },
-  president: { name: 'CS president', note: 'Runs the CS branch: posts, and picks a rep and helpers' },
-  rep: { name: 'Second-year student', note: 'Add rep@goa.bits-pilani.ac.in as the CS rep to try that role' },
+  president: { name: 'CS president', note: 'Looks after CS third year, and picks the two reps' },
+  rep2: { name: 'Second-year rep', note: 'Only once the president adds rep2@goa.bits-pilani.ac.in' },
+  rep1: { name: 'First-year rep', note: 'Only once the president adds rep1@goa.bits-pilani.ac.in' },
   student: { name: 'Student', note: 'Can only read and report mistakes' },
   outsider: { name: 'Outsider', note: 'Not a BITS account, so sign-in should be refused' },
 }

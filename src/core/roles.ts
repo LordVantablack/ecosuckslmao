@@ -4,7 +4,7 @@ import { codeKey } from './cgpa'
  * Who can do what. The server enforces this, and the app uses the same rules to
  * decide what to show. The owner is set in Cloudflare (ADMIN_EMAILS), not here.
  */
-export type Role = 'president' | 'rep' | 'helper' | 'course'
+export type Role = 'president' | 'rep2' | 'rep1' | 'course'
 export interface Rule {
   name: string
   what: string
@@ -12,28 +12,31 @@ export interface Rule {
   max: number
   /** who can add and remove them, besides the owner */
   by: 'president' | null
+  /** the years whose courses they look after: CS F213 is second year. Empty for one course only. */
+  years: number[]
 }
-/** Change the limits here. Nothing else needs to change with them. */
+/** Change limits, years and who appoints whom here. Nothing else needs to change with them. */
 export const ROLES: Record<Role, Rule> = {
-  president: { name: 'President', what: 'Runs the branch: posts evals, approves uploads and reviews, and picks the rep and helpers', max: 1, by: null },
-  rep: { name: 'Second-year rep', what: 'Posts evals and approves uploads for the branch’s second-year courses', max: 1, by: 'president' },
-  helper: { name: 'Branch helper', what: 'Posts evals and approves uploads for any course in the branch', max: 2, by: 'president' },
-  course: { name: 'Course helper', what: 'Posts evals and approves uploads for one course, such as MATH F211', max: 2, by: null },
+  president: { name: 'President', what: 'Looks after the branch’s third-year courses and up, approves its reviews, and picks the two reps', max: 1, by: null, years: [3, 4, 5] },
+  rep2: { name: 'Second-year rep', what: 'Posts evals and approves uploads for the branch’s second-year courses', max: 1, by: 'president', years: [2] },
+  rep1: { name: 'First-year rep', what: 'Posts evals and approves uploads for first-year courses, including the ones every branch takes', max: 1, by: 'president', years: [1] },
+  course: { name: 'Course helper', what: 'Posts evals and approves uploads for one course, such as MATH F211', max: 2, by: null, years: [] },
 }
+/** First-years of every branch take the same courses, so any first-year rep can look after them. */
+const SHARED_YEARS = [1]
 export interface HeldRole { role: Role; value: string }
 export interface Person { admin: boolean; roles?: HeldRole[] }
 
 const CODE = /^([A-Z]{2,5})[A-Z](\d)\d{2}[A-Z]*(-\d)?$/
 /** 'CSF213' belongs to branch 'CS'. */
 export const branchOf = (course: string) => CODE.exec(codeKey(course))?.[1]
-/** 'CSF213' is a second-year course. */
-const secondYear = (course: string) => CODE.exec(codeKey(course))?.[2] === '2'
+const yearOf = (course: string) => Number(CODE.exec(codeKey(course))?.[2])
 const has = (p: Person, role: Role, value: string | undefined) => !!value && !!p.roles?.some((r) => r.role === role && r.value === value)
 
 /** Post, change and remove evals, marking schemes and averages for a course. */
 export function canPost(p: Person, course: string): boolean {
-  const branch = branchOf(course)
-  return p.admin || has(p, 'president', branch) || has(p, 'helper', branch) || (secondYear(course) && has(p, 'rep', branch)) || has(p, 'course', codeKey(course))
+  const [key, branch, year] = [codeKey(course), branchOf(course), yearOf(course)]
+  return p.admin || !!p.roles?.some((r) => (r.role === 'course' ? r.value === key : (r.value === branch || SHARED_YEARS.includes(year)) && !!ROLES[r.role]?.years.includes(year)))
 }
 /** Approve or turn down uploaded notes, handouts and papers. */
 export const canApproveUploads = canPost

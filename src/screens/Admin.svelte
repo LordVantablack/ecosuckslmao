@@ -13,7 +13,7 @@
   let error = $state('')
   let busy = $state(false)
   let removing = $state.raw<Appointed | null>(null)
-  let f = $state<{ email: string; role: Role; value: string }>({ email: '', role: 'helper', value: '' })
+  let f = $state<{ email: string; role: Role; value: string }>({ email: '', role: 'rep2', value: '' })
 
   async function go(run: () => Promise<unknown>) {
     busy = true; error = ''
@@ -37,7 +37,7 @@
 {#if allowed}
   <div class="stack">
     <h2>People</h2>
-    <p class="soft">{store.me!.admin ? 'You pick one president for each branch.' : `You run ${branches!.join(' and ')}.`} A president can add {ROLES.rep.max} second-year rep and {ROLES.helper.max} helpers.</p>
+    <p class="soft">{store.me!.admin ? 'You pick one president for each branch.' : `You run ${branches!.join(' and ')}.`} A president looks after third year and up, and picks a rep for second year and one for first year.</p>
     {#if list?.length}<ul>{#each list as p (p.email + p.role + p.value)}
       <li><span><b>{p.value}</b> {ROLES[p.role].name.toLowerCase()}<br /><span class="small soft">{p.name ? `${p.name}, ` : ''}{p.email}{p.name ? '' : ', hasn’t signed in yet'}</span></span>
         {#if canManage(store.me!, p.role, p.value)}
