@@ -40,11 +40,12 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 ## Look and motion
 Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else should hold its own. `src/base.css` styles buttons, fields and the coloured blocks.
 - **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links or errors. Courses are told apart by their pattern, `<Mark code>`.
-- **Corners:** buttons are 10px, trays and sheets 14px, everything else is square.
+- **Corners:** buttons are 10px, the tray behind joined buttons 14px, everything else is square.
+- **Buttons:** `btn`, `btn main`, `btn chip` for one of a few, `icon` for a bare icon.
 - **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
-- **Shared pieces** in `src/ui`: `Page` (a whole screen on top, `kind` colours its top), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
+- **Shared pieces** in `src/ui`: `Page` (a whole screen on top; its options are listed in the file, like `nav` to keep the bottom bar and `foot` for a pinned button), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
 - **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
-- **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit.
+- **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit. Going to a place closes whatever is open.
 
 ## Home
 `src/core/home.ts` works out what Home shows from the week, the evals and the time: what leads, the rest of the day, free hours, clashes and what's coming up. The next class leads, unless an eval comes first or shares its day. `src/core/sections.ts` does the same for "Set up timetable" (`src/screens/Sections.svelte`), which only asks about classes with more than one section. A timetable counts as out when its term matches the student's semester and its last compre hasn't passed.
@@ -59,6 +60,7 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 Put `timetable.csv` (and `midsem.csv`, `compre.csv` if you have them) in a folder, then:
 
     python3 scripts/timetable.py <folder> "2026-27, second semester"
+    python3 scripts/professors.py
 
 It lists any row it can't read. Columns: COURSE NO, COURSE TITLE, L P U, STAT, SEC, INSTRUCTOR IN CHARGE/Instructor, DAYS/HR, ROOM, COMPRE DATE, "MIDSEM DATE,DAY", MIDSEM TIME.
 
@@ -79,6 +81,7 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open.
 - Not built: file uploads for shared evals.
 - To deploy: create the D1 database, the `cg-files` R2 bucket and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+- Professors' mails and rooms are kept out of this repo, because it's public. `scripts/professors.py` writes them to `private/`, which git ignores. `npm run server` and `docker compose up` load them by themselves, and they never go into the Docker image. On Cloudflare, run `npx wrangler d1 execute cg --remote --file private/professors.sql`. The app shows them only after sign-in, and works without them.
 
 ## Course reviews, anonymous or named
 `server/reviews.ts`, `src/data/passes.ts` and `src/screens/Reviews.svelte`, which takes a course `code` and works for any course. `ReviewQueue.svelte` is where reviews are approved.
@@ -128,6 +131,6 @@ The screen is `src/screens/academics/Target.svelte`. `src/data/academics.svelte.
 ## Licence
 [PolyForm Noncommercial 1.0.0](LICENSE): use, change and share it for anything that isn't commercial, and keep the lines in `NOTICE`. Not an official BITS Pilani app.
 
-The font is [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License.
+The font is [Gabarito](https://github.com/naipefoundry/gabarito), under the SIL Open Font License. The app's name is drawn from [Inter](https://github.com/rsms/inter), under the same licence.
 
 Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, which stay under the MIT License. Their notices are in `src/data/credits.txt`.

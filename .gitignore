@@ -4,3 +4,5 @@ dist-single
 public/pdf
 .wrangler
 .dev.vars
+# People's mails and rooms, from scripts/professors.py. Never commit it.
+private

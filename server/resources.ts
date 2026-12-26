@@ -90,7 +90,7 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
   if (parts.length && x.different !== true) {
     const { results } = await env.DB.prepare(`SELECT r.*, COUNT(*) AS hits FROM resource_sketch s JOIN resources r ON r.id = s.resource WHERE s.part IN (${parts.map(() => '?')}) AND r.state = 'live' GROUP BY r.id HAVING hits >= 12 ORDER BY hits DESC LIMIT 10`).bind(...parts).all<Row & { hits: number }>()
     const alike = results.find((r) => r.hits === SKETCH || details(r).year === d.year)
-    if (alike) throw new Fail(409, `This says nearly the same as something already here: ${named(details(alike))}.`, { alike: true })
+    if (alike) throw new Fail(409, `This says nearly the same as something already here: ${named(details(alike))}.`, { alike: true, there: alike.id })
   }
 
   const trusted = d.courses.every((c) => canManageUploads(u, c))
@@ -115,7 +115,7 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
 }
 function repeat(r: Row | null) {
   if (!r || r.state === 'sending') return new Fail(409, 'Someone is uploading this right now.')
-  return new Fail(409, `Already here: ${named(details(r))}.`)
+  return new Fail(409, `Already here: ${named(details(r))}.`, { there: r.id })
 }
 
 /** Step two: the bytes. R2 refuses them if they don't match the hash from step one. */

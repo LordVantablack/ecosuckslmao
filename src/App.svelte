@@ -15,6 +15,7 @@
   import Home from './screens/Home.svelte'
   import Materials from './screens/Materials.svelte'
   import More from './screens/More.svelte'
+  import ProfessorPage from './screens/ProfessorPage.svelte'
   import ResourceSheet from './screens/ResourceSheet.svelte'
   import Setup from './screens/Setup.svelte'
   import SignIn from './screens/SignIn.svelte'
@@ -64,11 +65,12 @@
 {:else if store.ready}
 <main>
   {#if !store.saving}<p class="block error" role="alert"><Icon name="alert" /><span>This browser isn’t saving your grades. They’ll be gone when you close the page, so copy your grades from Move grades in More.</span></p>{/if}
-  {#key nav.place}<div in:place {@attach () => nav.settle()}><Screen /></div>{/key}
+  {#key nav.place}<div in:place data-place={nav.place} {@attach () => nav.settle()}><Screen /></div>{/key}
 </main>
 <Nav />
 
 {#if open.course}{#key open.course}<CoursePage code={open.course} onclose={() => (open.course = null)} />{/key}{/if}
+{#if open.professor}{#key open.professor}<ProfessorPage name={open.professor} onclose={() => (open.professor = null)} />{/key}{/if}
 {#if open.upload}<Upload course={typeof open.upload === 'string' ? open.upload : ''} onclose={() => (open.upload = false)} />{/if}
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 {/if}
@@ -79,7 +81,7 @@
   main { padding: env(safe-area-inset-top) var(--s5) var(--nav); }
   main > div { max-width: 620px; margin: 0 auto; }
   @media (min-width: 900px) {
-    main { padding: var(--s4) var(--s6) var(--s6); margin-inline-start: 216px; }
+    main { padding: 28px 40px var(--s6); margin-inline-start: var(--side); }
     main > div { max-width: 1080px; }
   }
 </style>
