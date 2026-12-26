@@ -30,6 +30,9 @@ sure = lambda c: next(iter(units[c])) if len(units.get(c, ())) == 1 and 0 not in
 # Goa's own timetable wins on units, and fills in courses the others lack.
 goa = json.load(open('src/data/timetable.json'))['courses']
 for code, v in goa.items(): names.setdefault(code, v['t'])
-rows = [[c, names[c], goa.get(c, {}).get('u') or sure(c)] for c in sorted(names)]
+# Courses of the 2026 curriculum count credit hours, not units, so the lists above are wrong for them. From BITS's registration package of
+# 31 July 2026, and MATH U113 from the B.E. Pharma chart. ME U103 is Goa's code for BITS U103. No figure found for CHEM U102.
+HOURS = {"BIO U101": 9, "BITS U103": 12, "BITS U104": 6, "CHEM U101": 7, "CHEM U110": 3, "CS U111": 12, "EEE U111": 10, "MATH U101": 10, "MATH U110": 10, "MATH U113": 12, "ME U103": 12, "MGTS U102": 3, "PHY U101": 7, "PHY U102": 7, "PHY U110": 3, "CHEM U102": None}
+rows = [[c, names[c], HOURS[c] if c in HOURS else goa.get(c, {}).get('u') or sure(c)] for c in sorted(names)]
 json.dump(rows, open('src/data/catalog.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'courses,', sum(r[2] is not None for r in rows), 'with units')

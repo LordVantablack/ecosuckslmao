@@ -9,6 +9,8 @@
   let { options = $bindable(), added = $bindable(), all, you, sem, onback, onnext }: {
     options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; onback: () => void; onnext: () => Promise<void>
   } = $props()
+  /** Courses of the 2026 curriculum count credit hours instead of units. */
+  const isNew = (code: string) => / U\d/.test(code)
   let q = $state('')
   let busy = $state(false)
   let nudge = $state(false)
@@ -18,7 +20,7 @@
   const found = $derived(q.trim() ? search(all, q, 12).filter((e) => !known.has(e[0])).map(([code, title, units]): Option => added.find((a) => a.code === code) ?? { code, title, units, on: false, or: [] }) : added)
   const chosen = $derived([...options, ...added].filter((o) => o.on))
   const unset = $derived(chosen.filter((o) => o.units === null))
-  const word = $derived(unset.length ? `Set units for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? 'Skip for now' : `Done, ${chosen.length} course${chosen.length === 1 ? '' : 's'}`)
+  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? 'Skip for now' : `Done, ${chosen.length} course${chosen.length === 1 ? '' : 's'}`)
   const quick = $derived({ duration: prefersReducedMotion.current ? 0 : 260, easing: cubicOut })
 
   function tap(o: Option) {
@@ -30,6 +32,7 @@
     options = put(options); added = put(added)
   }
   async function next() {
+    if (busy) return
     if (unset.length) {
       q = ''
       nudge = false
@@ -47,7 +50,7 @@
     <span class={['state', { on: o.on }]}><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" pathLength="1" /></svg>{o.on ? 'Added' : 'Add'}</span>
   </button>
   {#if o.on && [...options, ...added].some((x) => x.code === o.code && x.units === null)}
-    <div class={['ask', { nudge }]} transition:slide={quick} role="group" aria-label="Units for {o.title}"><span>Units?</span>{#each [1, 2, 3, 4, 5] as u}<button class="unit" onclick={() => setUnits(o.code, u)}>{u}</button>{/each}</div>
+    <div class={['ask', { nudge }]} transition:slide={quick} role="group" aria-label="{isNew(o.code) ? 'Credit hours' : 'Units'} for {o.title}"><span>{isNew(o.code) ? 'Credit hours?' : 'Units?'}</span>{#each isNew(o.code) ? [3, 6, 7, 9, 10, 12] : [1, 2, 3, 4, 5] as u}<button class="unit" onclick={() => setUnits(o.code, u)}>{u}</button>{/each}</div>
   {/if}
 {/snippet}
 
@@ -67,7 +70,7 @@
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
     <ul>{#each found as o (o.code)}<li animate:move={quick} in:slide={quick}>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
-  <footer><button class={['btn main go', { not: unset.length || !chosen.length }]} disabled={busy} onclick={next}>{word}</button></footer>
+  <footer><button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
 
 <style>
@@ -95,7 +98,7 @@
   .state.on svg { width: 14px; margin-inline-end: 6px; stroke-dashoffset: 0; }
   .ask { display: flex; align-items: center; gap: 5px; padding: 0 20px 12px; }
   .ask span { flex: 1; font-weight: 700; }
-  .unit { width: 44px; height: 44px; border-radius: var(--r-button, 10px); background: var(--panel); font-weight: 700; transition: transform var(--quick); }
+  .unit { flex: 0 1 44px; height: 44px; border-radius: var(--r-button, 10px); background: var(--panel); font-weight: 700; transition: transform var(--quick); }
   .unit:active { transform: scale(0.92); }
   .nudge { animation: nudge 320ms; }
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

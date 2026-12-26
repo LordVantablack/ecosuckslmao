@@ -34,6 +34,7 @@
     setTimeout(() => { idEl?.focus(); idEl?.select() })
   }
   async function next() {
+    if (busy) return
     if (missing) {
       // Shows where, instead of a button that does nothing.
       const at = document.getElementById(`need-${missing}`)
@@ -86,7 +87,7 @@
     </label>
   </div>
 
-  <footer><button class={['btn main go', { not: missing }]} disabled={busy} onclick={next}>{word}</button></footer>
+  <footer><button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
 
 <style>

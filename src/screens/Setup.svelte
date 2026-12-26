@@ -41,13 +41,17 @@
     scrollTo(0, 0)
     document.querySelector<HTMLElement>(`[data-step=${to}] h1`)?.focus({ preventScroll: true })
   }
+  let y = 0
   async function finish() {
+    y = scrollY
     if (!have) {
       const last = Math.max(0, ...store.courses.map((c) => c.order))
       await store.putMany([...options, ...added].filter((o) => o.on).map((o, i) => ({ id: crypto.randomUUID(), code: o.code, title: o.title, units: o.units ?? 0, sem, grade: null, order: last + i + 1 })))
     }
     store.setSem(sem)
     await store.setProfile({ nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
+    await tick()
+    scrollTo(0, 0)
   }
 
   /** Courses slide in over the first screen, which moves a little the same way. Going back undoes it. */
@@ -57,8 +61,6 @@
   })
   /** The whole of setup lifts away, with Home already underneath. */
   function lift(_: Element) {
-    const y = scrollY
-    scrollTo(0, 0)
     return { duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (_t: number, u: number) => `position: fixed; inset: -${y}px 0 0; z-index: 5; transform: translateY(${-u * 100}%)` }
   }
 </script>

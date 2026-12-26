@@ -56,6 +56,9 @@ describe('courses to tick', () => {
     expect(on(options('A7', '', '2-2'))).toEqual(['ECON F211', 'CS F211', 'CS F212', 'CS F241'])
     expect(options('A7', '', '2-2').map((o) => o.code)).toContain('MGTS F211')
   })
+  it('counts new first-year courses in credit hours', () => {
+    expect(options('A7', '', '1-1').map((o) => o.units)).toEqual([12, 10, 12, 3, 6, 10])
+  })
   it('swaps between the two in a choice, and leaves the rest alone', () => {
     const l = flip(options('A7', '', '2-2'), 'MGTS F211')
     expect(on(l)).toEqual(['MGTS F211', 'CS F211', 'CS F212', 'CS F241'])
