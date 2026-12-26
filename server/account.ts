@@ -31,6 +31,8 @@ export async function deleteAccount(env: Env, u: User) {
   await forgetUploads(env, u)
   await env.DB.batch([
     env.DB.prepare('DELETE FROM items WHERE user_id = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM flags WHERE user_id = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM review_reports WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM device_courses WHERE device IN (SELECT id FROM devices WHERE user_id = ?)').bind(u.id),
     env.DB.prepare('DELETE FROM devices WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
