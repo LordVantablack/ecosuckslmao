@@ -1,17 +1,19 @@
 # CG (working name)
 
-Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline, no login.
+Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline. Grades need no login and never leave the device.
 
     npm install
     npm run dev      # http://localhost:5173
     npm test
-    npm run build    # static site in dist/, for Cloudflare Pages
+    npm run build    # the app, in dist/
+    npm run server   # the app and its server together, with a local database
 
 | Folder | Holds |
 |---|---|
 | `src/core` | Grade rules and planner. No UI code. Every rule has a test. |
 | `src/data` | Saving, backup, course list |
 | `src/ui`, `src/screens` | What you see |
+| `server` | Sign-in, shared posts and who can post. A Cloudflare Worker with a D1 database |
 | `src/tokens.css` | Colours, spacing, type, motion: put the Figma variables here |
 
 ## Rules it follows
@@ -28,9 +30,18 @@ Put `timetable.csv` (and `midsem.csv`, `compre.csv` if you have them) in a folde
 It lists any row it can't read. Columns: COURSE NO, COURSE TITLE, L P U, STAT, SEC, INSTRUCTOR IN CHARGE/Instructor, DAYS/HR, ROOM, COMPRE DATE, "MIDSEM DATE,DAY", MIDSEM TIME.
 
 ## Evals and calendar
-Midsems and compres come from the timetable automatically. Anything added by hand is stored on the device (`src/core/evals.ts`, `src/screens/Calendar.svelte`). Adding details to a timetable exam replaces that row through its `exam` key; shared posts from branch presidents should use the same shape. Sharing and push notifications need a server and sign-in, which don't exist yet.
+Midsems and compres come from the timetable automatically. Anything added by hand is stored on the device (`src/core/evals.ts`, `src/screens/Calendar.svelte`). Adding details to a timetable exam replaces that row through its `exam` key; shared posts use the same shape.
+
+## Server
+- Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
+- Admins (`ADMIN_EMAILS`) appoint people for a branch (`CS`) or one course (`MATH F211`).
+- Phones download every changed post and pick out their own courses, so the server doesn't know who takes what.
+- For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals. No screen uses them yet.
+- Not built: push notifications, file uploads for shared posts.
+- To deploy: create the D1 database, put its id and `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, set `ADMIN_EMAILS` as a secret, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 
 ## Assumptions to check
+- BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
 - Classes are hidden from the first compre to the last. Holidays aren't known.
 - Hour 1 starts at 8:00 AM. A forenoon compre is 10 to 1, an afternoon one 2 to 5.
 - ERP import has only been tested on made-up sheets, not a real one.

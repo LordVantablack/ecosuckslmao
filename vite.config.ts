@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => ({
           registerType: 'autoUpdate',
           injectRegister: 'script-defer',
           workbox: {
+            navigateFallbackDenylist: [/^\/api\//], // sign-in must reach the server
             globPatterns: ['**/*.{js,css,html,png,svg}'],
             globIgnores: ['pdf/**'], // 1.8 MB most people never need; kept after first use
             runtimeCaching: [{ urlPattern: /\/pdf\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'pdf' } }],

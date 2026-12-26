@@ -86,7 +86,7 @@ export function cleanEval(x: any): Eval | null {
   const alerts = Array.isArray(x.alerts) ? ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) : []
   return { ...(f as Record<keyof typeof f, string>), kind: x.kind, date: x.date, link, seatLink, alerts, ...(text(x.exam, 80) ? { exam: x.exam } : {}) }
 }
-const realDate = (d: unknown) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00Z').toISOString().slice(0, 10) === d
+const realDate = (d: unknown) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d + 'T00:00Z')) && new Date(d + 'T00:00Z').toISOString().slice(0, 10) === d
 
 // --- calendar ---------------------------------------------------------------
 /** India has no daylight saving, so IST is always UTC+5:30. */

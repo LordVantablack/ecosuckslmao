@@ -1,0 +1,34 @@
+export interface Env {
+  DB: D1Database
+  GOOGLE_CLIENT_ID: string
+  /** Google Workspace domain allowed to sign in, e.g. goa.bits-pilani.ac.in */
+  ALLOWED_DOMAIN: string
+  /** Comma-separated. These people appoint presidents and can post anywhere. */
+  ADMIN_EMAILS: string
+}
+
+/** An error whose message is fit to show the student. */
+export class Fail extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+
+export const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
+  Response.json(data, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } })
+
+const MAX_BODY = 20000
+export async function readJson(req: Request): Promise<any> {
+  if (Number(req.headers.get('content-length')) > MAX_BODY) throw new Fail(413, 'That’s too long.')
+  const text = await req.text()
+  if (text.length > MAX_BODY) throw new Fail(413, 'That’s too long.')
+  try { return JSON.parse(text) } catch { throw new Fail(400, 'That request wasn’t understood.') }
+}
+
+export function cookie(req: Request, name: string): string {
+  for (const part of (req.headers.get('cookie') ?? '').split(/;\s*/)) if (part.startsWith(name + '=')) return part.slice(name.length + 1)
+  return ''
+}
+
+export const token = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')
+export async function sha(s: string) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+}

@@ -1,0 +1,51 @@
+import type { Eval } from '../core/evals'
+import type { SharedEval, SharedPost } from '../core/shared'
+import type { CgDb } from './db'
+
+export interface Me { email: string; name: string; admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[] }
+
+/** `status` 0 means the server couldn't be reached. The message is fit to show. */
+export class RemoteError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let r: Response
+  try {
+    r = await fetch(`/api/${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
+  } catch {
+    throw new RemoteError(0, 'You’re offline. Try again when you’re connected.')
+  }
+  const data = (await r.json().catch(() => null)) as any
+  if (!r.ok || data === null) throw new RemoteError(r.status, data?.error ?? 'The server isn’t answering. Try again soon.')
+  return data
+}
+
+/** Send the browser here to sign in. It comes back to /?signin=ok, wrong-account, cancelled or failed. */
+export const SIGN_IN = '/api/auth/start'
+export const me = () => call<Me>('GET', 'me')
+export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
+export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
+export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
+export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id}/flags`, { reason })
+export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)
+
+/** Fetches what changed since last time and keeps it on the device, so it's there offline. */
+export async function sync(db: CgDb): Promise<void> {
+  for (let more = true; more; ) {
+    const since = Number((await db.settings.get('sharedSince'))?.value ?? 0)
+    const page = await call<{ posts: SharedPost[]; next: number; more: boolean }>('GET', `posts?since=${since}`)
+    await db.transaction('rw', db.shared, db.settings, async () => {
+      await db.shared.bulkDelete(page.posts.filter((p) => 'deleted' in p).map((p) => p.id))
+      await db.shared.bulkPut(page.posts.filter((p): p is SharedEval => !('deleted' in p)))
+      await db.settings.put({ key: 'sharedSince', value: page.next })
+    })
+    more = page.more
+  }
+}
+
+/** Shared posts go. Grades and your own evals stay. */
+export async function signOut(db: CgDb): Promise<void> {
+  await call('POST', 'auth/signout')
+  await db.transaction('rw', db.shared, db.settings, async () => { await db.shared.clear(); await db.settings.delete('sharedSince') })
+}

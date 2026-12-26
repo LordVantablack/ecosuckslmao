@@ -9,15 +9,19 @@
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "server": "npm run build && wrangler d1 migrations apply cg --local && wrangler dev",
+    "deploy": "npm run build && wrangler d1 migrations apply cg --remote && wrangler deploy",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p server",
     "predev": "node scripts/copy-pdf.mjs",
     "prebuild": "node scripts/copy-pdf.mjs",
     "prebuild:single": "node scripts/copy-pdf.mjs"
   },
   "dependencies": {
-    "dexie": "^4.4.7"
+    "dexie": "^4.4.7",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
@@ -29,6 +33,7 @@
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

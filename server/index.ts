@@ -1,0 +1,40 @@
+import type { JWTVerifyGetKey } from 'jose'
+import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
+import { addGrant, listGrants, removeGrant } from './grants'
+import { Fail, json, readJson, type Env } from './http'
+import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
+
+export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
+  const url = new URL(req.url)
+  const route = `${req.method} ${url.pathname}`
+  if (route === 'GET /api/auth/start') return startSignIn(req, env)
+  if (route === 'POST /api/auth/callback') return finishSignIn(req, env, keys, now)
+  try {
+    // Another website can't make a signed-in browser change anything here.
+    if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'That request came from another site.')
+    if (route === 'POST /api/auth/signout') return json({}, 200, { 'set-cookie': await signOut(req, env) })
+    const { user, renew } = await whoIs(req, env, now)
+    return json(await signedIn(), 200, renew ? { 'set-cookie': renew } : {})
+
+    async function signedIn(): Promise<unknown> {
+      const [, id = '', part = ''] = /^\/api\/posts\/([\w-]{1,80})(\/flags)?$/.exec(url.pathname) ?? []
+      if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, grants: user.grants }
+      if (route === 'GET /api/posts') return listPosts(env, user, Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0)))
+      if (route === 'POST /api/posts') return addPost(env, user, await readJson(req), now)
+      if (id && !part && req.method === 'PUT') return editPost(env, user, id, await readJson(req), now)
+      if (id && !part && req.method === 'DELETE') return (await removePost(env, user, id, (await readJson(req))?.version, now), {})
+      if (id && part && req.method === 'POST') return (await flagPost(env, user, id, (await readJson(req))?.reason, now), {})
+      if (id && part && req.method === 'GET') return listFlags(env, user, id)
+      if (route === 'GET /api/grants') return listGrants(env, user)
+      if (route === 'POST /api/grants') return (await addGrant(env, user, await readJson(req), now), {})
+      if (route === 'DELETE /api/grants') return (await removeGrant(env, user, await readJson(req)), {})
+      throw new Fail(404, 'There’s nothing here.')
+    }
+  } catch (err) {
+    if (err instanceof Fail) return json({ error: err.message }, err.status)
+    console.error(err)
+    return json({ error: 'Something went wrong on our side. Try again.' }, 500)
+  }
+}
+
+export default { fetch: (req, env) => handle(req, env) } satisfies ExportedHandler<Env>

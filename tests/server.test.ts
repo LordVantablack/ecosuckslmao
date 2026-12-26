@@ -1,0 +1,185 @@
+import 'fake-indexeddb/auto'
+import { readFileSync } from 'node:fs'
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { getPlatformProxy } from 'wrangler'
+import { withShared, type SharedEval } from '../src/core/shared'
+import { CgDb } from '../src/data/db'
+import * as remote from '../src/data/remote'
+
+// The real server code against a real D1 database. Only Google is pretend.
+const SITE = 'https://cg.test'
+const DOMAIN = 'goa.bits-pilani.ac.in'
+const DAY = 86400000
+let mf: Awaited<ReturnType<typeof getPlatformProxy>>, env: any, handle: any, google: CryptoKey, fake: CryptoKey, keys: any
+let now = Date.UTC(2027, 0, 10)
+
+beforeAll(async () => {
+  ;({ handle } = await import('../server/index' as string))
+  const pair = await generateKeyPair('RS256')
+  google = pair.privateKey
+  fake = (await generateKeyPair('RS256')).privateKey
+  keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), alg: 'RS256' }] })
+  mf = await getPlatformProxy({ persist: false })
+  env = { DB: (mf.env as any).DB, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
+  const sql = readFileSync('server/migrations/0001_start.sql', 'utf8').replace(/--.*$/gm, '')
+  for (const s of sql.split(';')) if (s.trim()) await env.DB.prepare(s).run()
+})
+beforeEach(async () => {
+  for (const t of ['flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+})
+afterEach(() => vi.unstubAllGlobals())
+afterAll(() => mf.dispose())
+
+const send = (path: string, init: RequestInit = {}): Promise<Response> => handle(new Request(SITE + path, init), env, keys, now)
+const jar = (r: Response, name: string) => r.headers.getSetCookie().find((c) => c.startsWith(name))?.split(';')[0]
+
+async function signIn(who: string, claims: Record<string, unknown> = {}, o: { key?: CryptoKey; aud?: string; state?: string; exp?: number } = {}) {
+  const start = await send('/api/auth/start')
+  const to = new URL(start.headers.get('location')!)
+  const id_token = await new SignJWT({ email: `${who}@${DOMAIN}`, email_verified: true, hd: DOMAIN, name: who, nonce: to.searchParams.get('nonce'), ...claims })
+    .setProtectedHeader({ alg: 'RS256' }).setSubject(`g-${who}`).setIssuer('https://accounts.google.com').setAudience(o.aud ?? 'client')
+    .setExpirationTime(o.exp ?? now / 1000 + 3600).sign(o.key ?? google)
+  const r = await send('/api/auth/callback', {
+    method: 'POST', headers: { cookie: jar(start, '__Host-cg_flow')!, origin: 'https://accounts.google.com' },
+    body: new URLSearchParams({ state: o.state ?? to.searchParams.get('state')!, id_token }),
+  })
+  return { result: r.headers.get('location'), cookie: jar(r, '__Host-cg_session') ?? '' }
+}
+const as = (cookie: string) => async (method: string, path: string, body?: unknown, origin = SITE) => {
+  const r = await send('/api/' + path, { method, headers: { cookie, origin }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  return { status: r.status, data: (await r.json()) as any, cookie: r.headers.get('set-cookie') }
+}
+const user = async (who: string) => as((await signIn(who)).cookie)
+const quiz = { kind: 'Quiz', code: 'CS F213', title: 'Quiz 2', date: '2027-02-14', start: '16:00', end: '', place: 'LT1', note: 'Ch 1 to 4', link: '', seatLink: '', alerts: [15] }
+async function cast() {
+  const [vanta, prez, student] = [await user('vanta'), await user('prez'), await user('student')]
+  await vanta('POST', 'grants', { email: `Prez@${DOMAIN}`, kind: 'branch', value: 'cs' })
+  return { vanta, prez, student }
+}
+
+it('signs in BITS Goa accounts and nobody else', async () => {
+  expect((await signIn('a')).result).toBe('/?signin=ok')
+  for (const c of [{ hd: undefined }, { hd: 'pilani.bits-pilani.ac.in' }, { email_verified: false }]) expect(await signIn('a', c)).toEqual({ result: '/?signin=wrong-account', cookie: '' })
+})
+it('refuses tokens that are forged, expired, replayed or meant for another app', async () => {
+  const bad = [await signIn('a', {}, { key: fake }), await signIn('a', {}, { aud: 'other' }), await signIn('a', {}, { exp: now / 1000 - 60 }), await signIn('a', {}, { state: 'x' }), await signIn('a', { nonce: 'old' })]
+  expect(bad).toEqual(bad.map(() => ({ result: '/?signin=failed', cookie: '' })))
+})
+it('keeps you signed in for as long as you use the app', async () => {
+  const start = now
+  const me = await user('a')
+  expect((await me('GET', 'me')).cookie).toBeNull()
+  for (let i = 0; i < 4; i++) {
+    now += 300 * DAY
+    const r = await me('GET', 'me')
+    expect([r.status, r.cookie]).toEqual([200, expect.stringContaining('Max-Age=34560000')])
+  }
+  now += 401 * DAY
+  expect((await me('GET', 'me')).status).toBe(401)
+  now = start
+})
+it('signing out ends the session on the server too', async () => {
+  const me = await user('a')
+  await me('POST', 'auth/signout')
+  expect((await me('GET', 'me')).status).toBe(401)
+})
+
+it('needs sign-in to read, and ignores other websites', async () => {
+  expect((await as('')('GET', 'posts')).status).toBe(401)
+  const { vanta } = await cast()
+  expect((await vanta('POST', 'posts', quiz, 'https://evil.test')).status).toBe(403)
+})
+it('lets presidents post for their own branch only', async () => {
+  const { vanta, prez, student } = await cast()
+  const math = { ...quiz, code: 'MATH F211' }
+  expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F213', by: 'prez', version: 1, alerts: [] })
+  expect((await prez('POST', 'posts', math)).status).toBe(403)
+  expect((await student('POST', 'posts', quiz)).status).toBe(403)
+  await vanta('POST', 'grants', { email: `prez@${DOMAIN}`, kind: 'course', value: 'MATH F211' })
+  expect((await prez('POST', 'posts', math)).status).toBe(200)
+  await vanta('DELETE', 'grants', { email: `prez@${DOMAIN}`, kind: 'branch', value: 'CS' })
+  expect((await prez('POST', 'posts', quiz)).status).toBe(403)
+})
+it('only an admin appoints people, and only BITS emails', async () => {
+  const { vanta, prez } = await cast()
+  expect((await prez('POST', 'grants', { email: `x@${DOMAIN}`, kind: 'branch', value: 'CS' })).status).toBe(403)
+  expect((await prez('GET', 'grants')).status).toBe(403)
+  expect((await vanta('POST', 'grants', { email: 'x@gmail.com', kind: 'branch', value: 'CS' })).status).toBe(400)
+})
+it('a president can’t move a post into or out of someone else’s course', async () => {
+  const { vanta, prez } = await cast()
+  const { data: cs } = await prez('POST', 'posts', quiz)
+  const { data: math } = await vanta('POST', 'posts', { ...quiz, code: 'MATH F211' })
+  expect((await prez('PUT', `posts/${cs.id}`, { ...cs, code: 'MATH F211' })).status).toBe(403)
+  expect((await prez('PUT', `posts/${math.id}`, { ...math, code: 'CS F213' })).status).toBe(403)
+  expect((await prez('DELETE', `posts/${math.id}`, { version: 1 })).status).toBe(403)
+})
+it('refuses broken posts and unsafe links', async () => {
+  const { prez } = await cast()
+  for (const x of [{ date: '2027-02-30' }, { date: '2027-13-45' }, { kind: 'Reminder' }, { code: '' }, { link: 'javascript:alert(1)' }, { exam: 'MATHF211:Quiz:2027-02-14' }])
+    expect((await prez('POST', 'posts', { ...quiz, ...x })).status).toBe(400)
+})
+it('two people editing can’t undo each other, and the old text is kept', async () => {
+  const { vanta, prez } = await cast()
+  const { data: p } = await prez('POST', 'posts', quiz)
+  expect((await vanta('PUT', `posts/${p.id}`, { ...p, place: 'LT2' })).data).toMatchObject({ version: 2, by: 'vanta', place: 'LT2' })
+  expect((await prez('PUT', `posts/${p.id}`, { ...p, place: 'LT3' })).status).toBe(409)
+  const old = await env.DB.prepare('SELECT * FROM post_history').first()
+  expect([old.version, JSON.parse(old.body).place]).toEqual([1, 'LT1'])
+})
+it('allows one post per timetable exam, until it’s removed', async () => {
+  const { prez } = await cast()
+  const mid = { ...quiz, kind: 'Midsem', exam: 'CSF213:Midsem:2027-02-14' }
+  const { data: p } = await prez('POST', 'posts', mid)
+  expect((await prez('POST', 'posts', mid)).status).toBe(409)
+  await prez('DELETE', `posts/${p.id}`, { version: 1 })
+  expect((await prez('POST', 'posts', mid)).status).toBe(200)
+})
+it('shows flags only to people who can fix the post, and an edit clears them', async () => {
+  const { prez, student } = await cast()
+  const { data: p } = await prez('POST', 'posts', quiz)
+  await student('POST', `posts/${p.id}/flags`, { reason: 'wrong room' })
+  await student('POST', `posts/${p.id}/flags`, { reason: 'it is LT4' })
+  expect((await prez('GET', `posts/${p.id}/flags`)).data).toEqual([{ reason: 'it is LT4', at: now }])
+  expect((await student('GET', `posts/${p.id}/flags`)).status).toBe(403)
+  expect((await student('GET', 'posts')).data.posts[0].flags).toBeUndefined()
+  await prez('PUT', `posts/${p.id}`, { ...p, place: 'LT4' })
+  expect((await prez('GET', 'posts')).data.posts[0].flags).toBe(0)
+})
+
+it('the app picks up new, changed and removed posts, and keeps them offline', async () => {
+  const { prez } = await cast()
+  const { cookie } = await signIn('student')
+  let online = true
+  const asked: string[] = []
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
+    if (!online) return Promise.reject(new TypeError('offline'))
+    asked.push(path)
+    return send(path, { ...init, headers: { ...init.headers, cookie, origin: SITE } })
+  })
+  const db = new CgDb('sync')
+  const { data: a } = await prez('POST', 'posts', quiz)
+  const { data: b } = await prez('POST', 'posts', { ...quiz, title: 'Quiz 3' })
+  await remote.sync(db)
+  expect(await db.shared.count()).toBe(2)
+  await prez('PUT', `posts/${a.id}`, { ...a, place: 'LT2' })
+  await prez('DELETE', `posts/${b.id}`, { version: 1 })
+  await remote.sync(db)
+  expect((await db.shared.toArray()).map((x) => [x.id, x.place])).toEqual([[a.id, 'LT2']])
+  expect(asked).toEqual(['/api/posts?since=0', '/api/posts?since=2'])
+  online = false
+  await expect(remote.sync(db)).rejects.toMatchObject({ status: 0 })
+  expect(await db.shared.count()).toBe(1)
+  online = true
+  await remote.signOut(db)
+  expect(await db.shared.count()).toBe(0)
+  await expect(remote.me()).rejects.toMatchObject({ status: 401 })
+})
+
+it('shows only your courses, and joins a shared exam with your own notes', () => {
+  const s = { ...quiz, id: 's', kind: 'Midsem', exam: 'CSF213:Midsem:2027-02-14', alerts: [], version: 1, by: 'prez', at: 0 } as SharedEval
+  const mine = { ...s, id: 'm', place: 'LT9', note: 'bring calculator', alerts: [60] }
+  expect(withShared([], [s], ['MATH F211'])).toEqual([])
+  expect(withShared([mine], [s], ['cs f213'])).toMatchObject([{ id: 's', place: 'LT1', note: 'Ch 1 to 4\n\nbring calculator', alerts: [60] }])
+})

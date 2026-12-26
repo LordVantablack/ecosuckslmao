@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cg",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Create the database with: npx wrangler d1 create cg
+  "d1_databases": [{ "binding": "DB", "database_name": "cg", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "server/migrations" }],
+  // Not secret. Set GOOGLE_CLIENT_ID once it exists, and check the domain against a real BITS account.
+  // ADMIN_EMAILS is set in Cloudflare, not here: npx wrangler secret put ADMIN_EMAILS
+  "vars": { "GOOGLE_CLIENT_ID": "", "ALLOWED_DOMAIN": "goa.bits-pilani.ac.in" }
+}
