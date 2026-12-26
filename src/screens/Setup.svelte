@@ -3,7 +3,7 @@
   import { cubicOut } from 'svelte/easing'
   import { prefersReducedMotion } from 'svelte/motion'
   import { codeKey } from '../core/cgpa'
-  import { readId, readMail, setupSem, usualOptions, type Option } from '../core/setup'
+  import { niceName, readId, readMail, setupSem, usualOptions, type Option } from '../core/setup'
   import { loadCatalog, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
   import SetupCourses from './SetupCourses.svelte'
@@ -12,7 +12,7 @@
   const today = new Date()
   const p = store.profile
   const mail = readMail(store.me!.email)
-  let you = $state<You>({ nick: p.nick, be: p.be, msc: p.msc, id: p.bitsId, typing: !mail?.first, joined: mail?.joined || p.joined })
+  let you = $state<You>({ name: store.name, nick: p.nick, be: p.be, msc: p.msc, id: p.bitsId, typing: !mail?.first, joined: mail?.joined || p.joined })
   let step = $state<'you' | 'courses'>('you')
   let options = $state.raw<Option[]>([])
   let added = $state.raw<Option[]>([])
@@ -49,7 +49,7 @@
       await store.putMany([...options, ...added].filter((o) => o.on).map((o, i) => ({ id: crypto.randomUUID(), code: o.code, title: o.title, units: o.units ?? 0, sem, grade: null, order: last + i + 1 })))
     }
     store.setSem(sem)
-    await store.setProfile({ nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
+    await store.setProfile({ name: you.name.trim() === niceName(store.me!.name) ? '' : you.name.trim(), nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
     await tick()
     scrollTo(0, 0)
   }
@@ -67,7 +67,7 @@
 
 <div class="steps" out:lift|global>
   {#if step === 'you'}
-    <div class="step" data-step="you" transition:push={{ from: '-25%' }}><SetupYou bind:you {mail} {today} last={have} onnext={next} /></div>
+    <div class="step" data-step="you" transition:push={{ from: '-25%' }}><SetupYou bind:you {mail} onnext={next} /></div>
   {:else}
     <div class="step" data-step="courses" transition:push={{ from: '100%' }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={finish} /></div>
   {/if}

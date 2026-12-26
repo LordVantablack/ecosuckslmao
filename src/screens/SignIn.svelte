@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import wordmark from '../assets/wordmark.svg?raw'
   import { makeBackup } from '../data/backup'
   import { install } from '../data/install.svelte'
   import { SIGN_IN } from '../data/remote'
@@ -8,16 +7,16 @@
   import { store } from '../data/store.svelte'
   import { library } from '../opening'
   import Sheet from '../ui/Sheet.svelte'
-  import Strollers from '../ui/Strollers.svelte'
   import { fade, place } from '../ui/motion'
   import PrivacySheet from './PrivacySheet.svelte'
   /**
    * Stands in front of the whole app until someone signs in. Someone who opens a shared link for the first time
-   * sees what the app is, and going on walks them up to the library door. `arriving` is the moment after Google sends them back.
+   * sees what the app is first. `arriving` is the moment after Google sends them back, and `wrong` is when it was with another account.
    */
-  let { arriving }: { arriving: boolean } = $props()
+  let { arriving, wrong = false }: { arriving: boolean; wrong?: boolean } = $props()
   const met = () => { try { return !!localStorage.getItem('met') } catch { return false } }
-  let near = $state(install.inside || met() || !!store.courses.length)
+  // svelte-ignore state_referenced_locally
+  let near = $state(wrong || install.inside || met() || !!store.courses.length)
   const view = $derived(store.other ? 'other' : near ? 'sign-in' : 'hello')
   let why = $state(false)
   let how = $state(false)
@@ -44,104 +43,102 @@
   const save = () => saveText(makeBackup(store.courses, store.evals, undefined, store.passes), `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json')
 </script>
 
-<div class="page">
-  <div class="name" data-after-library>{@html wordmark}</div>
-  <div class="words" data-after-library>
-    {#key view}
-      <div class="say" in:place out:fade>
-        {#if view === 'other'}
-          <h1>Someone else’s courses are here</h1>
-          <p role="alert">They belong to <b>{store.other}</b>. Loading yours removes theirs, grades included, and grades aren’t saved anywhere else. If they still need them, sign out so they can sign in and download a backup first.</p>
-        {:else if view === 'sign-in'}
-          <h1>Sign in once. That’s it.</h1>
-          <p>Your courses, classes and quizzes follow you to any phone or laptop.</p>
-        {:else}
-          <h1>Your next class, room and quiz on one screen</h1>
-          <p>For BITS Goa. Free, and it opens even when the Wi-Fi doesn’t.</p>
-        {/if}
-      </div>
-    {/key}
-  </div>
-  <div class={['scene', { near: view !== 'hello' }]}>
-    <div class="camera"><div class="library" data-library bind:this={slot}></div></div>
-    <Strollers />
-  </div>
-  <div class="ground" data-after-library>
-    {#key view}
-      <div class="act" in:place out:fade>
-        {#if arriving}<p role="status">Signing you in…</p>
-        {:else if view === 'other'}
+<div class={['page', { dark: view !== 'hello' }]}>
+  <div class="ground" data-after-library></div>
+  <div class="scene"><div class="library" data-library bind:this={slot}></div></div>
+  {#key view}
+    <div class="below" in:place out:fade data-after-library>
+      {#if view === 'hello'}
+        <h1>Your next class, room and quiz on one screen</h1>
+        <p class="soft">For BITS Goa. Free, and it opens even when the Wi-Fi doesn’t.</p>
+        <div class="act">
+          {#if install.apple || install.offer}
+            <button class="btn main big" onclick={add}>Install ecosuckslmao</button>
+            <button class="btn plain" onclick={closer}>Continue in the browser</button>
+          {:else}<button class="btn main big" onclick={closer}>Get started</button>{/if}
+        </div>
+      {:else if view === 'other'}
+        <h1 class="small-head">Someone else’s courses are here</h1>
+        <p role="alert">They belong to <b>{store.other}</b>. Loading yours removes theirs, grades included, and grades aren’t saved anywhere else. If they still need them, sign out so they can sign in and download a backup first.</p>
+        <div class="act">
           <button class="btn big" disabled={busy} onclick={() => go(() => store.clearDevice('?signin=ok'))}>Remove theirs, load mine</button>
           <button class="btn plain" disabled={busy} onclick={() => go(() => store.signOut())}>Sign out</button>
-        {:else if view === 'sign-in'}
-          <a class="btn big" href={SIGN_IN}>Continue with BITS mail</a>
-          <p class="promise"><b>Your grades and marks never leave this device.</b> <button class="link" onclick={() => (why = true)}>How that works</button></p>
-          {#if store.courses.length}<p class="promise">Your grades are still on this device. Sign in to see them, or <button class="link" onclick={save}>download a copy</button></p>{/if}
-        {:else if install.apple || install.offer}
-          <button class="btn big" onclick={add}>Install ecosuckslmao</button>
-          <button class="btn plain" onclick={closer}>Continue in the browser</button>
-        {:else}<button class="btn big" onclick={closer}>Get started</button>{/if}
-        {#if error}<p role="alert">{error}</p>{/if}
-      </div>
-    {/key}
-  </div>
+        </div>
+      {:else}
+        <h1>Sign in once. That’s it.</h1>
+        {#if wrong}
+          <div role="alert" class="wrong"><b><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 7v6M12 16.8h.01" /></svg>That isn’t a BITS Goa account</b><span>You picked a personal Gmail. Choose the one ending in @goa.bits-pilani.ac.in.</span></div>
+        {:else}<p>Your courses fill themselves in. Classes, quizzes and room changes follow you to any phone or laptop.</p>{/if}
+        <div class="act">
+          <p class="promise"><b>Your grades and marks never leave this phone.</b> We don’t save them, so we can’t see them. <button class="link" onclick={() => (why = true)}>How that works</button></p>
+          {#if arriving}<p role="status" class="waiting">Signing you in…</p>
+          {:else}<a class="btn big" href={SIGN_IN}>{wrong ? 'Pick another account' : 'Continue with BITS mail'}</a>{/if}
+          {#if store.courses.length}<button class="btn plain" onclick={save}>Download the grades on this phone</button>{/if}
+        </div>
+      {/if}
+      {#if error}<p role="alert">{error}</p>{/if}
+    </div>
+  {/key}
 </div>
 {#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 {#if how}
-  <Sheet title="Put it on your Home Screen" onclose={() => (how = false)}>
+  <Sheet title="Put ecosuckslmao on your Home Screen" onclose={() => (how = false)}>
     <ol>
       <li><b>Tap Share in Safari</b><span>The square with an arrow. It may be inside the three dots.</span></li>
       <li><b>Tap Add to Home Screen</b></li>
       <li><b>Open ecosuckslmao from there and sign in</b><span>Sign in inside the app, not here, so you only do it once.</span></li>
     </ol>
+    <button class="btn main big" onclick={() => (how = false)}>I’ve added it</button>
   </Sheet>
 {/if}
 
 <style>
-  .page { min-height: 100dvh; display: grid; grid-template: auto auto minmax(230px, 1fr) auto / minmax(0, 1fr); overflow: hidden; }
-  .name { padding: calc(28px + env(safe-area-inset-top)) var(--s5) 0; }
-  .name :global(svg) { display: block; height: 18px; }
-  .words, .ground { display: grid; }
-  .say, .act { grid-area: 1 / 1; }
-  .words { padding: 26px var(--s5) 0; z-index: 1; }
-  h1 { font-size: clamp(2.125rem, 10.4vw, 2.75rem); line-height: 1; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
-  .say p { margin-top: 14px; color: var(--ink-soft); line-height: 1.35; overflow-wrap: anywhere; }
+  .page { min-height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: var(--bg); transition: color var(--slide); }
+  .dark { color: var(--bg); }
+  /* The dark ground, apart from the words so that it can wait for the library to come up from the opening */
+  .ground { grid-area: 1 / 1 / -1 / -1; background: var(--ink); opacity: 0; transition: opacity var(--slide); }
+  .dark .ground { opacity: 1; }
 
-  /* The library stands back from the edge, so the animals have the lawn and paving to themselves. */
-  .scene { position: relative; overflow: hidden; --w: min(108vw, 1000px); --back: 56px; }
-  .camera { position: absolute; left: 50%; bottom: calc(var(--w) * -0.1862 + var(--back)); width: var(--w); margin-left: calc(var(--w) / -2); transform-origin: 50% 61.7%; transition: transform 1100ms cubic-bezier(0.5, 0, 0.1, 1); }
-  .near .camera { transform: scale(1.9); }
-  .library { width: 100%; }
+  /* The library that drew itself in the opening, now standing above the words */
+  .scene { height: calc(320px + env(safe-area-inset-top)); grid-area: 1 / 1; position: relative; z-index: 1; background: var(--bg); display: grid; align-content: end; justify-content: center; }
+  .library { width: 100vw; max-width: 640px; }
   .library :global(.lib-lib) { --lib-ink: var(--ink); --lib-paper: var(--bg); }
   .library :global(:is(.lib-dr, .lib-ink, .lib-un)) { animation: none; }
   .library :global(.lib-un) { mask: none; }
-  /* The opening's own dog, cat and name. Here they'd be one too many. */
+  /* The opening's name, and the cat and dog on its steps, stay in the opening. */
   .library :global(:is(.lib-guide, .lib-lib > g[transform])) { display: none; }
 
-  .ground { position: relative; background: var(--ink); color: var(--bg); padding: 20px var(--s5) calc(16px + env(safe-area-inset-bottom)); min-height: 168px; }
-  .act { display: grid; align-content: start; gap: 8px; }
-  .big { display: grid; place-items: center; min-height: 58px; font-size: 1.125rem; text-decoration: none; }
-  .ground .big, .ground .big:active { background: var(--bg); color: var(--ink); }
-  .ground .plain, .ground .plain:active { background: none; color: inherit; }
-  .promise { padding-top: 6px; line-height: 1.4; }
+  .below { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; padding: 28px var(--s5) calc(14px + env(safe-area-inset-bottom)); }
+  .dark .below { padding-top: 24px; }
+  h1 { text-wrap: balance; font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+  .dark h1 { font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
+  .dark h1.small-head { font-size: 2rem; }
+  .below > p { margin-top: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+  .dark .below > p { font-size: 1.125rem; line-height: 1.35; }
+  .act { margin-top: auto; padding-top: var(--s4); display: grid; }
+  .big { display: grid; place-items: center; min-height: 56px; font-size: 1.125rem; text-decoration: none; }
+  .dark .big, .dark .big:active { min-height: 60px; background: var(--bg); color: var(--ink); }
+  .plain, .plain:active { background: none; color: var(--ink-soft); font-size: 1rem; font-weight: 500; }
+  .dark .plain { color: inherit; }
+  .promise { margin-bottom: 18px; padding: 14px 16px; border: 2px solid currentColor; line-height: 1.35; }
+  .waiting { min-height: 60px; display: grid; place-items: center; }
   .link { padding: 6px 0; margin: -6px 0; border-radius: 0; text-decoration: underline; text-underline-offset: 4px; }
-  .ground :focus-visible { outline-color: var(--bg); }
-  ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 var(--s3); display: grid; gap: var(--s5); }
+  .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
+  .wrong b { display: flex; align-items: center; gap: 8px; font-size: var(--t-title); line-height: 1.2; }
+  .wrong span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.35; }
+  .dark .below :focus-visible { outline-color: var(--bg); }
+  ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 6px; display: grid; gap: var(--s5); }
   li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr; line-height: 1.3; }
   li::before { content: counter(n); grid-row: span 2; font-size: 2rem; line-height: 1; font-weight: 800; }
   li b { font-size: var(--t-title); }
-  li span { grid-column: 2; color: var(--ink-soft); }
+  li span { grid-column: 2; font-size: 0.9375rem; color: var(--ink-soft); }
 
-  @media (max-height: 700px) and (max-width: 899px) { .words { padding-top: 18px; } h1 { font-size: 2rem; } .say p { margin-top: 8px; } .ground { min-height: 150px; } }
-  /* On a laptop the sky is all picture and the words go on the ground. */
+  @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .dark h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } .promise { margin-bottom: 12px; } }
   @media (min-width: 900px) {
-    .page { grid-template: minmax(300px, 1fr) auto / minmax(0, 7fr) minmax(0, 5fr); }
-    .name { position: absolute; padding: 32px 48px; z-index: 1; }
-    .scene { grid-column: 1 / -1; grid-row: 1; --w: min(88vw, 120vh, 1500px); --back: 68px; }
-    .near .camera { transform: scale(1.3); }
-    .words, .ground { grid-row: 2; background: var(--ink); color: var(--bg); padding: 44px 48px 52px; min-height: 236px; align-items: center; }
-    .say p { color: inherit; opacity: 0.8; font-size: 1.1875rem; max-width: 34em; }
-    h1 { font-size: clamp(2.75rem, 4.4vw, 4rem); }
-    .act { max-width: 420px; width: 100%; justify-self: end; }
+    .page { grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr); }
+    .scene { height: 100dvh; align-content: center; border-inline-end: 1px solid var(--line); }
+    .library { width: min(54vw, 1000px); max-width: none; margin: 0; }
+    .below { grid-area: 1 / 2; justify-content: center; padding: 48px clamp(40px, 5vw, 80px); }
+    .act { margin-top: 0; padding-top: var(--s6); }
   }
 </style>

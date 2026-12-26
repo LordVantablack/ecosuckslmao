@@ -23,7 +23,7 @@
   let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'about'>('')
   const close = () => { at = ''; look() }
 
-  const name = $derived(store.profile.nick.trim() || niceName(store.me?.name ?? ''))
+  const name = $derived(store.profile.nick.trim() || store.name)
   const line = $derived.by(() => {
     const role = store.me ? titleOf(store.me) : ''
     if (role) return role

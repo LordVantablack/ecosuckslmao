@@ -20,6 +20,7 @@
   import SignIn from './screens/SignIn.svelte'
   import Upload from './screens/Upload.svelte'
   let arriving = $state(new URLSearchParams(location.search).get('signin') === 'ok')
+  let wrong = $state(false)
   /** Whether the account has loaded since the app opened. Setup must not start before that: they may have done it on another device. */
   let loaded = $state(false)
   const screens = { home: Home, academics: Academics, calendar: Calendar, materials: Materials, more: More }
@@ -38,7 +39,8 @@
     follow(came)
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'open') follow(e.data.url) })
     await store.start()
-    if (back && back !== 'ok') store.say(back === 'wrong-account' ? 'Use your BITS Goa account to sign in' : back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
+    wrong = back === 'wrong-account'
+    if (back && back !== 'ok' && !wrong) store.say(back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
     // An app left open for days still needs what changed meanwhile.
     let last = Date.now()
     document.addEventListener('visibilitychange', () => {
@@ -58,7 +60,7 @@
   leaveOpening(Promise.race([shown, started]), 'Loading your account…')
 </script>
 
-{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} />
+{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} {wrong} />
 {:else if store.ready && !__PREVIEW__ && !store.profile.done}
   {#if loaded}<Setup />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
 {:else if store.ready}

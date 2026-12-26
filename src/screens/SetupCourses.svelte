@@ -1,7 +1,9 @@
 <script lang="ts">
   import { flip as move } from 'svelte/animate'
-  import { flip, nth, shortName, type Option } from '../core/setup'
+  import { branchName, flip, nth, suggested, type Option } from '../core/setup'
   import { search, type Entry } from '../data/catalog'
+  import { loadTimetable } from '../data/timetable'
+  import Mark from '../ui/Mark.svelte'
   import { grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
   let { options = $bindable(), added = $bindable(), all, you, sem, onback, onnext }: {
@@ -12,13 +14,20 @@
   let q = $state('')
   let busy = $state(false)
   let nudge = $state(false)
-  const branch = $derived([you.msc, you.be].filter(Boolean).map(shortName).join(' and '))
+  const branch = $derived([you.msc, you.be].filter(Boolean).map(branchName).join(' + '))
   const known = $derived(new Set(options.map((o) => o.code)))
-  /** What they searched for, or what they've added when they haven't. */
-  const found = $derived(q.trim() ? search(all, q, 12).filter((e) => !known.has(e[0])).map(([code, title, units]): Option => added.find((a) => a.code === code) ?? { code, title, units, on: false, or: [] }) : added)
+  /** One row for each usual course. The other half of a choice, like Management for Economics, waits with the electives. */
+  const usual = $derived(options.filter((o) => !o.or.length || !options.some((x) => o.or.includes(x.code) && options.indexOf(x) < options.indexOf(o))))
+  let offered = $state.raw<string[]>([])
+  loadTimetable().then((t) => (offered = t.codes), () => {})
+  const hints = $derived([...options.filter((o) => !usual.includes(o)), ...added, ...suggested(offered, new Set([...known, ...added.map((a) => a.code)]), all).slice(0, 4)])
+  /** What they searched for. Before that, what they've added and a few they might want. */
+  const found = $derived(q.trim() ? search(all, q, 12).filter((e) => !usual.some((o) => o.code === e[0])).map(([code, title, units]): Option => [...options, ...added].find((a) => a.code === code) ?? { code, title, units, on: false, or: [] }) : hints)
+  /** Each keeps the pattern it will have once it's saved. */
+  const pattern = (code: string) => { const l = [...usual, ...found].map((o) => o.code); return (l.indexOf(code) % 8) + 1 }
   const chosen = $derived([...options, ...added].filter((o) => o.on))
   const unset = $derived(chosen.filter((o) => o.units === null))
-  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? 'Skip for now' : `Done, ${chosen.length} course${chosen.length === 1 ? '' : 's'}`)
+  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? 'Skip for now' : 'Go to Home')
 
   function tap(o: Option) {
     if (known.has(o.code)) options = flip(options, o.code)
@@ -43,8 +52,9 @@
 
 {#snippet row(o: Option)}
   <button class="course flat" aria-pressed={o.on} onclick={() => tap(o)}>
-    <span class="what"><b>{o.title}</b><span class="soft">{o.code}{o.or.length ? `, or ${o.or.join(' or ')}` : ''}</span></span>
-    <span class={['state', { on: o.on }]}><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" pathLength="1" /></svg>{o.on ? 'Added' : 'Add'}</span>
+    <Mark code={o.code} as={pattern(o.code)} />
+    <span class="what"><b>{o.title}</b><span class="soft">{o.code}{o.or.length && !usual.includes(o) ? `, instead of ${o.or.join(' or ')}` : ''}</span></span>
+    <span class={['state', { on: o.on }]}>{o.on ? 'Added' : 'Add'}</span>
   </button>
   {#if o.on && [...options, ...added].some((x) => x.code === o.code && x.units === null)}
     <div class={['ask', { nudge }]} transition:grow role="group" aria-label="{isNew(o.code) ? 'Credit hours' : 'Units'} for {o.title}"><span>{isNew(o.code) ? 'Credit hours?' : 'Units?'}</span>{#each isNew(o.code) ? [3, 6, 7, 9, 10, 12] : [1, 2, 3, 4, 5] as u}<button class="unit" onclick={() => setUnits(o.code, u)}>{u}</button>{/each}</div>
@@ -54,12 +64,12 @@
 <div class="page">
   <header>
     <h1 tabindex="-1">Your courses this sem</h1>
-    <div class="who"><span>{nth(Number(sem[0]))} year{branch ? ` ${branch}` : ''}, semester {sem[2]}</span><button class="link" onclick={onback}>Change</button></div>
+    <div class="who"><span>{nth(Number(sem[0]))} year{branch ? `, ${branch}` : ''}</span><button class="link" onclick={onback}>Change</button></div>
   </header>
   <main>
     {#if sem === '1-2' && options.length}<p class="none">First year has new courses, and the second-semester list isn’t out yet. Tap the ones you’re taking.</p>{/if}
     {#if options.length}
-      <ul>{#each options as o, i (o.code)}<li class="in" style:--i={i}>{@render row(o)}</li>{/each}</ul>
+      <ul>{#each usual as o, i (o.code)}<li class="in" style:--i={i}>{@render row(o)}</li>{/each}</ul>
     {:else}
       <p class="none">{Number(sem[0]) > 3 ? 'These are mostly electives by now, so add yours here.' : 'We don’t have the usual courses for your branch yet. Add yours here, it only takes a minute.'}</p>
     {/if}
@@ -72,36 +82,35 @@
 
 <style>
   .page { min-height: 100dvh; display: flex; flex-direction: column; }
-  header { padding: calc(36px + env(safe-area-inset-top)) 20px 12px; }
-  h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.03em; outline: 0; }
-  .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; color: var(--ink-soft); }
-  .link { flex: none; min-height: 44px; padding: 0; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  header { padding: calc(36px + env(safe-area-inset-top)) var(--s5) 16px; }
+  h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; outline: 0; }
+  .who { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 1rem; color: var(--ink-soft); }
+  .link { flex: none; min-height: 44px; padding: 0; border-radius: 0; color: var(--ink); font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   main { flex: 1; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { border-top: 1px solid var(--line); }
   .in { animation: in var(--move) calc(120ms + var(--i) * 40ms) backwards; }
   @keyframes in { from { opacity: 0; transform: translateY(10px); } }
-  .course { width: 100%; min-height: 66px; padding: 10px 20px; display: flex; align-items: center; gap: 12px; text-align: start; }
+  .course { width: 100%; min-height: 61px; padding: 8px var(--s5); display: flex; align-items: center; gap: 12px; text-align: start; }
   .course:focus-visible { outline-offset: -3px; }
   .what { flex: 1; }
-  .what b { display: block; font-size: 1.125rem; line-height: 1.2; font-weight: 700; }
-  .what .soft { display: block; margin-top: 2px; font-size: 0.875rem; }
+  .what b { display: block; font-size: 1.125rem; line-height: 1.15; font-weight: 700; }
+  .what .soft { display: block; margin-top: 2px; font-size: 0.875rem; line-height: 17px; }
   .state { transition: background-color var(--quick), color var(--quick); flex: none; min-width: 72px; height: 36px; padding: 0 10px; border-radius: var(--r-button); display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 700; background: var(--panel); }
   .state.on { background: var(--ink); color: var(--bg); }
-  .state svg { width: 0; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: width var(--quick), margin var(--quick), stroke-dashoffset 200ms; }
-  .state.on svg { width: 14px; margin-inline-end: 6px; stroke-dashoffset: 0; }
-  .ask { display: flex; align-items: center; gap: 5px; padding: 0 20px 12px; }
+  .ask { display: flex; align-items: center; gap: 5px; padding: 0 var(--s5) 12px; }
   .ask span { flex: 1; font-weight: 700; }
   .unit { flex: 0 1 44px; height: 44px; border-radius: var(--r-button); background: var(--panel); font-weight: 700; }
   .nudge { animation: nudge 320ms; }
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-  .find { padding: 20px 20px 14px; border-top: 1px solid var(--line); }
-  .find label { margin-bottom: 8px; font-size: var(--t-body); font-weight: 700; color: var(--ink); }
-  .none { padding: 0 20px 20px; color: var(--ink-soft); }
+  .find { padding: 12px var(--s5) 6px; }
+  .find label { margin-bottom: 8px; font-size: var(--t-body); line-height: 20px; font-weight: 700; color: var(--ink); }
+  .find input { height: 48px; padding: 0 14px; }
+  .none { padding: 0 var(--s5) 20px; color: var(--ink-soft); }
   li.none { padding-top: 16px; }
 
-  footer { position: sticky; bottom: 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
-  .go { width: 100%; min-height: 56px; }
+  footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink); }
 
   @media (min-width: 900px) { .page { max-width: 620px; margin: 0 auto; } header { padding-top: 64px; } }

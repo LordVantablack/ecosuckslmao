@@ -53,7 +53,7 @@ describe('which semester to set up', () => {
 describe('courses to tick', () => {
   const on = (l: { code: string; on: boolean }[]) => l.filter((o) => o.on).map((o) => o.code)
   it('ticks the usual ones, and one of any choice', () => {
-    expect(on(options('A7', '', '2-2'))).toEqual(['ECON F211', 'CS F211', 'CS F212', 'CS F241'])
+    expect(on(options('A7', '', '2-2'))).toEqual(['CS F211', 'CS F212', 'CS F241', 'ECON F211'])
     expect(options('A7', '', '2-2').map((o) => o.code)).toContain('MGTS F211')
   })
   it('counts new first-year courses in credit hours', () => {
@@ -61,7 +61,7 @@ describe('courses to tick', () => {
   })
   it('swaps between the two in a choice, and leaves the rest alone', () => {
     const l = flip(options('A7', '', '2-2'), 'MGTS F211')
-    expect(on(l)).toEqual(['MGTS F211', 'CS F211', 'CS F212', 'CS F241'])
+    expect(on(l)).toEqual(['CS F211', 'CS F212', 'CS F241', 'MGTS F211'])
     expect(on(flip(l, 'MGTS F211'))).toEqual(['CS F211', 'CS F212', 'CS F241'])
   })
   it('leaves out what they already took', () => {

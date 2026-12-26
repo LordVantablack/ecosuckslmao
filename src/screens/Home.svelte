@@ -99,7 +99,7 @@
 
 <div class="wrap">
   <header>
-    <h1>{hello && store.me ? `Hi ${callName(store.profile.nick, store.me.name)}` : say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+    <h1>{hello && store.me ? `Hi ${callName(store.profile.nick, store.name)}` : say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
     {#if !online}<span class="aside" role="status"><Icon name="offline" size={18} />Offline{store.fetched ? `, saved ${dayName(nowParts(new Date(store.fetched)).date, now.date, false) === 'today' ? clock(new Date(store.fetched).getHours(), new Date(store.fetched).getMinutes()) : new Date(store.fetched).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</span>
     {:else if hello && store.me}<span class="aside">{say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
     {:else if h.aside}<span class="aside">{h.aside}</span>{/if}
