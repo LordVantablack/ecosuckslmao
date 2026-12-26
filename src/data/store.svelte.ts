@@ -5,7 +5,7 @@ import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { SharedEval } from '../core/shared'
-import { RemoteError, me, removeScheme, shareScheme, sync, type Me } from './remote'
+import { RemoteError, me, removeScheme, shareScheme, signOut, sync, type Me } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -93,6 +93,13 @@ class Store {
     ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
+  }
+  /** Everything shared goes from this device. Grades, marks and your own evals stay. Throws a RemoteError if offline. */
+  async signOut() {
+    await signOut(db)
+    this.me = null
+    this.shared = []
+    this.schemes = []
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
   async share(c: Course) {
