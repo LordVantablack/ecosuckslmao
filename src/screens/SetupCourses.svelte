@@ -57,6 +57,7 @@
     <div class="who"><span>{nth(Number(sem[0]))} year{branch ? ` ${branch}` : ''}, semester {sem[2]}</span><button class="link" onclick={onback}>Change</button></div>
   </header>
   <main>
+    {#if sem === '1-2' && options.length}<p class="none">First year has new courses, and the second-semester list isn’t out yet. Tap the ones you’re taking.</p>{/if}
     {#if options.length}
       <ul>{#each options as o, i (o.code)}<li class="in" style:--i={i}>{@render row(o)}</li>{/each}</ul>
     {:else}

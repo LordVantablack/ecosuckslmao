@@ -1,5 +1,5 @@
 import { BRANCHES } from './branches'
-import { semesterNow, usual } from '../data/usual'
+import { maybe, semesterNow, usual } from '../data/usual'
 
 /** Shorter names for the branch buttons, in the order people meet them. */
 export const BE: [id: string, short: string][] = [
@@ -40,10 +40,13 @@ export const joinedFor = (year: number, on: Date) => { const d = soon(on); retur
 export const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`
 
 export interface Option { code: string; title: string; units: number | null; on: boolean; /** the other courses that would do instead of this one */ or: string[] }
-/** This semester's usual courses, ticked, except any already taken. Where there's a choice, only the first is ticked. */
+/**
+ * This semester's usual courses, ticked, except any already taken. Where there's a choice, only the first is ticked,
+ * and where nobody knows the usual ones yet, none are. */
 export function usualOptions(be: string, msc: string, sem: string, all: [string, string, number | null][], taken: (code: string) => boolean): Option[] {
-  const known = new Map(all.map((e) => [e[0], e]))
-  return usual([msc, be].filter(Boolean), sem).flatMap((codes) =>
+  const known = new Map(all.map((e) => [e[0], e])), branches = [msc, be].filter(Boolean)
+  const unsure = maybe(branches, sem).filter((c) => known.has(c) && !taken(c)).map((c) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: false, or: [] }))
+  return unsure.length ? unsure : usual(branches, sem).flatMap((codes) =>
     codes.filter((c) => known.has(c)).map((c, i) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: i === 0 && !codes.some(taken), or: codes.filter((x) => x !== c) })))
 }
 /** Ticks or unticks a course. Ticking one of a choice unticks the other. */

@@ -55,9 +55,15 @@
     duration: prefersReducedMotion.current ? 0 : 360, easing: cubicOut,
     css: (_t: number, u: number) => `transform: translateX(calc(${from} * ${u}))`,
   })
+  /** The whole of setup lifts away, with Home already underneath. */
+  function lift(_: Element) {
+    const y = scrollY
+    scrollTo(0, 0)
+    return { duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (_t: number, u: number) => `position: fixed; inset: -${y}px 0 0; z-index: 5; transform: translateY(${-u * 100}%)` }
+  }
 </script>
 
-<div class="steps">
+<div class="steps" out:lift|global>
   {#if step === 'you'}
     <div class="step" data-step="you" transition:push={{ from: '-25%' }}><SetupYou bind:you {mail} {today} last={have} onnext={next} /></div>
   {:else}
