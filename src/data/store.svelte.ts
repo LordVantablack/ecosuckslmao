@@ -9,7 +9,7 @@ import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
-import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Handling, type Me } from './remote'
+import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
@@ -149,17 +149,17 @@ class Store {
     this.passes = [...this.passes.filter((p) => !l.some((x) => x.id === p.id)), ...l]
     if (this.saving) db.passes.bulkPut(l).catch(() => (this.saving = false))
   }
-  async saveReview(p: Pass, r: ReviewBody): Promise<MyReview> {
+  async saveReview(p: Pass, r: ReviewBody, named: boolean): Promise<MyReview> {
     // Marked first: if the reply is lost, the review may still have arrived.
     this.addPasses([{ ...p, used: true }])
-    return (await writeReview(proof(p), r)).review
+    return (await (named ? writeNamed : writeReview)(proof(p), r)).review
   }
-  async ownReview(p: Pass): Promise<MyReview | null> {
-    return p.used ? (await myReview(proof(p))).review : null
+  async ownReview(p: Pass): Promise<{ review: MyReview | null; named: boolean }> {
+    return p.used ? myReview(proof(p)) : { review: null, named: false }
   }
   async dropReview(p: Pass) {
+    // Still marked used, so we keep asking whether it can be anonymous.
     await removeReview(proof(p))
-    this.addPasses([{ ...p, used: false }])
   }
   async #sync() {
     await syncAccount(db)

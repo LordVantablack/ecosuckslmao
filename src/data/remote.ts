@@ -77,7 +77,9 @@ export const passes = (l: { course: string; blinded: string }[]) => call<{ cours
 /** Sent without the sign-in cookie, so the server isn't told who is writing. Never add anything here that says. */
 const unsigned = <T>(path: string, body: unknown) => call<T>('POST', `reviews/${path}`, body, { credentials: 'omit', referrerPolicy: 'no-referrer' })
 export const writeReview = (p: Proof, r: ReviewBody) => unsigned<{ review: MyReview }>('write', { ...r, ...p })
-export const myReview = (p: Proof) => unsigned<{ review: MyReview | null }>('mine', p)
+/** Signed in, so the server puts the name and ID from their account on it. */
+export const writeNamed = (p: Proof, r: ReviewBody) => call<{ review: MyReview }>('POST', 'reviews/write-named', { ...r, ...p })
+export const myReview = (p: Proof) => unsigned<{ review: MyReview | null; /** this pass has been used with a name, so it can't be anonymous again */ named: boolean }>('mine', p)
 export const removeReview = (p: Proof) => unsigned<{}>('remove', p)
 export const reviewsOf = (course: string) => call<{ reviews: Review[]; few: boolean }>('GET', `reviews/of/${encodeURIComponent(course)}`)
 export const reportReview = (id: string, reason: string) => call<{}>('POST', `reviews/${id}/report`, { reason })

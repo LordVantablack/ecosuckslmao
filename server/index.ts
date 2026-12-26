@@ -8,7 +8,7 @@ import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
-import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeReview } from './reviews'
+import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeNamed, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -71,6 +71,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const code = /^\/api\/schemes\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
       if (code && req.method === 'PUT') return saveScheme(env, user, plain(code), await readJson(req), now)
       if (code && req.method === 'DELETE') return saveScheme(env, user, plain(code), await readJson(req), now, true)
+      if (route === 'POST /api/reviews/write-named') return writeNamed(env, user, await readJson(req))
       if (route === 'POST /api/reviews/passes') return givePasses(env, user, await readJson(req))
       if (route === 'GET /api/reviews') return reviewQueue(env, user)
       const about = /^\/api\/reviews\/of\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]

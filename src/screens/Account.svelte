@@ -33,7 +33,7 @@
         <p>Keep your courses and grades on this device? If it isn’t yours, remove them. Grades, and what lets you edit your course reviews, aren’t saved anywhere else.</p>
         <div class="row"><button class="btn" disabled={busy} onclick={leave}>Keep them, sign out</button><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.signOut(); await store.clearDevice() })}>Remove everything</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else if ask === 'delete'}
-        <p>Delete your account? The courses, evals, seating plans and profile we hold are erased and every device is signed out. What’s on this device stays. Uploads that aren’t public are erased. Anything public that you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice.</p>
+        <p>Delete your account? The courses, evals, seating plans and profile we hold are erased and every device is signed out. What’s on this device stays. Uploads that aren’t public, and reviews with your name on them, are erased. We can’t tell which anonymous reviews are yours, so delete those first if you want them gone. Anything else public that you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice.</p>
         <div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.deleteAccount(); ask = ''; push = await pushState() })}>Delete account</button><button class="btn" onclick={() => (ask = '')}>Cancel</button></div>
       {:else}
         <div class="row">

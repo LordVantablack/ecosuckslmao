@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { WHY_MAX, termName, type QueuedReview } from '../core/reviews'
+  import { RATES, WHY_MAX, termName, type QueuedReview } from '../core/reviews'
   import { managed } from '../core/roles'
   import { decide, reviewQueue } from '../data/remote'
   import { store } from '../data/store.svelte'
@@ -43,6 +43,8 @@
             <li class="stack">
               <div>
                 <p><b>{r.course.replace(/^([A-Z]+)([A-Z]\d)/, '$1 $2')}</b>, {r.stars} out of 5, would {r.again ? '' : 'not '}take it again</p>
+                <p class="small">{r.by ? `${r.by.name}, ${r.by.id}` : 'Anonymous'}</p>
+                {#if RATES.some(([k]) => r[k])}<p class="small soft num">{RATES.filter(([k]) => r[k]).map(([k, t]) => `${t} ${r[k]}`).join(' · ')}</p>{/if}
                 {#if r.prof || r.term}<p class="small soft">{[r.prof, r.term && termName(r.term)].filter(Boolean).join(' · ')}</p>{/if}
                 {#if r.text}<p class="text">{r.text}</p>{/if}
                 {#if r.why}<p class="small soft">Reason: {r.why}</p>{/if}
