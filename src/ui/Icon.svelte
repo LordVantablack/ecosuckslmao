@@ -14,6 +14,7 @@
     plus: 'M12 5v14M5 12h14',
     lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
     search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20',
+    offline: 'M3 3l18 18M8.5 8.2A9.6 9.6 0 0 0 5 10.5M2 7.4A14 14 0 0 1 5 5.4M12 5c3.8 0 7.3 1.4 10 3.6M16 11.5c1.1.5 2.1 1.2 3 2M9 15.5a5 5 0 0 1 5.5-.6M12 19h.01',
     alert: 'M12 4 22 20H2zM12 10v4M12 17v.01',
   } as const
   export type IconName = keyof typeof ICONS

@@ -50,6 +50,10 @@ class Store {
   target = $state('')
   /** Planning past this semester: a CGPA to finish on, and the student's guess at what's left. Kept on this device only. */
   beyond = $state.raw<Beyond>({})
+  /** Things shown only once on this device, such as the greeting and the question about reminders. */
+  seen = $state.raw<string[]>([])
+  /** When the shared posts were last fetched, for "Offline, saved 8:10 AM". 0 if never. */
+  fetched = $state(0)
   ready = $state(false)
   /** False when this browser won't let us save, e.g. some private windows. */
   saving = $state(true)
@@ -58,13 +62,15 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner, beyond] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched'].map((k) => db.settings.get(k)))
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
       else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.beyond = cleanBeyond(beyond?.value)
+      if (Array.isArray(seen?.value)) this.seen = seen.value
+      if (typeof fetched?.value === 'number') this.fetched = fetched.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
@@ -176,6 +182,8 @@ class Store {
     this.#whose((await db.settings.get('owner'))?.value)
     await sync(db)
     ;[this.shared, this.schemes, this.resources, this.breaks] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray(), db.breaks.toArray()])
+    this.fetched = Date.now()
+    this.#set('fetched', this.fetched)
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
@@ -345,6 +353,11 @@ class Store {
     return this.#write([...this.courses.filter((c) => !ids.has(c.id)), ...list], () => db.courses.bulkPut(list))
   }
 
+  see(what: string) {
+    if (this.seen.includes(what)) return
+    this.seen = [...this.seen, what]
+    this.#set('seen', this.seen)
+  }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setTarget(t: string) { this.target = t; this.#set('target', t) }

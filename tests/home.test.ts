@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Eval } from '../src/core/evals'
-import { dayName, home, isOut, stage, waiting } from '../src/core/home'
+import { className, dayName, evalName, home, isOut, stage, termName, waiting } from '../src/core/home'
 import { choices, clashAt, clashOf, filled, open, slotsText, toggle } from '../src/core/sections'
 import { week, type Offering, type Section, type Taken } from '../src/core/timetable'
 
@@ -21,14 +21,14 @@ describe('Home on a day with classes', () => {
   it('leads with the next class and lists the rest', () => {
     const h = at('09:48')
     expect(lead(h)).toEqual(['DS', 'Starts in 12 minutes'])
-    expect([h.title, h.done, h.aside]).toEqual(['Later today', 0, ''])
+    expect([h.title, h.done.length, h.aside]).toEqual(['Later today', 0, ''])
     expect(rows(h)).toEqual(['MP', 'ECO', 'free 6-7', 'DB', 'free 9-10', 'MA'])
   })
   it('shows how far along a class is', () => {
     const h = at('11:25')
     expect(lead(h)).toEqual(['MP', 'On now, 25 minutes left'])
     expect(h.lead).toMatchObject({ over: 0.5 })
-    expect(h.done).toBe(1)
+    expect(h.done.map((b) => b.code)).toEqual(['DS'])
   })
   it('moves on the minute a class ends', () => {
     expect(lead(at('10:49'))).toEqual(['DS', 'On now, 1 minute left'])
@@ -61,7 +61,7 @@ describe('Home and evals', () => {
   it('leads with tomorrow’s eval once classes are over, over tomorrow’s classes', () => {
     const h = at('18:00', MON, [ev('q', TUE, '16:00')])
     expect(lead(h)).toEqual(['q', 'Tomorrow'])
-    expect([h.title, h.aside, h.done, rows(h), h.coming]).toEqual(['Tomorrow’s classes', 'Classes over', 5, ['DB'], []])
+    expect([h.title, h.aside, h.done.length, rows(h), h.coming]).toEqual(['Tomorrow’s classes', 'Classes over', 5, ['DB'], []])
   })
   it('leads with the next class when the eval is after it', () => {
     const h = at('18:00', '2027-03-14', [ev('q', TUE, '16:00')])
@@ -78,6 +78,7 @@ describe('Home and evals', () => {
     expect(lead(at('18:00', MON, [ev('q', MON)]))).toEqual(['q', 'Today'])
   })
   it('says nothing leads when there is nothing', () => expect(at('09:00', MON, [], { blocks: [] })).toMatchObject({ lead: null, title: '', rows: [], aside: '', coming: [] }))
+  it('can keep a far-off eval from leading', () => expect(at('09:00', MON, [ev('q', '2027-03-30')], { blocks: [], within: 7 })).toMatchObject({ lead: null, coming: [{ id: 'q' }] }))
   it('works with evals and no classes at all', () => expect(lead(at('09:00', MON, [ev('q', '2027-03-19', '16:00')], { blocks: [] }))).toEqual(['q', 'In 4 days']))
 })
 
@@ -87,7 +88,7 @@ describe('Home on days with no classes', () => {
     const exams = [ev('a', '2027-04-05', '09:30', '11:00', 'Midsem'), ev('b', '2027-04-09', '09:30', '11:00', 'Midsem')]
     const h = at('08:00', '2027-04-05', exams, { hidden })
     expect(lead(h)).toEqual(['a', 'Starts in 1 hour 30 minutes'])
-    expect(h).toMatchObject({ hidden: 'Midsems', rows: [], done: 0, aside: '' })
+    expect(h).toMatchObject({ hidden: 'Midsems', rows: [], done: [], aside: '' })
     expect(lead(at('12:00', '2027-04-05', exams, { hidden }))).toEqual(['b', 'In 4 days'])
   })
   it('skips hidden days to find the next class', () => {
@@ -95,7 +96,7 @@ describe('Home on days with no classes', () => {
     expect(lead(h)).toEqual(['DS', 'Next class, 12 April'])
     expect(h.title).toBe('Also 12 April')
   })
-  it('doesn’t count hidden classes as over', () => expect(at('20:00', '2027-04-05', [], { hidden }).done).toBe(0))
+  it('doesn’t count hidden classes as over', () => expect(at('20:00', '2027-04-05', [], { hidden }).done).toEqual([]))
   it('stops at the end of the timetable', () => expect(at('18:00', MON, [], { until: MON }).lead).toBeNull())
 })
 
@@ -153,4 +154,10 @@ describe('Set up timetable', () => {
     expect(toggle({ L: 1 }, 'P', 2)).toEqual({ L: 1, P: 2 })
     expect(toggle({ L: 1, P: 2 }, 'P', 2)).toEqual({ L: 1 })
   })
+})
+
+it('names classes, evals and the semester to wait for', () => {
+  expect([className('Databases', 'L'), className('Databases', 'T'), className('Databases', 'P'), className('Physics Laboratory', 'P')]).toEqual(['Databases', 'Databases tutorial', 'Databases lab', 'Physics Laboratory'])
+  expect([evalName(ev('a', MON), 'Data Structures'), evalName({ ...ev('a', MON), title: 'Quiz 2' }, 'Data Structures'), evalName({ ...ev('a', MON, '', '', 'Reminder'), title: 'Buy a file' }, '')]).toEqual(['Data Structures quiz', 'Data Structures Quiz 2', 'Buy a file'])
+  expect([termName('2-2', '2026-12-26'), termName('2-2', '2027-01-04'), termName('3-1', '2027-08-04')]).toEqual(['second semester 2026-27', 'second semester 2026-27', 'first semester 2027-28'])
 })

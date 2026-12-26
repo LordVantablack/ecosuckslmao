@@ -14,7 +14,7 @@ export interface Home<R> {
   title: string
   rows: Row[]
   /** classes already over today */
-  done: number
+  done: Block[]
   /** the record that hides today's classes, if there is one */
   hidden: R | null
   /** small text beside the date, or '' */
@@ -31,6 +31,8 @@ export interface HomeInput<R> {
   until: string
   /** how many evals to list under Coming up */
   most?: number
+  /** how many days ahead an eval may be and still lead. Any number if left out */
+  within?: number
 }
 
 const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
@@ -40,12 +42,12 @@ export const endMin = (b: Block) => (b.to + 7) * 60 - 10
 /** Long enough to get past a semester break or a run of holidays. */
 const AHEAD = 60
 
-export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4 }: HomeInput<R>): Home<R> {
+export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4, within = Infinity }: HomeInput<R>): Home<R> {
   const at = mins(now.time)
   const on = (d: string) => ((until && d > until) || hidden(d) ? [] : blocks.filter((b) => b.day === weekday(d)))
   const today = on(now.date)
   const left = today.filter((b) => endMin(b) > at)
-  const done = today.length - left.length
+  const done = today.filter((b) => endMin(b) <= at)
   const ahead = evals.filter((e) => !isPast(e, now))
   // Your own reminders are listed, but only a class or an eval leads.
   const exams = ahead.filter((e) => e.kind !== 'Reminder')
@@ -58,7 +60,7 @@ export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4 }: Ho
   else if (left[0]) lead = classLead(left[0], now.date, now)
   else {
     const next = Array.from({ length: AHEAD }, (_, i) => addDays(now.date, i + 1)).find((d) => on(d).length)
-    const e = exams[0]
+    const e = exams[0] && gap(exams[0].date, now.date) <= within ? exams[0] : undefined
     list = next ? on(next) : []
     // An eval leads on the day it shares with classes, so tomorrow's quiz isn't hidden behind a 9 AM lecture.
     if (e && (!next || e.date <= next)) {
@@ -144,6 +146,11 @@ export function isOut(term: string, until: string, sem: string, today: string): 
 /** The classes still waiting for a section, in the order the courses are in. */
 export const waiting = (taken: Taken[]): { id: string; code: string; kind: Kind }[] =>
   taken.flatMap((t) => undecided(t.offering, t.picks).map((kind) => ({ id: t.id, code: t.code, kind })))
+/** "second semester 2026-27", the one to wait for */
+export function termName(sem: string, today: string) {
+  const year = +today.slice(0, 4) - (+today.slice(5, 7) >= 7 ? 0 : 1)
+  return `${sem.split('-')[1] === '1' ? 'first' : 'second'} semester ${year}-${String(year + 1).slice(2)}`
+}
 /**
  * - `none`: no timetable for this semester yet
  * - `ask`: it's out, and nothing has been picked or skipped
@@ -153,3 +160,10 @@ export function stage(out: boolean, taken: Taken[], skipped: boolean): 'none' | 
   if (!out) return 'none'
   return skipped || !waiting(taken).length || taken.some((t) => Object.keys(t.picks).length) ? 'ready' : 'ask'
 }
+
+// --- names --------------------------------------------------------------------
+/** "Databases lab", "Databases tutorial", or just "Databases" for a lecture. */
+export const className = (title: string, kind: Kind) =>
+  kind === 'L' ? title : kind === 'T' ? `${title} tutorial` : /\blab(oratory)?\b/i.test(title) ? title : `${title} lab`
+/** "Data Structures midsem", with the course's name in place of its code. */
+export const evalName = (e: Eval, title: string) => (e.kind === 'Reminder' || !title ? e.title || e.kind : `${title} ${e.title || e.kind.toLowerCase()}`)

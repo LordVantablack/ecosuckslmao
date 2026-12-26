@@ -1,80 +1,227 @@
 <script lang="ts">
+  import { flip } from 'svelte/animate'
   import { breakLabel } from '../core/breaks'
-  import { cgpa, show } from '../core/cgpa'
-  import { say, weekday } from '../core/dates'
-  import { allEvals, isPast, nameOf, nowParts, timeText, whenText } from '../core/evals'
+  import { codeKey } from '../core/cgpa'
+  import { say } from '../core/dates'
+  import { allEvals, nowParts, timeText, type Eval } from '../core/evals'
+  import { className, dayName, evalName, home, inDays, isOut, stage, termName, waiting } from '../core/home'
+  import { spaced } from '../core/resources'
+  import { seatingKey } from '../core/seating'
+  import { choices } from '../core/sections'
+  import { callName } from '../core/setup'
   import { withShared } from '../core/shared'
-  import { KINDS, clock, startOf, week, type Block, type Offering, type Taken } from '../core/timetable'
+  import { KINDS, clock, endOf, startOf, week, type Block, type Taken } from '../core/timetable'
   import { nav } from '../data/nav.svelte'
+  import { open } from '../data/open.svelte'
+  import { pushState, turnOn, type PushState } from '../data/push'
   import { store } from '../data/store.svelte'
-  import { loadTimetable } from '../data/timetable'
+  import { term } from '../data/term.svelte'
+  import Icon from '../ui/Icon.svelte'
   import Mark from '../ui/Mark.svelte'
+  import Sheet from '../ui/Sheet.svelte'
+  import { fade, grow, shuffle } from '../ui/motion'
+  import EvalForm from './EvalForm.svelte'
+  import EvalSheet from './EvalSheet.svelte'
+  import HomeLead from './HomeLead.svelte'
+  import Seating from './Seating.svelte'
+  import Sections from './Sections.svelte'
 
-  let find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
-  loadTimetable().then((t) => { find = t.find }, () => {})
   let now = $state.raw(nowParts())
-  $effect(() => { const t = setInterval(() => (now = nowParts()), 30000); return () => clearInterval(t) })
+  function tick() { const n = nowParts(); if (n.time !== now.time || n.date !== now.date) now = n }
+  $effect(() => { const t = setInterval(tick, 5000); return () => clearInterval(t) })
+  let online = $state(navigator.onLine)
+  /** Only the first Home after setup says hello. After that the date is the title. */
+  const hello = !store.seen.includes('hello')
+  store.see('hello')
 
   const list = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC'))
-  const taken = $derived(list.flatMap((c): Taken[] => { const o = find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }))
-  const off = $derived(store.noClasses(now.date))
-  const today = $derived(off ? [] : week(taken).filter((b) => b.day === weekday(now.date)))
-  /** Classes run from the hour to ten minutes before the next. */
-  const at = $derived(Number(now.time.slice(0, 2)) * 60 + Number(now.time.slice(3, 5)))
-  const starts = (b: Block) => (b.from + 7) * 60
-  const ends = (b: Block) => (b.to + 6) * 60 + 50
-  const left = $derived(today.filter((b) => ends(b) > at))
-  const next = $derived(left[0])
-  const total = $derived(cgpa(store.courses))
-  const soon = $derived(allEvals(withShared(store.evals, store.shared, store.codes), taken).filter((e) => !isPast(e, now)).slice(0, 3))
-  const titleOf = (b: Block) => store.courses.find((c) => c.id === b.id)?.title || b.code
-  function wait(b: Block) {
-    const m = starts(b) - at
-    if (m <= 0) return `On now, ends at ${clock(b.to + 6, 50)}`
-    return `Starts in ${m >= 60 ? `${Math.floor(m / 60)} h ` : ''}${m % 60 ? `${m % 60} min` : ''}`
+  const out = $derived(isOut(term.name, term.until, store.sem, now.date))
+  const offered = $derived(out ? list.flatMap((c): Taken[] => { const o = term.find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }) : [])
+  const at = $derived(stage(out, offered, store.seen.includes(`sections ${term.name}`)))
+  const evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), offered))
+  const h = $derived(home(now, { blocks: at === 'ready' ? week(offered) : [], evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7 }))
+  const todo = $derived(at === 'ready' ? waiting(offered) : [])
+  const asked = $derived(new Set(choices(offered).map((c) => c.id)))
+
+  const title = (code: string) => store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || (code && spaced(codeKey(code)))
+  const nameOf = (b: { code: string; kind: Block['kind'] }) => className(title(b.code), b.kind)
+  const evalOf = (e: Eval) => evalName(e, e.code ? title(e.code) : '')
+  const key = (b: Block) => `${b.id} ${b.kind} ${b.day} ${b.from}`
+  const hhmm = (hour: number) => `${String(hour + 7).padStart(2, '0')}:00`
+
+  /** The class that's opened in the list. */
+  let shown = $state('')
+  let past = $state(false)
+  let looking = $state<string | null>(null)
+  const current = $derived(evals.find((e) => e.id === looking))
+  let seats = $state.raw<Eval | null>(null)
+  let form = $state.raw<{ e: Eval | null; course?: string } | null>(null)
+  let sections = $state.raw<{ only?: string } | null>(null)
+
+  // Asked once, after the first eval they add. On an iPhone it waits until the app is on the Home Screen, where it can work.
+  let push = $state<PushState | null>(null)
+  pushState().then((s) => (push = s), () => {})
+  const ask = $derived(push === 'off' && !!store.me && store.evals.length > 0 && !store.seen.includes('reminders'))
+  let busy = $state(false)
+  async function remind() {
+    busy = true
+    try {
+      push = await turnOn(store.me!.pushKey, store.codes, store.alerts)
+      store.say(push === 'on' ? 'Reminders are on' : 'Notifications are blocked for this app. You can allow them in your browser’s settings.')
+      store.see('reminders')
+    } catch (e) { store.say((e as Error).message) }
+    busy = false
   }
 </script>
 
-<div class="wrap">
-  <h1>{say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+<svelte:document onvisibilitychange={tick} />
 
-  <section aria-label="Today’s classes">
-    {#each today.filter((b) => ends(b) <= at) as b}<p class="block done past"><span>{titleOf(b)}</span><span>Done</span></p>{/each}
-    {#if next}
-      <button class="block class next" onclick={() => nav.go('calendar')}>
-        <span>{wait(next)}</span><span class="name">{titleOf(next)}</span>
-        <span class="when"><b>{startOf(next.from)}</b>{#if next.room}<b>{next.room}</b>{/if}</span><span>{KINDS[next.kind]}</span>
-      </button>
-      {#each left.slice(1) as b}
-        <button class="later flat" onclick={() => nav.go('calendar')}><Mark code={b.code} /><span class="grow">{titleOf(b)}</span><span class="end">{startOf(b.from)}<br />{b.room}</span></button>
-      {/each}
-    {:else}<p class="block none">{!list.length ? 'Add this semester’s courses in Academics, and your day shows here.' : off ? breakLabel(off) : today.length ? 'No more classes today.' : 'No classes today.'}</p>{/if}
+{#snippet acts(code: string)}
+  <button onclick={() => (open.course = codeKey(code))}>Course page</button><button onclick={() => (form = { e: null, course: code })}>Add eval</button>
+{/snippet}
+
+{#snippet lesson(b: Block)}
+  {@const on = shown === key(b)}
+  <div class={['lesson', on && 'on']}>
+    <button class="line flat" aria-expanded={on} onclick={() => (shown = on ? '' : key(b))}>
+      <Mark code={b.code} /><span class="name">{nameOf(b)}</span><span class="time">{startOf(b.from)}</span><b class="room">{b.room || 'No room'}</b>
+    </button>
+    {#if on}<div class="more" transition:grow><p>{KINDS[b.kind]} {b.kind}{b.section}, until {endOf(b.to)}{#if b.teacher}<br />{b.teacher}{/if}</p><div class="acts">{@render acts(b.code)}</div></div>{/if}
+  </div>
+{/snippet}
+
+{#snippet courses()}
+  <section aria-labelledby="h-courses"><h2 id="h-courses">Your courses</h2>
+    <ul>{#each list as c (c.id)}<li><button class="line flat" onclick={() => (open.course = codeKey(c.code))}><Mark code={c.code} /><span class="name">{c.title || c.code}</span><span class="time">{c.code}</span></button></li>{/each}</ul>
   </section>
+{/snippet}
 
-  {#if soon.length}
-    <section aria-label="Coming up">
-      {#each soon as e (e.id)}
-        <button class={['block', 'up', e.kind === 'Reminder' ? 'reminder' : 'eval']} onclick={() => { store.link = { eval: e.id }; nav.go('calendar') }}><span class="grow"><b>{nameOf(e)}</b><br /><span class="small">{[timeText({ ...e, end: '' }), e.place].filter(Boolean).join(', ') || 'Time not set'}</span></span><b>{whenText(e, now)}</b></button>
-      {/each}
-    </section>
+<div class="wrap">
+  <header>
+    <h1>{hello && store.me ? `Hi ${callName(store.profile.nick, store.me.name)}` : say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+    {#if !online}<span class="aside" role="status"><Icon name="offline" size={18} />Offline{store.fetched ? `, saved ${dayName(nowParts(new Date(store.fetched)).date, now.date, false) === 'today' ? clock(new Date(store.fetched).getHours(), new Date(store.fetched).getMinutes()) : new Date(store.fetched).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</span>
+    {:else if hello && store.me}<span class="aside">{say(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    {:else if h.aside}<span class="aside">{h.aside}</span>{/if}
+  </header>
+
+  {#if term.ready}
+  <div class="day">
+    {#if h.lead}
+      {#key h.lead.type === 'class' ? `${h.lead.date} ${key(h.lead.block)}` : h.lead.e.id}
+        <div in:fade>
+          {#if h.lead.type === 'class'}
+            {@const b = h.lead.block}
+            <HomeLead kind="class" code={b.code} status={h.lead.status} name={nameOf(b)} time={hhmm(b.from)} place={b.room} over={h.lead.over}>{#snippet actions()}{@render acts(b.code)}{/snippet}</HomeLead>
+          {:else}
+            {@const e = h.lead.e}
+            <HomeLead kind="eval" code={e.code} status={h.lead.status} name={evalOf(e)} time={e.start} place={e.place}>
+              {#snippet actions()}<button onclick={() => (looking = e.id)}>{e.note ? 'Syllabus' : 'Details'}</button>{#if store.me && seatingKey(e)}<button onclick={() => (seats = e)}>Seating plans</button>{/if}{/snippet}
+            </HomeLead>
+          {/if}
+        </div>
+      {/key}
+    {/if}
+
+    {#if h.hidden}<p class="block done strip" transition:grow>{breakLabel(h.hidden)}</p>{/if}
+
+    {#if !list.length}
+      <section class="block card"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
+    {:else if term.failed}
+      <section class="block card"><p class="error"><Icon name="alert" />The timetable didn’t load. Close the app and open it again.</p></section>
+    {:else if at === 'none'}
+      <section class="block card"><h2>Your classes will show here</h2><p>{term.name && now.date > term.until && isOut(term.name, '', store.sem, now.date) ? 'This semester is over. Classes come back once the next timetable is out.' : `The ${termName(store.sem, now.date)} timetable isn’t out yet. Set it up here once it is.`}</p></section>
+    {:else if at === 'ask'}
+      {@const n = waiting(offered).length}
+      <section class="block card"><h2>See your classes here</h2><p>Optional. Pick your section for {n} {n === 1 ? 'class' : 'classes'}. The rest are filled in.</p><button class="btn main" onclick={() => (sections = {})}>Set up timetable</button></section>
+    {:else if !h.lead && !h.rows.length && !h.hidden}
+      <section class="block card"><h2>Nothing on today</h2><p>{offered.length ? 'No classes or evals are coming up.' : 'None of your courses are in this timetable.'}</p></section>
+    {/if}
+
+    {#if at !== 'ready' && list.length}{@render courses()}{/if}
+
+    {#if h.rows.length || todo.length || h.done.length}
+      <section aria-labelledby="h-list">
+        <h2 id="h-list">{h.title || (h.done.length ? 'Today' : 'Still to pick')}</h2>
+        <ul>
+          {#each h.rows as r (r.type === 'class' ? key(r.block) : r.type === 'free' ? `free ${r.from}` : r.blocks.map(key).join())}
+            <li animate:flip={shuffle()} transition:grow>
+              {#if r.type === 'class'}{@render lesson(r.block)}
+              {:else if r.type === 'free'}<p class="free">Free {clock(r.from + 7, 0).replace(/ .M$/, r.from < 5 === r.to < 5 ? '' : '$&')} to {clock(r.to + 7, 0)}<i></i></p>
+              {:else}<div class="clash">
+                <div class="head"><Icon name="alert" size={22} /><b>{r.blocks.length === 2 ? 'These two clash' : `These ${r.blocks.length} clash`}</b>{#if r.blocks.some((b) => asked.has(b.id))}<button class="link" onclick={() => (sections = {})}>Change section</button>{/if}</div>
+                {#each r.blocks as b (key(b))}{@render lesson(b)}{/each}
+              </div>{/if}
+            </li>
+          {/each}
+          {#each todo as t (t.id + t.kind)}
+            <li animate:flip={shuffle()} transition:grow><button class="line flat" onclick={() => (sections = { only: t.id })}><Mark code={t.code} /><span class="name">{nameOf(t)}</span><span class="link">Pick section</span></button></li>
+          {/each}
+          {#if h.done.length}
+            <li transition:grow>
+              <button class="line flat over" aria-expanded={past} onclick={() => (past = !past)}><span class="tick"><Icon name="check" size={20} /></span>{h.done.length} {h.done.length === 1 ? 'class' : 'classes'} done</button>
+              {#if past}<div transition:grow>{#each h.done as b (key(b))}{@render lesson(b)}{/each}</div>{/if}
+            </li>
+          {/if}
+        </ul>
+      </section>
+    {/if}
+  </div>
+
+  <section class="coming" aria-labelledby="h-coming">
+    <div class="head"><h2 id="h-coming">Coming up</h2><button class="link" onclick={() => (form = { e: null })}>Add</button></div>
+    {#if h.coming.length}
+      <ul class="cards" class:one={h.coming.length === 1}>
+        {#each h.coming as e (e.id)}
+          <li animate:flip={shuffle()} in:fade><button class={['block', 'card', e.kind === 'Reminder' ? 'reminder' : 'eval']} onclick={() => (looking = e.id)}>
+            <span>{e.kind === 'Reminder' ? dayName(e.date, now.date) : inDays(e.date, now.date)}</span><b>{evalOf(e)}</b>
+            <span class="small">{e.kind === 'Reminder' ? [timeText(e), 'Your reminder'].filter(Boolean).join(', ') : `${timeText({ ...e, end: '' }) || 'Time not set'}, ${e.place || 'no room yet'}`}</span>
+          </button></li>
+        {/each}
+      </ul>
+    {:else}<p class="soft">{h.lead?.type === 'eval' ? 'Nothing after that yet.' : 'No evals yet. New ones will show up here.'}</p>{/if}
+    {#if ask}
+      <div class="block ask" transition:grow><b>Want a reminder before evals?</b><div class="acts"><button class="btn main" disabled={busy} onclick={remind}>Turn on</button><button class="btn" disabled={busy} onclick={() => store.see('reminders')}>Not now</button></div></div>
+    {/if}
+  </section>
   {/if}
-
-  <button class="cgpa flat" onclick={() => nav.go('academics')}><b>CGPA {show(total)}</b></button>
 </div>
 
+{#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(x) => { form = { e: x }; looking = null }} />{/if}
+{#if form}<EvalForm e={form.e} course={form.course} onclose={() => (form = null)} />{/if}
+{#if seats}<Sheet title={evalOf(seats)} onclose={() => (seats = null)}><Seating of={seatingKey(seats)!} />{#if seats.seatLink}<a href={seats.seatLink} target="_blank" rel="noopener noreferrer">Open the seating link</a>{/if}</Sheet>{/if}
+{#if sections}<Sections only={sections.only} onclose={() => (sections = null)} />{/if}
+
 <style>
-  .wrap { display: grid; gap: var(--s5); max-width: 620px; padding-block: var(--s4) var(--s6); }
-  h1 { font-size: var(--t-title); }
-  section { display: grid; gap: var(--gap); margin-inline: calc(-1 * var(--s5)); }
-  .past { display: flex; justify-content: space-between; padding-block: 7px; font-size: var(--t-small); }
-  .next { min-height: 236px; display: flex; flex-direction: column; padding-block: 18px; }
-  .name { margin-top: auto; font-size: 1.5rem; font-weight: 700; }
-  .when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); margin-block: 6px 10px; }
-  .when b { font-size: 3rem; line-height: 1; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
-  .later { display: flex; align-items: center; gap: var(--s3); min-height: 64px; padding: 0 var(--s5); border-top: 1px solid var(--line); border-radius: 0; text-align: start; }
-  .next + .later { border: 0; }
-  .grow { flex: 1; font-weight: 700; } .grow .small { font-weight: 500; } .end { text-align: end; font-size: var(--t-small); line-height: 1.3; }
-  .up { display: flex; align-items: center; gap: var(--s3); min-height: 64px; }
-  .none { padding-block: var(--s6); font-size: var(--t-title); }
-  .cgpa { min-height: 56px; padding: 0; text-align: start; font-size: var(--t-title); }
+  .wrap { padding-bottom: var(--s5); }
+  header { min-height: 56px; padding-block: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); }
+  h1 { font-size: 1.25rem; }
+  .aside { display: flex; align-items: center; gap: 7px; font-size: 0.9375rem; color: var(--ink-soft); }
+  section > h2, .head h2 { font-size: 1rem; line-height: 44px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  .day > section.card:first-child { margin-top: 0; }
+  .strip { margin-top: 10px; min-height: 44px; padding: 0 14px; display: flex; align-items: center; background: var(--panel-strong); color: var(--ink); font-size: 1rem; font-weight: 700; }
+
+  .card h2 { font-size: 1.375rem; line-height: 1.15; } section.card { margin-block: 10px var(--s1); padding: var(--s4); display: grid; } section.card p:not(.error) { margin-top: 6px; color: var(--ink-soft); } section.card .btn { margin-top: 14px; }
+
+  .line { width: 100%; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
+  .name { flex: 1; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .time { flex: none; font-size: 0.9375rem; color: var(--ink-soft); } .room { flex: none; min-width: 46px; text-align: end; font-size: 1rem; }
+  .lesson { margin-inline: calc(-1 * var(--s5)); padding-inline: var(--s5); transition: background-color var(--quick); } .on { background: var(--panel); }
+  .more { padding-bottom: 14px; } .more p { margin: 0 0 var(--s3) 48px; font-size: 0.9375rem; color: var(--ink-soft); }
+  .acts { display: flex; gap: var(--s2); } .acts > :global(button) { flex: 1 1 0; }
+  .more .acts > :global(button) { min-height: 46px; background: var(--bg); font-size: 1rem; font-weight: 700; }
+  .free { height: 28px; margin-inline-start: 48px; display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: var(--ink-soft); } .free i { flex: 1; height: 1px; background: var(--line); }
+  .clash { margin-block: var(--s1); border: 2px solid var(--ink); padding: 0 14px var(--s1); } .clash .lesson { margin-inline: -14px; padding-inline: 14px; }
+  .head { display: flex; align-items: center; gap: 10px; min-height: 44px; } .head > :nth-last-child(2) { flex: 1; }
+  .link { flex: none; min-height: 44px; padding: 0; display: flex; align-items: center; font-size: 0.9375rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .over { min-height: 44px; font-size: 0.9375rem; color: var(--ink-soft); } .tick { width: 36px; display: grid; place-items: center; }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cards.one { grid-template-columns: minmax(0, 1fr); }
+  .cards li { display: grid; } button.card { min-height: 104px; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; }
+  .ask { margin-top: 14px; padding: var(--s4); } .ask .acts { margin-top: var(--s3); } .ask .btn:not(.main) { background: var(--bg); }
+  @media (min-width: 900px) {
+    h1 { font-size: 1.625rem; }
+    .wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 48px; align-items: start; } header { grid-column: 1 / -1; }
+    .coming { margin-top: -10px; } .cards { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
