@@ -61,6 +61,7 @@ export interface LogEntry { id: number; at: number; email: string; name: string;
 export const ACTIONS: Record<string, string> = {
   'role.add': 'added', 'role.remove': 'removed',
   'eval.add': 'posted', 'eval.edit': 'changed', 'eval.remove': 'removed',
+  'break.add': 'added days with no classes:', 'break.edit': 'changed days with no classes:', 'break.remove': 'removed days with no classes:',
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
   // approve, reject and publish are only in older entries: uploads used to need approval
   'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'took down the upload',

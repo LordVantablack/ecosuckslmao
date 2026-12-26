@@ -26,7 +26,7 @@ beforeAll(async () => {
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['seating_flags', 'seating', 'resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['breaks', 'seating_flags', 'seating', 'resource_flags', 'resource_sketch', 'resources', 'scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -489,4 +489,43 @@ it('anyone can add seating plans, only signed-in people open them, and they go a
   expect([(await list(student)).length, (await list(student, post.id)).length]).toEqual([0, 1])
   await student('DELETE', 'account')
   expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM seating').first()).n).toBe(0)
+})
+
+it('only the owner sets days with no classes for everyone, and each change is logged', async () => {
+  const { vanta, prez, student } = await cast()
+  const mids = { name: 'Midsems', first: '2027-03-05', last: '2027-03-10' }
+  for (const who of [prez, student]) expect((await who('POST', 'breaks', mids)).status).toBe(403)
+  for (const bad of [{ ...mids, last: '2027-03-01' }, { ...mids, first: '2027-02-30' }, { ...mids, last: '2028-03-10' }, { ...mids, name: 5 }, { ...mids, name: 'x'.repeat(61) }]) expect((await vanta('POST', 'breaks', bad)).status).toBe(400)
+  const { data: b } = await vanta('POST', 'breaks', mids)
+  expect(b).toEqual({ ...mids, id: b.id, version: 1 })
+  expect((await as('')('GET', 'breaks')).status).toBe(401)
+  expect((await student('GET', 'breaks')).data).toEqual([b])
+  for (const who of [prez, student]) {
+    expect((await who('PUT', `breaks/${b.id}`, b)).status).toBe(403)
+    expect((await who('DELETE', `breaks/${b.id}`, { version: 1 })).status).toBe(403)
+  }
+  const moved = await vanta('PUT', `breaks/${b.id}`, { ...b, first: '2027-03-06', last: '2027-03-11' })
+  expect(moved.data).toEqual({ ...b, first: '2027-03-06', last: '2027-03-11', version: 2 })
+  await vanta('PUT', `breaks/${b.id}`, moved.data) // nothing changed, so nothing to log
+  expect((await vanta('PUT', `breaks/${b.id}`, b)).status).toBe(409)
+  expect((await vanta('DELETE', `breaks/${b.id}`, { version: 1 })).status).toBe(409)
+  expect((await vanta('DELETE', `breaks/${b.id}`, { version: 2 })).status).toBe(200)
+  expect((await student('GET', 'breaks')).data).toEqual([])
+  expect((await vanta('GET', 'log')).data.log.slice(0, 3).map((l: any) => [l.action, l.target, l.detail])).toEqual([
+    ['break.remove', 'Midsems', '6 to 11 March'], ['break.edit', 'Midsems', '5 to 10 March → 6 to 11 March'], ['break.add', 'Midsems', '5 to 10 March']])
+})
+it('days with no classes reach the phone, follow changes, and go at sign-out', async () => {
+  const { vanta } = await cast()
+  const { cookie } = await signIn('student')
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => send(path, { ...init, headers: { ...(init.headers as object), cookie, origin: SITE } }))
+  const db = new CgDb('breaks')
+  const { data: b } = await vanta('POST', 'breaks', { name: '', first: '2027-03-05', last: '2027-03-05' })
+  await remote.sync(db)
+  expect(await db.breaks.toArray()).toEqual([b])
+  await vanta('DELETE', `breaks/${b.id}`, { version: 1 })
+  const { data: c } = await vanta('POST', 'breaks', { name: 'Compres', first: '2027-05-01', last: '2027-05-15' })
+  await remote.sync(db)
+  expect(await db.breaks.toArray()).toEqual([c])
+  await remote.signOut(db)
+  expect(await db.breaks.count()).toBe(0)
 })
