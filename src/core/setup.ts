@@ -1,0 +1,61 @@
+import { BRANCHES } from './branches'
+import { maybe, semesterNow, usual } from '../data/usual'
+
+/** Shorter names for the branch buttons, in the order people meet them. */
+export const BE: [id: string, short: string][] = [
+  ['A7', 'CS'], ['AA', 'ECE'], ['A3', 'EEE'], ['A8', 'ENI'], ['AC', 'ECom'], ['AD', 'MnC'], ['A4', 'Mech'], ['A1', 'Chem'], ['AJ', 'Env'],
+]
+export const MSC: [id: string, short: string][] = [['B1', 'Bio'], ['B2', 'Chem'], ['B3', 'Eco'], ['B4', 'Math'], ['B5', 'Physics'], ['B7', 'Semicon']]
+export const branchName = (id: string) => BRANCHES.find((b) => b[0] === id)?.[1] ?? ''
+export const shortName = (id: string) => [...BE, ...MSC].find((b) => b[0] === id)?.[1] ?? ''
+
+/** What a BITS mail gives away: f20250123 joined in 2025, and is number 0123. */
+export interface Mail { joined: number; number: string; /** f, or h and p for higher degrees and PhDs, whose IDs work differently */ first: boolean }
+export function readMail(email: string): Mail | null {
+  const m = /^([a-z])(20\d\d)(\d{4})@/i.exec(email)
+  return m && { joined: Number(m[2]), number: m[3]!, first: m[1]!.toLowerCase() === 'f' }
+}
+
+/** The four characters in the middle of an ID: A7PS for one degree, B3A7 for two. */
+export const branchCode = (be: string, msc: string) => (msc ? msc + (be || 'PS') : be ? `${be}PS` : '')
+export const makeId = (joined: number, number: string, be: string, msc: string) => `${joined}${branchCode(be, msc)}${number}G`
+export const isId = (id: string) => /^20\d\d[A-Z0-9]{4}\d{4}G$/.test(id)
+/** Whatever can be read from an ID, even one that's only partly typed. */
+export function readId(id: string): { joined: number; be: string; msc: string } {
+  const [a, b] = [id.slice(4, 6), id.slice(6, 8)]
+  const has = (l: [string, string][], c: string) => (l.some((x) => x[0] === c) ? c : '')
+  const msc = has(MSC, a)
+  return { joined: /^20\d\d/.test(id) ? Number(id.slice(0, 4)) : 0, msc, be: has(BE, msc ? b : a) }
+}
+
+/** Exams end a couple of weeks before the next semester starts, and that next one is what people set up for. */
+const soon = (on: Date) => new Date(on.getFullYear(), on.getMonth(), on.getDate() + 14)
+/** The semester to set up. Someone past fifth year stays in fifth. */
+export function setupSem(joined: number, on: Date): string {
+  const d = soon(on), half = d.getMonth() >= 7 ? 1 : 2
+  return semesterNow(joined, d) ?? (joined < d.getFullYear() - 2 ? `5-${half}` : `1-${half}`)
+}
+/** The joining year of someone in this year of study, for when the mail doesn't say. */
+export const joinedFor = (year: number, on: Date) => { const d = soon(on); return d.getFullYear() - year + (d.getMonth() >= 7 ? 1 : 0) }
+export const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`
+
+export interface Option { code: string; title: string; units: number | null; on: boolean; /** the other courses that would do instead of this one */ or: string[] }
+/**
+ * This semester's usual courses, ticked, except any already taken. Where there's a choice, only the first is ticked,
+ * and where nobody knows the usual ones yet, none are. */
+export function usualOptions(be: string, msc: string, sem: string, all: [string, string, number | null][], taken: (code: string) => boolean): Option[] {
+  const known = new Map(all.map((e) => [e[0], e])), branches = [msc, be].filter(Boolean)
+  const unsure = maybe(branches, sem).filter((c) => known.has(c) && !taken(c)).map((c) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: false, or: [] }))
+  return unsure.length ? unsure : usual(branches, sem).flatMap((codes) =>
+    codes.filter((c) => known.has(c)).map((c, i) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: i === 0 && !codes.some(taken), or: codes.filter((x) => x !== c) })))
+}
+/** Ticks or unticks a course. Ticking one of a choice unticks the other. */
+export function flip(list: Option[], code: string): Option[] {
+  const on = !list.find((o) => o.code === code)?.on
+  return list.map((o) => (o.code === code ? { ...o, on } : on && o.or.includes(code) ? { ...o, on: false } : o))
+}
+
+/** BITS accounts are often in capitals: ARJUN MEHTA to Arjun Mehta. Anything else is left as they wrote it. */
+export const niceName = (name: string) => (name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s.'-])\p{L}/gu, (c) => c.toUpperCase()) : name).trim()
+/** What to call them: the nickname they chose, or their first name. */
+export const callName = (nick: string, name: string) => nick.trim() || niceName(name).split(/\s+/)[0]

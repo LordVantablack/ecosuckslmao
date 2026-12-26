@@ -227,11 +227,11 @@ class Store {
     if (this.saving) await db.settings.put({ key: 'profile', value: $state.snapshot(this.profile) }).catch(() => {})
     this.#later()
   }
-  /** Empties this device, grades included. Someone else's account, or a borrowed laptop. */
-  async clearDevice() {
+  /** Empties this device, grades included. Someone else's account, or a borrowed laptop. `then` is what to open with. */
+  async clearDevice(then = '') {
     clearTimeout(this.#soon)
     await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((t) => t.clear())))
-    location.reload()
+    location.replace(location.pathname + then)
   }
   /** Removes the account from the server. Everything on this device stays. */
   async deleteAccount() {

@@ -29,7 +29,7 @@
     {#if chosen.length < MAX_COURSES}
       {#if !chosen.length && mine.length}<div class="row">{#each mine as c}<button type="button" class="btn" onclick={() => add(c)}>{spaced(c)}</button>{/each}</div>{/if}
       <input type="search" id="{id}-course" bind:value={q} autocomplete="off" aria-label="Find a course" placeholder={chosen.length ? 'Add another, if it’s for more than one' : 'Code or name, like CS F213'} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (hits[0]) add(hits[0][0]) } }} />
-      {#each hits as [c, t]}<button type="button" class="hit" onclick={() => add(c)}><b>{spaced(c)}</b> <span class="soft">{t}</span></button>{/each}
+      {#each hits as [c, t]}<button type="button" class="hit flat" onclick={() => add(c)}><b>{spaced(c)}</b> <span class="soft">{t}</span></button>{/each}
     {/if}
     {#if under}<p class="small soft">Shows up under {under}.</p>{/if}
   </div>

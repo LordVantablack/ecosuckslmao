@@ -16,6 +16,8 @@
   import PrivacySheet from './PrivacySheet.svelte'
   import MarksSheet from './MarksSheet.svelte'
   import { soFar } from '../core/marks'
+  import Icon from '../ui/Icon.svelte'
+  import Mark from '../ui/Mark.svelte'
 
   let { onevals }: { onevals: () => void } = $props()
   // Only added evals here, not the timetable's: they need no timetable, so startup stays quick.
@@ -69,13 +71,13 @@
 </script>
 
 <section aria-label="Your grades">
-  <div class="top"><h1 class="soft">CGPA</h1><button class="btn" onclick={() => (open.search = true)}>Search</button></div>
+  <h1 class="soft">CGPA</h1>
   <p class="hero num" data-cgpa>{show(total)}</p>
   <p class="soft moved num">{#if moved}{moved.way ? `${moved.way} ${moved.by} in ${moved.sem}` : `Unchanged in ${moved.sem}`}{:else if total.units}Over {total.units} units{:else}&nbsp;{/if}</p>
 
-  <button class="private small soft" onclick={() => (privacy = true)}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3" /></svg><span>Your grades never leave this device. <u>How it works</u></span></button>
+  <button class="private small soft flat" onclick={() => (privacy = true)}><Icon name="lock" size={16} /><span>Your grades never leave this device. <u>How it works</u></span></button>
 
-  {#if next}<button class="next" onclick={onevals}><span>{nameOf(next)}</span><b>{whenText(next)}{next.start ? `, ${timeText({ ...next, end: '' })}` : ''}</b></button>{/if}
+  {#if next}<button class={['block', next.kind === 'Reminder' ? 'reminder' : 'eval', 'next']} onclick={onevals}><span>{nameOf(next)}</span><b>{whenText(next)}{next.start ? `, ${timeText({ ...next, end: '' })}` : ''}</b></button>{/if}
 
   <SemChart />
 
@@ -87,7 +89,8 @@
   <div class="list">
     {#each list as c (c.id)}
       <div class="course">
-        <button class="info" onclick={() => (branchOf(c.code) ? (open.course = codeKey(c.code)) : (editing = c))} aria-label="Open {c.code} {c.title}">
+        {#if c.code}<Mark code={c.code} />{/if}
+        <button class="info flat" onclick={() => (branchOf(c.code) ? (open.course = codeKey(c.code)) : (editing = c))} aria-label="Open {c.code} {c.title}">
           <span class="name">{c.title || c.code}</span>
           <span class="small soft num">{c.title ? `${c.code}${c.code ? ' · ' : ''}` : ''}{c.units} {c.units === 1 ? 'unit' : 'units'}</span>
         </button>
@@ -120,32 +123,31 @@
 {#if editing}<CourseSheet course={editing === 'new' ? null : editing} onclose={() => (editing = null)} />{/if}
 
 <style>
-  h1 { font-size: 1rem; font-weight: 400; }
-  .top { display: flex; justify-content: space-between; align-items: center; padding-top: var(--s3); }
-  .hero { font-size: var(--t-hero); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+  h1 { font-size: var(--t-body); font-weight: 500; padding-top: var(--s4); }
+  .hero { font-size: var(--t-hero); line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; }
   .moved { margin-top: var(--s2); }
-  .next { width: 100%; min-height: var(--tap); margin-bottom: var(--s4); padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; }
+  .next { min-height: 56px; margin-bottom: var(--s4); padding: var(--s2) var(--s3); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; }
   .next b { flex: none; }
   .term { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin-top: var(--s5); padding-bottom: var(--s2); }
   .term b { color: var(--ink); }
   .course { display: flex; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); }
   .info { flex: 1; min-height: 68px; padding: var(--s3) 0; text-align: start; display: grid; align-content: center; }
   .name { overflow-wrap: anywhere; line-height: 1.3; }
-  .marks { flex: none; min-width: var(--tap); height: 52px; padding: 0 var(--s2); color: var(--accent); font-weight: 600; }
-  .grade { flex: none; width: 60px; height: 52px; border-radius: var(--r1); background: var(--panel); font-size: 1.25rem; font-weight: 700; }
+  .marks { flex: none; min-width: var(--tap); height: 52px; padding: 0 var(--s2); font-weight: 700; }
+  .grade { flex: none; width: 60px; height: 52px; background: var(--panel); font-size: 1.25rem; font-weight: 700; }
   .grade:active { background: var(--panel-strong); }
-  .grade.empty { background: none; border: 1.5px dashed var(--ink-soft); color: var(--ink-soft); font-weight: 400; }
+  .grade.empty { background: none; border: 2px dashed var(--edge); color: var(--ink-soft); font-weight: 400; }
   .grade.quiet { font-size: 1rem; color: var(--ink-soft); }
   .grade.hope { background: none; font-weight: 500; }
-  .grade.hope:not(.empty) { border: 1.5px solid var(--line); }
+  .grade.hope:not(.empty) { border: 2px solid var(--ink); }
   .heads { display: flex; align-items: end; gap: var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
   .heads span { flex: none; width: 60px; text-align: center; } .heads span:first-child { flex: 1; text-align: start; }
   .heads b { display: block; color: var(--ink); font-size: var(--t-body); }
   .compare { padding: 0; min-height: var(--tap); text-decoration: underline; text-underline-offset: 3px; }
-  .private { padding: 0; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); margin-bottom: var(--s2); text-align: start; } .private svg { flex: none; }
+  .private { padding: 0; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); margin-bottom: var(--s2); text-align: start; }
   .none { padding: var(--s5) 0; }
-  .note { margin-top: var(--s3); padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
-  .add { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: var(--s3); padding-block: var(--s3); background: var(--bg); }
+  .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); }
+  .add { position: sticky; bottom: var(--nav); display: flex; align-items: center; gap: var(--s3); padding-block: var(--s3); background: var(--bg); }
   .add .btn { flex: 1; }
   @media (min-width: 900px) { .add { position: static; } .add .btn { flex: none; } }
 </style>

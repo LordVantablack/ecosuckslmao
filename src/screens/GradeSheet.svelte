@@ -32,7 +32,7 @@
 
 <style>
   .grid, .others { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
-  .g { min-height: 68px; border-radius: var(--r2); background: var(--panel); display: grid; place-content: center; text-align: center; }
+  .g { min-height: 68px; background: var(--panel); display: grid; place-content: center; text-align: center; }
   .g b { font-size: 1.5rem; line-height: 1.1; }
   .g:active { background: var(--panel-strong); }
   .on { background: var(--accent); color: var(--on-accent); }

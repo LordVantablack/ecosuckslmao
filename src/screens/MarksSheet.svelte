@@ -211,7 +211,7 @@
     </form>
   {:else}
     {#if said}<p role="status">{said}</p>{/if}
-    {#if offered}<button class="miss see" onclick={() => { back(); view = 'offer' }}><span>{m.parts.length ? `${shared!.by} shared a different setup for this course.` : `${shared!.by} has set this course up already.`}</span><b>See it</b></button>{/if}
+    {#if offered}<button class="miss see flat" onclick={() => { back(); view = 'offer' }}><span>{m.parts.length ? `${shared!.by} shared a different setup for this course.` : `${shared!.by} has set this course up already.`}</span><b>See it</b></button>{/if}
     {#if m.parts.length}
       <div class="answer" aria-live="polite">
         {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {goal} out of {total}.</p>
@@ -235,11 +235,11 @@
 
       {#each m.parts as p (p.id)}
         <section>
-          <button class="part" onclick={() => openPart(p)} aria-label="Edit {p.name}"><b>{p.name}</b><span class="small soft num">{p.weight}%{p.best < p.items.length ? `, best ${p.best} of ${p.items.length}` : ''}</span></button>
+          <button class="part flat" onclick={() => openPart(p)} aria-label="Edit {p.name}"><b>{p.name}</b><span class="small soft num">{p.weight}%{p.best < p.items.length ? `, best ${p.best} of ${p.items.length}` : ''}</span></button>
           {#each p.items as i (i.id)}
             {@const want = n.kind === 'need' ? n.items[i.id] : undefined}
             <div class="item">
-              <button class="info" onclick={() => openItem(i)} aria-label="Details for {i.name}"><span>{i.name}</span>
+              <button class="info flat" onclick={() => openItem(i)} aria-label="Details for {i.name}"><span>{i.name}</span>
                 {#if i.guess}<span class="small soft">Your guess</span>
                 {:else if want === null}<span class="small soft">Won’t change your best {p.best}</span>
                 {:else if want !== undefined}<span class="small num">Need {want}</span>
@@ -284,7 +284,7 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
   li div { display: grid; overflow-wrap: anywhere; } li > span { flex: none; }
-  .miss { padding: var(--s3); border-radius: var(--r1); background: var(--panel); }
+  .miss { padding: var(--s3); background: var(--panel); }
   .see { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; } .see b { flex: none; color: var(--accent); }
   .err { color: var(--bad); }
   h3 { font-weight: 400; }
