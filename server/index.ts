@@ -3,6 +3,7 @@ import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { addGrant, listGrants, removeGrant } from './grants'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
+import { listSchemes, saveScheme } from './schemes'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -19,8 +20,9 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
 
     async function signedIn(): Promise<unknown> {
       const [, id = '', part = ''] = /^\/api\/posts\/([\w-]{1,80})(\/flags)?$/.exec(url.pathname) ?? []
+      const since = Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0))
       if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, grants: user.grants, pushKey: env.VAPID_PUBLIC_KEY }
-      if (route === 'GET /api/posts') return listPosts(env, user, Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0)))
+      if (route === 'GET /api/posts') return listPosts(env, user, since)
       if (route === 'POST /api/posts') return addPost(env, user, await readJson(req), now)
       if (id && !part && req.method === 'PUT') return editPost(env, user, id, await readJson(req), now)
       if (id && !part && req.method === 'DELETE') return (await removePost(env, user, id, (await readJson(req))?.version, now), {})
@@ -28,6 +30,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (id && part && req.method === 'GET') return listFlags(env, user, id)
       if (route === 'PUT /api/push') return (await saveDevice(env, user, session, await readJson(req), now), {})
       if (route === 'DELETE /api/push') return (await removeDevice(env, user, (await readJson(req))?.endpoint), {})
+      if (route === 'GET /api/schemes') return listSchemes(env, since, now)
+      const code = /^\/api\/schemes\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
+      if (code && req.method === 'PUT') return saveScheme(env, user, plain(code), await readJson(req), now)
+      if (code && req.method === 'DELETE') return saveScheme(env, user, plain(code), await readJson(req), now, true)
       if (route === 'GET /api/grants') return listGrants(env, user)
       if (route === 'POST /api/grants') return (await addGrant(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/grants') return (await removeGrant(env, user, await readJson(req)), {})
@@ -39,6 +45,8 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
     return json({ error: 'Something went wrong on our side. Try again.' }, 500)
   }
 }
+
+const plain = (s: string) => { try { return decodeURIComponent(s) } catch { throw new Fail(400, 'That course code doesn’t look right.') } }
 
 export default {
   fetch: (req, env) => handle(req, env),

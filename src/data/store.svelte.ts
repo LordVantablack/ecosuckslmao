@@ -2,6 +2,9 @@ import { liveQuery } from 'dexie'
 import type { Course, Grade } from '../core/types'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
+import { fillMarks, type SharedScheme } from '../core/scheme'
+import type { SharedEval } from '../core/shared'
+import { sync } from './remote'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -9,6 +12,9 @@ const db = new CgDb()
 class Store {
   courses = $state.raw<Course[]>([])
   evals = $state.raw<Eval[]>([])
+  /** What others have posted, for every course. withShared picks out yours. */
+  shared = $state.raw<SharedEval[]>([])
+  schemes = $state.raw<SharedScheme[]>([])
   sem = $state('1-1')
   target = $state('')
   ready = $state(false)
@@ -24,6 +30,7 @@ class Store {
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
+      ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => (this.evals = l), error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => (this.courses = sort(l)), error: () => (this.saving = false) })
@@ -74,6 +81,14 @@ class Store {
     const ids = new Set(list.map((e) => e.id))
     this.evals = [...this.evals.filter((e) => !ids.has(e.id)), ...list]
     if (this.saving) db.evals.bulkPut(list).catch(() => (this.saving = false))
+  }
+
+  /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
+  async pull() {
+    await sync(db)
+    ;[this.shared, this.schemes] = await Promise.all([db.shared.toArray(), db.schemes.toArray()])
+    const filled = fillMarks(this.courses, this.sem, this.schemes)
+    if (filled.length) await this.putMany(filled)
   }
 
   put(c: Course) {

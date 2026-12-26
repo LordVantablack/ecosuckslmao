@@ -38,6 +38,9 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - Phones download every changed post and pick out their own courses, so the server only learns someone's courses if they turn notifications on.
 - For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals. No screen uses them yet.
 - Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
+- Shared handouts (`src/core/scheme.ts`, `server/schemes.ts`): someone who can post for a course shares their own tracker, without scores, as its marking scheme and class averages. One per course per semester. `store.pull()` fetches everything shared and fills in this semester's trackers. A tracker the student changed keeps its parts and only gets averages, and a score is never dropped without asking.
+- For screens: `shareScheme` and `removeScheme` in `src/data/remote.ts`. If `store.schemes` has the course but the student's own setup differs, offer `applyScheme(marks, scheme)` and show its `lost` scores first. Average notifications open `/?marks=<course>`.
+- Schemes can't be flagged yet, only posts can.
 - For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open. No screen handles that yet.
 - Not built: file uploads for shared posts.
 - To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS` and `VAPID_PRIVATE_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.

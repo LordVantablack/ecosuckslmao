@@ -32,7 +32,7 @@ afterAll(() => mf.dispose())
 beforeEach(async () => {
   jobs = []
   now = at('2027-02-10T12:00')
-  for (const t of ['reminded', 'device_courses', 'devices', 'flags', 'post_history', 'posts', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['schemes', 'reminded', 'device_courses', 'devices', 'flags', 'post_history', 'posts', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
   await env.DB.prepare("INSERT INTO users VALUES ('u', 'u@x', 'Prez', 0)").run()
   await env.DB.prepare("INSERT INTO sessions VALUES ('s', 'u', 0)").run()
 })
@@ -121,6 +121,20 @@ it('says nothing about evals that are already over', async () => {
   await device(1)
   await P.addPost(env, user, { ...quiz, date: '2027-02-09' }, now)
   expect(await deliver()).toEqual([])
+})
+
+it('announces a class average once, and again only if it changes', async () => {
+  await device(1); await device(2, ['MATH F211'])
+  const S = await import('../server/schemes' as string)
+  const scheme = (average: number | null, version: number) => ({ version, parts: [{ id: 'm', kind: 'Midsem', name: 'Midsem', weight: 100, best: 1, items: [{ id: 'm1', name: 'Midsem', out: 60, got: null, guess: false, average }] }] })
+  await S.saveScheme(env, user, 'CS F213', scheme(null, 0), now)
+  expect(await deliver()).toEqual([])
+  await S.saveScheme(env, user, 'CS F213', scheme(31, 1), now)
+  expect(await deliver()).toEqual([{ to: '1', title: 'CS F213 class average', body: 'Midsem: 31 out of 60' }])
+  await S.saveScheme(env, user, 'CS F213', scheme(31, 2), now)
+  expect(await deliver()).toEqual([])
+  await S.saveScheme(env, user, 'CS F213', scheme(32.5, 3), now)
+  expect(await deliver()).toHaveLength(1)
 })
 
 const tick = async (s: string, exams: any[] = []) => { now = at(s); await N.remind(env, now, exams); return deliver() }

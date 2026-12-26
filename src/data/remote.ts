@@ -1,4 +1,6 @@
 import type { Eval } from '../core/evals'
+import { toScheme, type SharedScheme } from '../core/scheme'
+import type { Marks } from '../core/marks'
 import type { SharedEval, SharedPost } from '../core/shared'
 import type { CgDb } from './db'
 
@@ -30,6 +32,10 @@ export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { v
 export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id}/flags`, { reason })
 export const flags = (id: string) => call<{ reason: string; at: number }[]>('GET', `posts/${id}/flags`)
 
+/** Shares how a course is marked, taken from your own tracker without your scores. `old` is the shared one it replaces. */
+export const shareScheme = (code: string, m: Marks, old?: SharedScheme) => call<SharedScheme>('PUT', `schemes/${encodeURIComponent(code)}`, { ...toScheme(m), version: old?.version ?? 0 })
+export const removeScheme = (s: SharedScheme) => call<{}>('DELETE', `schemes/${s.course}`, { version: s.version })
+
 /** Fetches what changed since last time and keeps it on the device, so it's there offline. */
 export async function sync(db: CgDb): Promise<void> {
   for (let more = true; more; ) {
@@ -42,6 +48,17 @@ export async function sync(db: CgDb): Promise<void> {
     })
     more = page.more
   }
+  for (let more = true; more; ) {
+    const since = Number((await db.settings.get('schemesSince'))?.value ?? 0)
+    const page = await call<{ term: string; schemes: (SharedScheme | { course: string; deleted: true })[]; next: number; more: boolean }>('GET', `schemes?since=${since}`)
+    await db.transaction('rw', db.schemes, db.settings, async () => {
+      await db.schemes.filter((s) => s.term !== page.term).delete() // last semester's
+      await db.schemes.bulkDelete(page.schemes.filter((s) => 'deleted' in s).map((s) => s.course))
+      await db.schemes.bulkPut(page.schemes.filter((s): s is SharedScheme => !('deleted' in s)))
+      await db.settings.put({ key: 'schemesSince', value: page.next })
+    })
+    more = page.more
+  }
 }
 
 /** Shared posts go. Grades and your own evals stay. */
@@ -50,5 +67,5 @@ export async function signOut(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', db.shared, db.settings, async () => { await db.shared.clear(); await db.settings.delete('sharedSince') })
+  await db.transaction('rw', db.shared, db.schemes, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince']) })
 }

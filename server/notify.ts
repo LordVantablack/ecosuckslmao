@@ -1,5 +1,6 @@
 import { codeKey } from '../src/core/cgpa'
 import { ALERTS, nameOf, timeText, type Eval } from '../src/core/evals'
+import type { Scheme } from '../src/core/scheme'
 import type { Offering } from '../src/core/timetable'
 import data from '../src/data/timetable.json'
 import type { User } from './auth'
@@ -9,6 +10,7 @@ import { encrypt, isPushService, signer, unb64, type Target } from './webpush'
 export interface Note { title: string; body: string; tag: string; url: string }
 export type Job =
   | { do: 'announce'; post: string; version: number }
+  | { do: 'averages'; course: string; code: string; term: string; version: number }
   | { do: 'send'; note: Note; until: number; devices: number[]; tries: number }
 
 const MIN = 60000
@@ -95,6 +97,21 @@ async function announce(env: Env, job: Extract<Job, { do: 'announce' }>, now: nu
   await env.DB.prepare('UPDATE posts SET told = ? WHERE id = ?').bind(p.deleted ? null : JSON.stringify({ date, start, end, place, seatLink }), job.post).run()
 }
 
+export const announceAverages = (env: Env, course: string, code: string, term: string, version: number) =>
+  env.JOBS.send({ do: 'averages', course, code, term, version }, { delaySeconds: WAIT }).catch((err) => console.error('not announced', course, err))
+
+async function averages(env: Env, job: Extract<Job, { do: 'averages' }>, now: number) {
+  const row = await env.DB.prepare('SELECT body, told FROM schemes WHERE course = ? AND term = ? AND version = ? AND deleted = 0').bind(job.course, job.term, job.version).first<{ body: string; told: string }>()
+  if (!row) return // changed again since, and that change has its own job
+  const told = JSON.parse(row.told) as Record<string, number>
+  const known = (JSON.parse(row.body) as Scheme).parts.flatMap((p) => p.items).filter((i) => i.average !== null)
+  const news = known.filter((i) => told[i.id] !== i.average)
+  if (!news.length) return
+  const body = news.length > 3 ? `Averages for ${news.length} evals.` : news.map((i) => `${i.name}: ${i.average} out of ${i.out}`).join(', ')
+  await tell(env, job.course, { title: `${job.code} class average`, body, tag: `avg-${job.course}`, url: `/?marks=${encodeURIComponent(job.code)}` }, now + 1440 * MIN)
+  await env.DB.prepare('UPDATE schemes SET told = ? WHERE course = ? AND term = ?').bind(JSON.stringify(Object.fromEntries(known.map((i) => [i.id, i.average]))), job.course, job.term).run()
+}
+
 async function send(env: Env, job: Extract<Job, { do: 'send' }>, now: number, post: typeof fetch) {
   if (job.until <= now) return
   const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth FROM devices WHERE id IN (${job.devices.map(() => '?').join()})`).bind(...job.devices).all<Target & { id: number }>()
@@ -117,7 +134,7 @@ async function send(env: Env, job: Extract<Job, { do: 'send' }>, now: number, po
   if (again.length && job.tries < 5) await env.JOBS.send({ ...job, devices: again, tries: job.tries + 1 }, { delaySeconds: 30 * 2 ** job.tries })
 }
 
-export const run = (env: Env, job: Job, now = Date.now(), post: typeof fetch = fetch) => (job.do === 'announce' ? announce(env, job, now) : send(env, job, now, post))
+export const run = (env: Env, job: Job, now = Date.now(), post: typeof fetch = fetch) => (job.do === 'announce' ? announce(env, job, now) : job.do === 'averages' ? averages(env, job, now) : send(env, job, now, post))
 
 // --- reminders ----------------------------------------------------------------
 /** With no time set, "1 day before" means 8 PM the evening before, as in the calendar file. */

@@ -39,6 +39,8 @@ export interface Marks {
   goal: Goal | null
   /** what the course is marked out of, if the student set it. Use `courseTotal`. */
   total?: number
+  /** set when the parts came from a shared scheme: see scheme.ts */
+  shape?: string
 }
 
 export const noMarks = (): Marks => ({ parts: [], goal: null })
@@ -214,7 +216,8 @@ export function cleanMarks(x: any): Marks | null {
   }
   if (x.goal !== null && (!num(x.goal?.total, 0, 100) || (x.goal.grade !== null && !LETTERS.includes(x.goal.grade)))) return null
   if (x.total !== undefined && !num(x.total, 1, LIMITS.total)) return null
-  return { parts, ...(x.total !== undefined && { total: x.total }), goal: x.goal && { total: x.goal.total, grade: x.goal.grade } }
+  if (x.shape !== undefined && !text(x.shape, 20)) return null
+  return { parts, ...(x.total !== undefined && { total: x.total }), ...(x.shape !== undefined && { shape: x.shape }), goal: x.goal && { total: x.goal.total, grade: x.goal.grade } }
 }
 
 /** "Quiz 1", "Quiz 2"... or just "Midsem" when there's one. Keeps marks already entered; null if that would drop some. */

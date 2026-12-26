@@ -26,7 +26,7 @@ beforeAll(async () => {
   await migrate(env.DB)
 })
 beforeEach(async () => {
-  for (const t of ['flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ['scheme_history', 'schemes', 'flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
 })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
@@ -167,7 +167,7 @@ it('the app picks up new, changed and removed posts, and keeps them offline', as
   await prez('DELETE', `posts/${b.id}`, { version: 1 })
   await remote.sync(db)
   expect((await db.shared.toArray()).map((x) => [x.id, x.place])).toEqual([[a.id, 'LT2']])
-  expect(asked).toEqual(['/api/posts?since=0', '/api/posts?since=2'])
+  expect(asked.filter((x) => x.includes('posts'))).toEqual(['/api/posts?since=0', '/api/posts?since=2'])
   online = false
   await expect(remote.sync(db)).rejects.toMatchObject({ status: 0 })
   expect(await db.shared.count()).toBe(1)
@@ -175,6 +175,41 @@ it('the app picks up new, changed and removed posts, and keeps them offline', as
   await remote.signOut(db)
   expect(await db.shared.count()).toBe(0)
   await expect(remote.me()).rejects.toMatchObject({ status: 401 })
+})
+
+const scheme = { parts: [{ id: 'm', kind: 'Midsem', name: 'Midsem', weight: 40, best: 1, items: [{ id: 'm1', name: 'Midsem', out: 60, got: 50, guess: false, average: 31 }] }, { id: 'c', kind: 'Compre', name: 'Compre', weight: 60, best: 1, items: [{ id: 'c1', name: 'Compre', out: 90, got: null, guess: false, average: null }] }], goal: { total: 80, grade: 'A' } }
+it('a president shares how a course is marked, without their own scores', async () => {
+  const { prez, student } = await cast()
+  expect((await student('PUT', 'schemes/CS%20F213', { ...scheme, version: 0 })).status).toBe(403)
+  expect((await prez('PUT', 'schemes/MATHF211', { ...scheme, version: 0 })).status).toBe(403)
+  expect((await prez('PUT', 'schemes/CS%20F213', { parts: scheme.parts.slice(1), version: 0 })).status).toBe(400)
+  expect((await prez('PUT', 'schemes/CS%20F213', { ...scheme, version: 0 })).data).toMatchObject({ course: 'CSF213', term: '2026-2', version: 1, by: 'prez' })
+  const { data } = await student('GET', 'schemes')
+  expect(JSON.stringify(data)).not.toMatch(/"got":50|goal/)
+  expect(data.schemes[0].parts[0].items[0].average).toBe(31)
+})
+it('schemes can’t be overwritten by accident, and can be removed and shared again', async () => {
+  const { vanta, prez } = await cast()
+  const put = (who: typeof prez, version: number) => who('PUT', 'schemes/CSF213', { ...scheme, version })
+  expect([(await put(prez, 0)).status, (await put(vanta, 0)).status, (await put(vanta, 1)).status, (await put(prez, 1)).status]).toEqual([200, 409, 200, 409])
+  expect((await prez('DELETE', 'schemes/CSF213', { version: 2 })).status).toBe(200)
+  expect((await prez('DELETE', 'schemes/CSF213', { version: 3 })).status).toBe(409)
+  expect((await prez('GET', 'schemes?since=2')).data.schemes).toEqual([{ course: 'CSF213', term: '2026-2', version: 3, deleted: true }])
+  expect((await put(prez, 0)).data.version).toBe(4)
+})
+it('the app fetches schemes, and drops last semester’s', async () => {
+  const { prez } = await cast()
+  const { cookie } = await signIn('student')
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => send(path, { ...init, headers: { ...init.headers, cookie, origin: SITE } }))
+  const db = new CgDb('schemes')
+  await prez('PUT', 'schemes/CSF213', { ...scheme, version: 0 })
+  await remote.sync(db)
+  expect((await db.schemes.toArray()).map((s) => s.course)).toEqual(['CSF213'])
+  const start = now
+  now = Date.UTC(2027, 7, 5)
+  await remote.sync(db)
+  now = start
+  expect(await db.schemes.count()).toBe(0)
 })
 
 it('shows only your courses, and joins a shared exam with your own notes', () => {
