@@ -9,7 +9,7 @@
   import { seatingKey } from '../core/seating'
   import { addSeating } from '../data/remote'
   import Sheet from '../ui/Sheet.svelte'
-  let { e, day = '', onclose }: { e: Eval | null; day?: string; onclose: () => void } = $props()
+  let { e, day = '', course = '', onclose }: { e: Eval | null; day?: string; /** the course to start with, by its code */ course?: string; onclose: () => void } = $props()
 
   // svelte-ignore state_referenced_locally
   const start = e
@@ -19,7 +19,7 @@
   /** Set when changing a post that everyone in the course sees. */
   const posted = start && isShared(start) ? start : undefined
   const id = start && !start.official ? start.id : crypto.randomUUID()
-  let f = $state({ kind: (start?.kind ?? (codes.length ? 'Quiz' : 'Reminder')) as EvalKind, code: start?.code ?? '', title: start?.title ?? '', date: start?.date ?? day, start: start?.start ?? '', end: start?.end ?? '', place: start?.place ?? '', note: start?.note ?? '', link: start?.link ?? '', seatLink: start?.seatLink ?? '' })
+  let f = $state({ kind: (start?.kind ?? (codes.length ? 'Quiz' : 'Reminder')) as EvalKind, code: start?.code ?? codes.find((c) => codeKey(c) === codeKey(course)) ?? '', title: start?.title ?? '', date: start?.date ?? day, start: start?.start ?? '', end: start?.end ?? '', place: start?.place ?? '', note: start?.note ?? '', link: start?.link ?? '', seatLink: start?.seatLink ?? '' })
   let alerts = $state<number[]>(start?.alerts ?? [1440, 60])
   let files = $state.raw<Attachment[]>([])
   let dropped: string[] = []

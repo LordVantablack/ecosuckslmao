@@ -125,7 +125,7 @@
         {#each hours as h, i}<span class="small soft num" style:grid-area="{i + 2} / 1">{startOf(h)}</span>{/each}
       </div>
     {/if}
-    {#if term && !list.length}<p class="soft">Add your {semName(store.sem)} courses in Grades and your classes and exams appear here.</p>
+    {#if term && !list.length}<p class="soft">Add your {semName(store.sem)} courses in Academics and your classes and exams appear here.</p>
     {:else if blocks.length}<p class="small soft">Class times are from {term}, until the new timetable is added.</p>{/if}
   {/if}
 
