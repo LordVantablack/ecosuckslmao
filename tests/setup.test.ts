@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '../src/data/catalog.json'
-import { BE, MSC, callName, flip, isId, joinedFor, makeId, readId, readMail, setupSem, usualOptions } from '../src/core/setup'
+import { BE, MSC, callName, flip, isId, joinedFor, makeId, newSem, readId, readMail, setupSem, usualOptions } from '../src/core/setup'
 import { BRANCHES } from '../src/core/branches'
 import type { Entry } from '../src/data/catalog'
 
@@ -68,4 +68,26 @@ describe('courses to tick', () => {
     expect(on(options('A7', '', '2-2', ['ECON F211', 'CS F241']))).toEqual(['CS F211', 'CS F212'])
   })
   it('is empty for a branch with no chart', () => expect(options('AJ', '', '2-2')).toEqual([]))
+})
+
+describe('moving to the next semester', () => {
+  const cs = { joined: 2025, be: 'A7', msc: '' }
+  it('asks once exams are over, and not again after', () => {
+    expect(newSem(cs, '2-1', new Date(2026, 11, 1), '2026-12-16')).toBe(null)
+    expect(newSem(cs, '2-1', new Date(2026, 11, 26), '2026-12-16')).toBe('2-2')
+    expect(newSem(cs, '2-2', new Date(2026, 11, 26), '2026-12-16')).toBe(null)
+  })
+  it('waits for a late last exam, but not for one a whole semester away', () => {
+    expect(newSem(cs, '2-1', new Date(2026, 11, 19), '2026-12-20')).toBe(null)
+    expect(newSem(cs, '2-1', new Date(2027, 0, 11), '2027-05-15')).toBe('2-2')
+  })
+  it('works after a summer term, and catches up someone who was away', () => {
+    expect(newSem(cs, 'S1', new Date(2026, 7, 5))).toBe('2-1')
+    expect(newSem(cs, '1-1', new Date(2027, 0, 11))).toBe('2-2')
+  })
+  it('stops when the degree does', () => {
+    expect(newSem(cs, '4-2', new Date(2029, 7, 5))).toBe(null)
+    expect(newSem({ ...cs, msc: 'B3' }, '4-2', new Date(2029, 7, 5))).toBe('5-1')
+    expect(newSem({ ...cs, joined: 0 }, '2-1', new Date(2027, 0, 11))).toBe(null)
+  })
 })

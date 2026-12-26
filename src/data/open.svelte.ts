@@ -8,5 +8,7 @@ class Open {
   resource = $state<string | null>(null)
   /** true, or the course key to start from */
   upload = $state<string | boolean>(false)
+  /** the semester to move on to, like '2-2' */
+  semester = $state<string | null>(null)
 }
 export const open = new Open()

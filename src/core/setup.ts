@@ -1,3 +1,4 @@
+import { semRank } from './semesters'
 import { BRANCHES } from './branches'
 import { maybe, semesterNow, usual } from '../data/usual'
 
@@ -35,6 +36,17 @@ export function setupSem(joined: number, on: Date): string {
   const d = soon(on), half = d.getMonth() >= 7 ? 1 : 2
   return semesterNow(joined, d) ?? (joined < d.getFullYear() - 2 ? `5-${half}` : `1-${half}`)
 }
+/**
+ * The semester to move on to, or null if they're already in it. Waits for the last exam (a date like 2026-12-16),
+ * and stops after the last semester of their degree: four years, or five for a dual one.
+ */
+export function newSem(who: { joined: number; be: string; msc: string }, now: string, on: Date, lastExam = ''): string | null {
+  if (!who.joined) return null
+  const to = semesterNow(who.joined, soon(on))
+  if (!to || semRank(to) <= semRank(now) || Number(to[0]) > (who.be && who.msc ? 5 : 4)) return null
+  const days = (Date.parse(lastExam) - on.getTime()) / 86400000
+  return days > -1 && days < 30 ? null : to
+}
 /** The joining year of someone in this year of study, for when the mail doesn't say. */
 export const joinedFor = (year: number, on: Date) => { const d = soon(on); return d.getFullYear() - year + (d.getMonth() >= 7 ? 1 : 0) }
 export const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`
@@ -59,6 +71,9 @@ export function flip(list: Option[], code: string): Option[] {
   const on = !list.find((o) => o.code === code)?.on
   return list.map((o) => (o.code === code ? { ...o, on } : on && o.or.includes(code) ? { ...o, on: false } : o))
 }
+
+/** The courses to save, once they've checked the list. */
+export const ticked = (...lists: Option[][]) => lists.flat().filter((o) => o.on).map((o) => ({ code: o.code, title: o.title, units: o.units ?? 0 }))
 
 /** BITS accounts are often in capitals: ARJUN MEHTA to Arjun Mehta. Anything else is left as they wrote it. */
 export const niceName = (name: string) => (name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s.'-])\p{L}/gu, (c) => c.toUpperCase()) : name).trim()
