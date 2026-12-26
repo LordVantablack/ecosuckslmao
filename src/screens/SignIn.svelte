@@ -82,14 +82,14 @@
 </div>
 {#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 {#if how}
-  <Sheet title="Put ecosuckslmao on your Home Screen" onclose={() => (how = false)}>
+  <div class="steps"><Sheet title="Put ecosuckslmao on your Home Screen" onclose={() => (how = false)}>
     <ol>
       <li><b>Tap Share in Safari</b><span>The square with an arrow. It may be inside the three dots.</span></li>
       <li><b>Tap Add to Home Screen</b></li>
       <li><b>Open ecosuckslmao from there and sign in</b><span>Sign in inside the app, not here, so you only do it once.</span></li>
     </ol>
     <button class="btn main big" onclick={() => (how = false)}>I’ve added it</button>
-  </Sheet>
+  </Sheet></div>
 {/if}
 
 <style>
@@ -124,14 +124,16 @@
   .waiting { min-height: 60px; display: grid; place-items: center; }
   .link { padding: 6px 0; margin: -6px 0; border-radius: 0; text-decoration: underline; text-underline-offset: 4px; }
   .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
-  .wrong b { display: flex; align-items: center; gap: 8px; font-size: var(--t-title); line-height: 1.2; }
+  .wrong b { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; line-height: 1.2; }
   .wrong span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.35; }
   .dark .below :focus-visible { outline-color: var(--bg); }
-  ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 6px; display: grid; gap: var(--s5); }
-  li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr; line-height: 1.3; }
+  .steps { display: contents; --top: 26px; --title: 1.75rem; --gap-in: 22px; }
+  .steps :global(h2) { font-weight: 800; line-height: 1.1; }
+  ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 4px; display: grid; gap: 20px; }
+  li { counter-increment: n; display: grid; grid-template-columns: 42px 1fr; line-height: 1.25; }
   li::before { content: counter(n); grid-row: span 2; font-size: 2rem; line-height: 1; font-weight: 800; }
-  li b { font-size: var(--t-title); }
-  li span { grid-column: 2; font-size: 0.9375rem; color: var(--ink-soft); }
+  li b { font-size: 1.1875rem; }
+  li span { grid-column: 2; margin-top: 2px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-soft); }
 
   @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .dark h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } .promise { margin-bottom: 12px; } }
   @media (min-width: 900px) {

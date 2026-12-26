@@ -86,13 +86,13 @@
   .page { min-height: 100dvh; display: flex; flex-direction: column; }
   .card { background: var(--ink); color: var(--bg); padding: calc(26px + env(safe-area-inset-top)) var(--s5) 18px; line-height: 1.2; }
   h1 { font-size: var(--t-body); font-weight: 700; line-height: 1.2; outline: 0; }
-  .card label { display: block; color: inherit; font-size: var(--t-small); line-height: 17px; }
+  .card label { display: block; color: inherit; font-size: var(--t-note); font-weight: 500; line-height: 17px; }
   #need-name { margin-top: 14px; }
   .idrow { display: flex; justify-content: space-between; align-items: center; height: 28px; margin-top: 12px; }
   .link { height: 44px; padding: 0; border-radius: 0; font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .card :focus-visible { outline-color: var(--bg); }
   /* the numbers are drawn to line up with what's typed, so both are the same size */
-  p.id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.7vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; }
+  p.id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.72vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; }
   .card input { display: block; height: 46px; min-height: 0; padding: 0; border: 0; border-bottom: 2px solid currentColor; background: none; color: inherit; outline: 0; font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: normal; }
   .card input.id { height: 48px; font-size: 2rem; letter-spacing: normal; }
   .card input:focus { border-bottom-width: 4px; }
