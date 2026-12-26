@@ -1,10 +1,11 @@
 <script lang="ts">
   import { WHY_MAX, termName, type QueuedReview } from '../core/reviews'
+  import { managed } from '../core/roles'
   import { decide, reviewQueue } from '../data/remote'
   import { store } from '../data/store.svelte'
 
   // The server decides who sees what. This only saves asking for people who can't approve anything.
-  const can = $derived(!!store.me && (store.me.admin || store.me.grants.length > 0))
+  const can = $derived(!!store.me && managed(store.me)?.length !== 0)
   let list = $state.raw<QueuedReview[] | null>(null)
   let error = $state('')
   let busy = $state(false)

@@ -24,6 +24,6 @@ export class CgDb extends Dexie {
     this.version(2).stores({ evals: 'id', files: 'id, evalId' })
     this.version(3).stores({ shared: 'id' })
     this.version(4).stores({ schemes: 'course' })
-    this.version(5).stores({ passes: 'id' })
+    this.version(7).stores({ passes: 'id' })
   }
 }

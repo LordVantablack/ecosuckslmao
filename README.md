@@ -12,9 +12,11 @@ With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
 
     docker compose up --build
 
-Then open http://localhost:8787. In More, sign in as a pretend admin, president, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
+Then open http://localhost:8787. In More, sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
 
 To try it on a phone, run `docker compose --profile phone up --build` and open the `trycloudflare.com` address it prints. Anyone with that address can sign in as anyone, so stop it when you're done.
+
+Wrangler warns that scheduled Workers aren't triggered. Ignore it: `docker/start.mjs` checks for due reminders once a minute.
 
 Pretend sign-in is in `server/local.ts`, which is never deployed. This can't test real BITS sign-in or Cloudflare's limits.
 
@@ -44,7 +46,8 @@ Midsems and compres come from the timetable automatically. Anything added by han
 
 ## Server
 - Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
-- Admins (`ADMIN_EMAILS`) appoint people for a branch (`CS`) or one course (`MATH F211`).
+- Who can do what is all in `src/core/roles.ts`, limits included. The owner (`ADMIN_EMAILS`) does everything and picks one president per branch. A president looks after third-year courses and up, approves the branch's reviews, and picks a second-year and a first-year rep, who look after their own year. First-year reps of any branch can update first-year courses. The owner can also put someone on a single course, such as MATH F211.
+- Every change by these people goes in a change log (`server/log.ts`) that the database refuses to edit or erase. Presidents see their branch's, the owner sees all of it. It never says who wrote a review.
 - Phones download every changed post and pick out their own courses, so nothing they fetch shows which courses they take. Notifications and review passes do tell the server someone's courses, but never their grades or marks.
 - For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals.
 - Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
@@ -81,6 +84,6 @@ What this can't hide:
 - The Wi-Fi login address, on campus.
 
 ## Licence
-MIT, in `LICENSE`. Not an official BITS Pilani app.
+[PolyForm Noncommercial 1.0.0](LICENSE): use, change and share it for anything that isn't commercial, and keep the lines in `NOTICE`. Not an official BITS Pilani app.
 
-Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, all MIT. Notices are in `src/data/credits.txt`.
+Course names, units and timings: Tabulr, ChronoFactorem and timetable-generator-bits-goa-data, which stay under the MIT License. Their notices are in `src/data/credits.txt`.

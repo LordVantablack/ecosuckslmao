@@ -29,5 +29,5 @@ setInterval(() => fetch(`http://127.0.0.1:${PORT}/cdn-cgi/handler/scheduled`).ca
 const ready = setInterval(async () => {
   if (!(await fetch(`http://127.0.0.1:${PORT}/`).catch(() => null))?.ok) return
   clearInterval(ready)
-  console.log('\n  Ready. Open http://localhost:8787\n')
+  console.log('\n  Ready. Open http://localhost:8787\n  Ignore the warning about scheduled Workers: eval reminders are checked here once a minute.\n')
 }, 500)

@@ -1,5 +1,5 @@
 import { codeKey } from './cgpa'
-import { branchOf } from './shared'
+import { branchOf } from './roles'
 
 /** What someone says about a course. There is no name, grade or date in it, on purpose. */
 export interface ReviewBody {

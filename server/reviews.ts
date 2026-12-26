@@ -1,7 +1,7 @@
 import { ristretto255_oprf } from '@noble/curves/ed25519.js'
 import { codeKey } from '../src/core/cgpa'
 import { cleanReview, FEW, WHY_MAX, type MyReview, type QueuedReview, type Review, type ReviewState } from '../src/core/reviews'
-import { branchOf, canApproveReviews } from '../src/core/shared'
+import { branchOf, canApproveReviews, managed } from '../src/core/roles'
 import type { User } from './auth'
 import { Fail, sha, type Env } from './http'
 import { logged } from './log'
@@ -122,7 +122,7 @@ export async function reportReview(env: Env, u: User, id: string, x: any) {
 
 /** Everything this person can act on: waiting, reported or turned down. Reports never say who sent them. */
 export async function reviewQueue(env: Env, u: User): Promise<QueuedReview[]> {
-  if (!u.admin && !u.grants.length) return []
+  if (managed(u)?.length === 0) return []
   const { results } = await env.DB.prepare(`SELECT r.*, (SELECT json_group_array(p.reason) FROM review_reports p WHERE p.review_id = r.id AND p.version = r.version) AS reports
     FROM reviews r WHERE r.state != 'shown' OR EXISTS (SELECT 1 FROM review_reports p WHERE p.review_id = r.id AND p.version = r.version)
     ORDER BY r.state = 'turned-down', r.course, r.id LIMIT 1000`).all<Row & { reports: string }>()
@@ -145,9 +145,9 @@ export async function decide(env: Env, u: User, id: string, x: any, now: number)
   if (!canApproveReviews(u, r.course)) throw new Fail(403, 'Only the owner or this branch’s president can do that.')
   if (r.version !== x.version || !(c.from as readonly string[]).includes(r.state)) throw new Fail(409, 'This review has just changed. Check the new version first.')
   const why = c.to === 'turned-down' ? reason(x.why, 'Give a reason') : ''
-  const [, done] = await env.DB.batch([
-    logged(env, u, `review.${x.choice}`, id, why ? `${r.course}: ${why}` : r.course, now),
+  const [done] = await env.DB.batch([
     env.DB.prepare('UPDATE reviews SET state = ?, why = ? WHERE id = ? AND version = ? AND state = ?').bind(c.to, why, id, r.version, r.state),
+    logged(env, u, { action: `review.${x.choice}`, course: r.course, target: r.course, detail: why }, now),
     env.DB.prepare('DELETE FROM review_reports WHERE review_id = ?').bind(id),
   ])
   if (!done!.meta.changes) throw new Fail(409, 'This review has just changed. Check the new version first.')

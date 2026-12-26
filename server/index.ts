@@ -1,8 +1,9 @@
 import type { JWTVerifyGetKey } from 'jose'
 import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
-import { addGrant, listGrants, removeGrant } from './grants'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
+import { listLog } from './log'
+import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
@@ -26,7 +27,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
     async function signedIn(): Promise<unknown> {
       const [, id = '', part = ''] = /^\/api\/posts\/([\w-]{1,80})(\/flags)?$/.exec(url.pathname) ?? []
       const since = Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0))
-      if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, grants: user.grants, pushKey: env.VAPID_PUBLIC_KEY }
+      if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, roles: user.roles, pushKey: env.VAPID_PUBLIC_KEY }
       if (route === 'GET /api/posts') return listPosts(env, user, since)
       if (route === 'POST /api/posts') return addPost(env, user, await readJson(req), now)
       if (id && !part && req.method === 'PUT') return editPost(env, user, id, await readJson(req), now)
@@ -45,9 +46,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (about && req.method === 'GET') return listReviews(env, plain(about))
       const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
       if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
-      if (route === 'GET /api/grants') return listGrants(env, user)
-      if (route === 'POST /api/grants') return (await addGrant(env, user, await readJson(req), now), {})
-      if (route === 'DELETE /api/grants') return (await removeGrant(env, user, await readJson(req)), {})
+      if (route === 'GET /api/roles') return listRoles(env, user)
+      if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
+      if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})
+      if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0))
       throw new Fail(404, 'There’s nothing here.')
     }
   } catch (err) {

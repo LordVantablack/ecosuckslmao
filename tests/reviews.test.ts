@@ -22,7 +22,7 @@ beforeAll(async () => {
   env = { DB: (mf.env as any).DB, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `vanta@${DOMAIN}`, REVIEW_KEY: 'ab'.repeat(32) }
   await migrate(env.DB)
 })
-beforeEach(async () => { for (const t of ['review_reports', 'reviews', 'review_passes', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run() })
+beforeEach(async () => { for (const t of ['review_reports', 'reviews', 'review_passes', 'roles', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run() })
 afterEach(() => vi.unstubAllGlobals())
 afterAll(() => mf.dispose())
 
@@ -55,7 +55,7 @@ async function phone(who: string) {
 const review = { course: 'CSF213', stars: 4, again: true, prof: 'Some Prof', term: '2026-1', text: 'Start the labs early.' }
 async function president() {
   const p = await phone('prez')
-  await env.DB.prepare("INSERT INTO grants VALUES (?, 'branch', 'CS', 'x', 0)").bind(p.email).run()
+  await env.DB.prepare("INSERT INTO roles VALUES (?, 'president', 'CS', 'x', 0)").bind(p.email).run()
   return p
 }
 
@@ -124,6 +124,7 @@ it('nothing sent with a review, or kept about it, says who wrote it', async () =
   const [a, b, prez] = [await phone('a'), await phone('b'), await president()]
   await a.get('CSF213', 'CSF211'); await b.get('CSF213')
   const pf = await a.proof('CSF213')
+  const before = (await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM log').first()).n // it can't be cleared
   const asked = JSON.parse(a.calls.find((c) => c.path.endsWith('passes'))!.body).passes as { blinded: string }[]
   await a.do(() => remote.writeReview(pf, review))
   await a.do(() => remote.myReview(pf))
@@ -138,15 +139,14 @@ it('nothing sent with a review, or kept about it, says who wrote it', async () =
   expect(JSON.stringify(row)).not.toMatch(/g-a|bits-pilani/)
   // The log names the moderator only.
   await prez.do(async () => remote.decide((await remote.reviewQueue())[0]!, 'approve'))
-  const log = await env.DB.prepare("SELECT * FROM log WHERE target = ?").bind(row.id).all()
-  expect(log.results).toHaveLength(1)
-  expect(JSON.stringify(log.results)).toMatch(/g-prez/)
-  expect(JSON.stringify(log.results)).not.toMatch(/"g-a"/)
+  const log = (await env.DB.prepare('SELECT * FROM log WHERE id > ?').bind(before).all()).results
+  expect(log).toMatchObject([{ email: prez.email, action: 'review.approve', course: 'CSF213' }])
+  expect(JSON.stringify(log)).not.toContain(a.email)
 })
 
 it('only the owner and that branch’s president can approve', async () => {
   const [a, vanta, prez] = [await phone('a'), await phone('vanta'), await president()]
-  await env.DB.prepare("INSERT INTO grants VALUES (?, 'course', 'MATHF211', 'x', 0)").bind(a.email).run()
+  await env.DB.prepare("INSERT INTO roles VALUES (?, 'course', 'MATHF211', 'x', 0)").bind(a.email).run()
   await a.get('MATHF211')
   const pf = await a.proof('MATHF211')
   await a.do(() => remote.writeReview(pf, { ...review, course: 'MATHF211' }))

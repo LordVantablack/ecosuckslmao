@@ -1,5 +1,5 @@
 import { codeKey } from '../core/cgpa'
-import { branchOf } from '../core/shared'
+import { branchOf } from '../core/roles'
 import type { CgDb } from './db'
 import { passes, type Proof } from './remote'
 

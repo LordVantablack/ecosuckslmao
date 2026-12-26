@@ -9,8 +9,10 @@ import { remind, run, type Job } from './notify'
  * wrangler.jsonc points at index.ts, so none of this is ever deployed.
  */
 const PEOPLE = {
-  admin: { name: 'Admin (you)', note: 'Appoints people and can post for any course' },
-  president: { name: 'CS president', note: 'Can post for CS courses' },
+  admin: { name: 'Admin (you)', note: 'The owner: does everything, and picks presidents' },
+  president: { name: 'CS president', note: 'Looks after CS third year, and picks the two reps' },
+  rep2: { name: 'Second-year rep', note: 'Only once the president adds rep2@goa.bits-pilani.ac.in' },
+  rep1: { name: 'First-year rep', note: 'Only once the president adds rep1@goa.bits-pilani.ac.in' },
   student: { name: 'Student', note: 'Can only read and report mistakes' },
   outsider: { name: 'Outsider', note: 'Not a BITS account, so sign-in should be refused' },
 }
@@ -63,7 +65,7 @@ async function pretend(req: Request, env: Env): Promise<Response> {
   if (!PEOPLE[who]) return new Response('Choose someone from the list.', { status: 400 })
   const out = who === 'outsider'
   const email = out ? 'outsider@example.com' : `${who}@${env.ALLOWED_DOMAIN}`
-  if (who === 'president') await env.DB.prepare("INSERT OR IGNORE INTO grants VALUES (?, 'branch', 'CS', 'local', ?)").bind(email, Date.now()).run()
+  if (who === 'president') await env.DB.prepare("INSERT OR IGNORE INTO roles SELECT ?1, 'president', 'CS', 'local', ?2 WHERE NOT EXISTS (SELECT 1 FROM roles WHERE role = 'president' AND value = 'CS')").bind(email, Date.now()).run()
   const { privateKey, keys } = await google()
   const id_token = await new SignJWT({ email, email_verified: true, name: PEOPLE[who].name, nonce: String(form.get('nonce')), ...(!out && { hd: env.ALLOWED_DOMAIN }) })
     .setProtectedHeader({ alg: 'RS256' }).setSubject(`local-${who}`).setIssuer('https://accounts.google.com').setAudience(env.GOOGLE_CLIENT_ID).setExpirationTime('5m').sign(privateKey)
