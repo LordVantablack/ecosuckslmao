@@ -7,11 +7,12 @@
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
 
-  let pinned = $state<Record<string, Letter>>({})
   let fixing = $state.raw<Course | null>(null)
   let want = $state<Strategy>('steady')
 
   const open = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade === null && c.units > 0))
+  /** Fixing a grade here is the same as expecting it, so it's saved and shows up in Grades too. */
+  const pinned = $derived(Object.fromEntries(open.filter((c) => c.expected).map((c) => [c.id, c.expected!])) as Record<string, Letter>)
   const now = $derived(cgpa(store.courses))
   // The slider only covers what this semester can still do.
   const range = $derived.by(() => {
@@ -33,7 +34,7 @@
 
   const names = { steady: 'Steady', small: 'Small ones slip', big: 'Big ones slip' }
   const pretty = (g: string | undefined) => g?.replace('-', '−')
-  function fix(g: Letter | null) { if (g) pinned[fixing!.id] = g; else delete pinned[fixing!.id]; fixing = null }
+  function fix(g: Letter | null) { store.setExpected(fixing!, g); fixing = null }
 </script>
 
 <section aria-labelledby="ph">
@@ -68,7 +69,7 @@
           <button class={['pill', pinned[c.id] && 'pin']} aria-label="{c.code || c.title}: {g ?? 'any grade'}. Change" onclick={() => (fixing = c)}>{pretty(g) ?? 'Any'}</button></li>
       {/each}
     </ul>
-    <p class="small soft">Sure about a grade? Tap it to fix it, and the rest adjust.</p>
+    <p class="small soft">Sure about a grade? Tap it to fix it, and the rest adjust. It’s kept as your expected grade.</p>
   {/if}
 </section>
 

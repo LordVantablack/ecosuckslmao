@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cgpa, history, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
+import { cgpa, expectedSgpa, history, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
 import { LETTERS, OTHER } from '../src/core/grades'
 import { SEMESTERS } from '../src/core/semesters'
 import type { Course, Grade } from '../src/core/types'
@@ -94,4 +94,11 @@ it('agrees with a second calculation on 5,000 random transcripts', () => {
     const h = history(l)
     if (h.length) expect(h.at(-1)!.cgpa).toEqual(cgpa(l))
   }
+})
+
+it('expected grades give their own SGPA and never touch the real one', () => {
+  const l: Course[] = [{ ...c('2-1', 'X', 3, 'A'), expected: 'B' }, { ...c('2-1', 'Y', 1, null), expected: 'C' }, c('2-1', 'Z', 4, null), { ...c('1-1', 'W', 4, 'B'), expected: 'A' }]
+  expect(show(expectedSgpa(l, '2-1'))).toBe('7.50')
+  expect(show(sgpa(l, '2-1'))).toBe('10.00')
+  expect(show(cgpa(l))).toBe('8.86')
 })
