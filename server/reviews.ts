@@ -1,6 +1,6 @@
 import { ristretto255_oprf } from '@noble/curves/ed25519.js'
 import { codeKey } from '../src/core/cgpa'
-import { cleanReview, FEW, idOf, WHY_MAX, type MyReview, type QueuedReview, type Review, type ReviewState } from '../src/core/reviews'
+import { cleanReview, ENOUGH, FEW, idOf, WHY_MAX, type MyReview, type QueuedReview, type Rating, type Review, type ReviewState } from '../src/core/reviews'
 import { branchOf, canApproveReviews, managed } from '../src/core/roles'
 import type { User } from './auth'
 import { Fail, sha, type Env } from './http'
@@ -125,6 +125,12 @@ export async function listReviews(env: Env, code: string) {
     env.DB.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM review_passes WHERE course = ? LIMIT ${FEW})`).bind(course),
   ])
   return { reviews: (l!.results as Row[]).map(show), few: n!.results[0].n < FEW }
+}
+
+/** For the list of courses: how many approved reviews each has, and the average only where there are enough. */
+export async function listRatings(env: Env): Promise<Record<string, Rating>> {
+  const { results } = await env.DB.prepare("SELECT course, COUNT(*) AS n, AVG(json_extract(body, '$.stars')) AS stars FROM reviews WHERE state = 'shown' GROUP BY course").all<{ course: string; n: number; stars: number }>()
+  return Object.fromEntries(results.map((r) => [r.course, { count: r.n, stars: r.n >= ENOUGH ? r.stars.toFixed(1) : '' }]))
 }
 
 async function find(env: Env, id: string) {

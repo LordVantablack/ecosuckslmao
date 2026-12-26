@@ -47,6 +47,7 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 Put `timetable.csv` (and `midsem.csv`, `compre.csv` if you have them) in a folder, then:
 
     python3 scripts/timetable.py <folder> "2026-27, second semester"
+    python3 scripts/professors.py
 
 It lists any row it can't read. Columns: COURSE NO, COURSE TITLE, L P U, STAT, SEC, INSTRUCTOR IN CHARGE/Instructor, DAYS/HR, ROOM, COMPRE DATE, "MIDSEM DATE,DAY", MIDSEM TIME.
 

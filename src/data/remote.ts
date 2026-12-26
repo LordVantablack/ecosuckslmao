@@ -3,7 +3,7 @@ import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
 import type { Details, Handled, Resource, ResourceChange, State } from '../core/resources'
 import type { Marks } from '../core/marks'
-import type { MyReview, QueuedReview, Review, ReviewBody } from '../core/reviews'
+import type { MyReview, QueuedReview, Rating, Review, ReviewBody } from '../core/reviews'
 import type { ReportedSeating, Seating } from '../core/seating'
 import type { SharedEval, SharedPost } from '../core/shared'
 import type { CgDb } from './db'
@@ -82,6 +82,7 @@ export const writeNamed = (p: Proof, r: ReviewBody) => call<{ review: MyReview }
 export const myReview = (p: Proof) => unsigned<{ review: MyReview | null; /** this pass has been used with a name, so it can't be anonymous again */ named: boolean }>('mine', p)
 export const removeReview = (p: Proof) => unsigned<{}>('remove', p)
 export const reviewsOf = (course: string) => call<{ reviews: Review[]; few: boolean }>('GET', `reviews/of/${encodeURIComponent(course)}`)
+export const ratings = () => call<Record<string, Rating>>('GET', 'reviews/ratings')
 export const reportReview = (id: string, reason: string) => call<{}>('POST', `reviews/${id}/report`, { reason })
 export const reviewQueue = () => call<QueuedReview[]>('GET', 'reviews')
 export const decide = (r: QueuedReview, choice: 'approve' | 'reject' | 'hide' | 'keep', why = '') => call<{}>('POST', `reviews/${r.id}/decide`, { choice, version: r.version, why })

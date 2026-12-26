@@ -31,6 +31,10 @@ export const PROF_MAX = 60
 export const WHY_MAX = 200
 /** With fewer people than this holding a pass for a course, a reader could guess the author. */
 export const FEW = 5
+/** A course's average is shown from this many reviews. Under it, one person moves it too much. */
+export const ENOUGH = 5
+/** How many reviews a course has, and its average once there are enough. */
+export interface Rating { count: number; stars: string }
 
 const text = (x: unknown, max: number, lines = false) => {
   const s = typeof x === 'string' ? x.replace(lines ? /[^\P{C}\n]/gu : /\p{C}/gu, '').trim() : ''

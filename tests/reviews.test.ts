@@ -231,3 +231,12 @@ it('warns when few people have the course', async () => {
   await l[4]!.get('CSF213')
   expect(await few()).toBe(false)
 })
+
+it('gives each course a count, and an average only once there are enough reviews', async () => {
+  const p = await phone('reader')
+  const add = (course: string, stars: number, state: string, i: number) => env.DB.prepare('INSERT INTO reviews (id, course, pass, version, body, state) VALUES (?, ?, ?, 1, ?, ?)').bind(crypto.randomUUID(), course, `${course}${i}`, JSON.stringify({ stars, again: true }), state).run()
+  for (const [i, s] of [5, 4, 4, 3, 5].entries()) await add('CSF213', s, 'shown', i)
+  await add('CSF213', 1, 'waiting', 9)
+  for (const i of [0, 1, 2, 3]) await add('CSF211', 1, 'shown', i)
+  expect(await p.do(remote.ratings)).toEqual({ CSF213: { count: 5, stars: '4.2' }, CSF211: { count: 4, stars: '' } })
+})
