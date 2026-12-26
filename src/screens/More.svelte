@@ -1,121 +1,136 @@
 <script lang="ts">
-  import { history, show } from '../core/cgpa'
-  import { semName } from '../core/semesters'
-  import { makeBackup, readBackup, readEvals } from '../data/backup'
+  import { daysText } from '../core/breaks'
+  import { branchesOf, titleOf } from '../core/people'
+  import { device } from '../core/device'
+  import { branchName, nth, niceName, setupSem } from '../core/setup'
+  import { nowParts } from '../core/evals'
+  import { undecided } from '../core/timetable'
+  import { checks } from '../data/checks.svelte'
   import credits from '../data/credits.txt?raw'
-  import Account from './Account.svelte'
-  import Admin from './Admin.svelte'
-  import Reports from './Reports.svelte'
-  import ImportSheet from './ImportSheet.svelte'
-  import { readPasses } from '../data/passes'
-  import ReviewQueue from './ReviewQueue.svelte'
-  import SeatingReports from './SeatingReports.svelte'
+  import { pushState, type PushState } from '../data/push'
+  import { people, type Appointed } from '../data/remote'
   import { store } from '../data/store.svelte'
+  import { loadTimetable } from '../data/timetable'
+  import { teams } from '../core/people'
+  import Icon from '../ui/Icon.svelte'
+  import Page from '../ui/Page.svelte'
+  import Account from './Account.svelte'
+  import Check from './Check.svelte'
+  import ImportSheet from './ImportSheet.svelte'
+  import MoreRow from './MoreRow.svelte'
+  import MoveGrades from './MoveGrades.svelte'
+  import MyCourses from './MyCourses.svelte'
+  import NoClasses from './NoClasses.svelte'
+  import Notifications from './Notifications.svelte'
+  import People from './People.svelte'
 
-  let importing = $state(false)
-  let pasted = $state('')
-  let error = $state('')
-  let sure = $state(false)
-  let failedCopy = $state('')
-  const h = $derived(history(store.courses))
+  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'breaks' | 'about'>('')
+  const close = () => { at = ''; look() }
+
+  const name = $derived(store.profile.nick.trim() || niceName(store.me?.name ?? ''))
+  const line = $derived.by(() => {
+    const role = store.me ? titleOf(store.me) : ''
+    if (role) return role
+    const p = store.profile
+    const year = p.joined ? `${nth(Number(setupSem(p.joined, new Date())[0]))} year` : ''
+    return [[p.msc, p.be].filter(Boolean).map(branchName).join(' and '), year].filter(Boolean).join(', ')
+  })
+
+  const now = $derived(store.courses.filter((c) => c.sem === store.sem))
+  let find = $state.raw<Awaited<ReturnType<typeof loadTimetable>>['find'] | null>(null)
+  loadTimetable().then((t) => (find = t.find), () => {})
+  const unpicked = $derived(now.filter((c) => { const o = find?.(c.code); return o && undecided(o, c.picks ?? {}).length }).length)
+  const courses = $derived(!now.length ? 'None yet' : `${now.length} ${now.length === 1 ? 'course' : 'courses'}${unpicked ? `, ${unpicked} ${unpicked === 1 ? 'section' : 'sections'} to pick` : ''}`)
+
+  let push = $state<PushState | null>(null)
+  let list = $state.raw<Appointed[] | null>(null)
+  /** What the rows say. Checked again on the way back from a page, since that may have changed it. */
+  function look() {
+    if (__PREVIEW__ || !store.me) return
+    pushState().then((s) => (push = s), () => (push = 'unsupported'))
+    // Offline, the rows just say less.
+    checks.load().catch(() => {})
+    if (checks.leads) people().then((l) => (list = l), () => {})
+  }
+  look()
+  const files = $derived(checks.files), reviews = $derived(checks.waiting.length)
+  const waiting = $derived([reviews && `${reviews} ${reviews === 1 ? 'review' : 'reviews'}`, files && `${files} reported ${files === 1 ? 'file' : 'files'}`].filter(Boolean).join(', ') || (checks.loaded ? 'Nothing right now' : ''))
+  const gaps = $derived.by(() => {
+    if (!list) return ''
+    const all = teams(list, branchesOf(store.me!))
+    if (store.me!.admin) { const n = all.filter((t) => !t.seats.president).length; return n ? `${n} ${n === 1 ? 'branch needs' : 'branches need'} a president` : 'Every branch has a president' }
+    const t = all[0]
+    if (!t) return ''
+    return !t.seats.rep1 && !t.seats.rep2 ? 'No reps yet' : !t.seats.rep1 ? 'No first-year rep yet' : !t.seats.rep2 ? 'No second-year rep yet' : 'Both reps picked'
+  })
+  const next = $derived([...store.breaks].sort((a, b) => a.first.localeCompare(b.first)).find((b) => b.last >= nowParts().date))
 
   // From BITS Goa's own login page; the Wi-Fi address is from sparshg/wifi-login.
-  const links = [
-    ['Quanta', 'Course pages and material', 'https://quantaaws.bits-goa.ac.in/'],
-    ['ERP', 'Registration and grades', 'https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT'],
-    ['Library', 'Search and e-resources', 'https://www.bits-pilani.ac.in/goa/bits-goa-library/'],
-    ['BITS Mail', 'Your campus email', 'https://mail.google.com/'],
-    ['SWD', 'Student welfare', 'https://swd.bits-goa.ac.in/'],
-    ['Complaints', 'Campus maintenance', 'https://apps.bits-goa.ac.in/cms/'],
-    ['Wi-Fi login', 'Only opens on campus', 'https://campnet.bits-goa.ac.in:8090/'],
+  const LINKS = [
+    ['Quanta', 'Course pages', 'https://quantaaws.bits-goa.ac.in/'],
+    ['ERP', 'Registration', 'https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT'],
+    ['Library', 'Books and papers', 'https://www.bits-pilani.ac.in/goa/bits-goa-library/'],
+    ['Wi-Fi login', 'Only on campus', 'https://campnet.bits-goa.ac.in:8090/'],
   ]
-  function download() {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([makeBackup(store.courses, store.evals, undefined, store.passes)], { type: 'application/json' }))
-    a.download = `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }
-  async function copy() {
-    const text = makeBackup(store.courses, store.evals, undefined, store.passes)
-    try { await navigator.clipboard.writeText(text); store.say('Backup copied') } catch { failedCopy = text }
-  }
-  function restore(text: string) {
-    error = ''
-    try {
-      const l = readBackup(text)
-      store.addEvals(readEvals(text))
-      store.addPasses(readPasses(text))
-      store.replaceAll(l, `Restored ${l.length} course${l.length === 1 ? '' : 's'}`)
-      pasted = ''
-    } catch (e) { error = (e as Error).message }
-  }
 </script>
 
 <section class="wrap">
-  {#if !__PREVIEW__}<Account /><Reports /><SeatingReports /><ReviewQueue /><Admin />{/if}
-  <div>
-    <h2>Links</h2>
-    <ul>{#each links as [n, d, u]}<li><a href={u} target="_blank" rel="noreferrer"><b>{n}</b><span class="small soft">{d}</span></a></li>{/each}</ul>
-  </div>
-
-  <div class="stack">
-    <h2>Import from ERP</h2>
-    <p class="soft">Fill in past semesters from your performance sheet PDF. Optional, and it’s read on this device.</p>
-    <div><button class="btn" onclick={() => (importing = true)}>Import a sheet</button></div>
-  </div>
-  <div class="stack">
-    <h2>Semester by semester</h2>
-    {#if h.length}
-      <table class="num">
-        <thead><tr><th scope="col">Semester</th><th scope="col">SGPA</th><th scope="col">CGPA then</th></tr></thead>
-        <tbody>{#each h as r}<tr><th scope="row">{semName(r.sem)}</th><td>{show(r.sgpa)}</td><td>{show(r.cgpa)}</td></tr>{/each}</tbody>
-      </table>
-    {:else}<p class="soft">Your history shows up here once you’ve added some grades.</p>{/if}
-  </div>
-
-  <div class="stack">
-    <h2>Move grades to a new phone</h2>
-    <p class="soft">Your grades are only on this device, so signing in on a new phone won’t bring them. Save them in a file here and open it there. It’s also your backup. It includes evals, but not their photos and files. It also holds what lets you edit your anonymous reviews, so don’t share it.</p>
-    <div class="row">
-      {#if !__PREVIEW__}<button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={download}>Download backup</button>{/if}
-      <button class="btn" disabled={!store.courses.length && !store.evals.length} onclick={copy}>Copy backup</button>
-    </div>
-    {#if failedCopy}<label>Copy this text<textarea id="copyout" rows="4" readonly value={failedCopy}></textarea></label>{/if}
-    <label>Restore from a file<input id="file" type="file" accept=".json,application/json" onchange={async (e) => { const el = e.currentTarget; const f = el.files?.[0]; if (f) restore(await f.text()); el.value = '' }} /></label>
-    <label>Or paste a backup<textarea id="paste" rows="2" bind:value={pasted}></textarea></label>
-    {#if pasted.trim()}<button class="btn main" onclick={() => restore(pasted)}>Restore, replacing what’s here</button>{/if}
-    {#if error}<p role="alert" class="err">{error}</p>{/if}
-  </div>
-
-  {#if !__PREVIEW__}
-    <div class="stack">
-      <h2>Put it on your home screen</h2>
-      <p class="soft"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br /><b>Android:</b> open the browser menu, then tap Install or Add to Home screen.</p>
-    </div>
+  <h1 class="hide">More</h1>
+  {#if !__PREVIEW__ && store.me}
+    <button class="who flat" onclick={() => (at = 'account')}><span><b>{name}</b><span class="soft">{line || 'Account'}</span></span><Icon name="next" size={20} /></button>
+    {#if checks.any}
+      <section class="duty" aria-label="Your role">
+        <MoreRow title="To check" sub={waiting} onclick={() => (at = 'check')}>{#snippet end()}{#if checks.count}<span class="pill num">{checks.count}</span>{/if}{/snippet}</MoreRow>
+        {#if checks.leads}<MoreRow title="People and change log" sub={gaps} onclick={() => (at = 'people')} />{/if}
+        {#if store.me.admin}<MoreRow title="Days with no classes" sub={next ? `${next.name || 'No classes'}, ${daysText(next)}` : 'None coming up'} onclick={() => (at = 'breaks')} />{/if}
+      </section>
+    {/if}
   {/if}
 
-  <div class="stack">
-    <h2>Start over</h2>
-    {#if sure}
-      <p>Remove all {store.courses.length} courses?</p>
-      <div class="row"><button class="btn bad" onclick={() => { store.replaceAll([], 'Everything removed'); sure = false }}>Remove everything</button><button class="btn" onclick={() => (sure = false)}>Keep them</button></div>
-    {:else}<div><button class="btn bad" disabled={!store.courses.length} onclick={() => (sure = true)}>Remove all courses</button></div>{/if}
+  <div>
+    <MoreRow title="My courses and sections" sub={courses} onclick={() => (at = 'courses')} />
+    {#if !__PREVIEW__}<MoreRow title="Notifications" sub={push === null ? '' : push === 'on' ? 'On' : 'Off'} onclick={() => (at = 'notifications')} />{/if}
+    <MoreRow title="Import from ERP" sub="Fill in past semesters" onclick={() => (at = 'erp')} />
+    <MoreRow title="Move grades to a new {device()}" sub="They’re only on this one" onclick={() => (at = 'move')} />
   </div>
 
-  <details><summary>Credits and licences</summary><pre class="small">{credits}</pre></details>
+  <div class="stack">
+    <h2>Links</h2>
+    <div class="links">{#each LINKS as [n, d, u]}<a class="press" href={u} target="_blank" rel="noreferrer"><span><b>{n}</b><span class="small soft">{d}</span></span><Icon name="out" size={18} /></a>{/each}</div>
+  </div>
+  <button class="about soft" onclick={() => (at = 'about')}>About, credits and licence</button>
 </section>
-{#if importing}<ImportSheet onclose={() => (importing = false)} />{/if}
+
+{#if at === 'account'}<Account onclose={close} />{/if}
+{#if at === 'courses'}<MyCourses onclose={close} />{/if}
+{#if at === 'notifications'}<Notifications onclose={close} />{/if}
+{#if at === 'erp'}<ImportSheet onclose={close} />{/if}
+{#if at === 'move'}<MoveGrades onclose={close} />{/if}
+{#if at === 'check'}<Check onclose={close} />{/if}
+{#if at === 'people'}<People onclose={close} />{/if}
+{#if at === 'breaks'}<NoClasses onclose={close} />{/if}
+{#if at === 'about'}
+  <Page title="About" onclose={close}>
+    <p>Made by students, for students at BITS Goa. It isn’t run by the institute.</p>
+    <p>The code is open to read at <a href="https://github.com/LordVantablack/ecosuckslmao" target="_blank" rel="noreferrer">github.com/LordVantablack/ecosuckslmao</a>. You can use it and change it, but not sell it.</p>
+    <h2>Made with</h2>
+    <pre class="small">{credits}</pre>
+  </Page>
+{/if}
 
 <style>
-  .wrap { display: grid; gap: var(--s6); padding-block: var(--s4) var(--s6); max-width: 620px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: var(--s2) 0; border-bottom: 1px solid var(--line); text-align: end; }
-  th { font-weight: 400; } th:first-child { text-align: start; }
-  thead th { color: var(--ink-soft); font-size: var(--t-small); }
-  ul { margin: 0; padding: 0; list-style: none; }
-  a { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 56px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-  .err { color: var(--bad); }
-  summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--ink-soft); }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+  .wrap { display: grid; gap: var(--s5); padding-block: var(--s3) var(--s6); max-width: 620px; }
+  .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .who { width: 100%; min-height: 64px; padding: 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
+  .who > span { flex: 1; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .who b { font-size: var(--t-main); line-height: 1.1; }
+  .duty { border: 2px solid var(--ink); padding: 0 var(--s3); }
+  .duty > :global(:last-child) { border-bottom: 0; }
+  .pill { flex: none; min-width: 28px; height: 28px; padding: 0 var(--s2); display: grid; place-items: center; border-radius: var(--r-button); background: var(--ink); color: var(--bg); font-weight: 700; font-size: var(--t-small); }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); }
+  .links a { min-height: 60px; padding: var(--s2) var(--s3); display: flex; align-items: center; gap: var(--s2); border-radius: var(--r-button); background: var(--panel); color: var(--ink); text-decoration: none; }
+  .links a > span { flex: 1; display: grid; }
+  .about { justify-self: start; min-height: var(--tap); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  p a { color: inherit; overflow-wrap: anywhere; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; color: var(--ink-soft); }
 </style>

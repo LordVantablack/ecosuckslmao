@@ -1,8 +1,11 @@
 import { BRANCHES } from './branches'
-import { ROLES, type HeldRole, type LogEntry, type Person, type Role } from './roles'
+import { ROLES, managed, type HeldRole, type LogEntry, type Person, type Role } from './roles'
 
 /** 'CS' is 'Computer Science'. Falls back to the code for anything that isn't a branch, such as a course. */
 export const branchName = (value: string) => BRANCHES.find((b) => b[2].includes(value))?.[1] ?? value
+
+/** The branches they look after, for teams(). Undefined is all of them. */
+export const branchesOf = (p: Person) => managed(p) ?? undefined
 
 /** What someone is, for under their name: 'Computer Science president'. Covering a rep isn't a title. Empty for students. */
 export function titleOf(p: Person): string {
