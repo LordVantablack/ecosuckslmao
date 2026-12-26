@@ -3,6 +3,10 @@
   import { decideResource, editResource, fileUrl, reportResource, resourceReports, withdraw } from '../data/remote'
   import { store } from '../data/store.svelte'
   import { recheck } from '../data/upload'
+  import { loadTitles } from '../data/catalog'
+  import { open } from '../data/open.svelte'
+  import { grow } from '../ui/motion'
+  import Icon from '../ui/Icon.svelte'
   import Sheet from '../ui/Sheet.svelte'
   import DetailsForm from './DetailsForm.svelte'
   let { id, onclose }: { id: string; onclose: () => void } = $props()
@@ -37,37 +41,57 @@
     if (typeof c === 'string') throw new Error(c)
     await store.handle(() => editResource(r!, c))
   }, 'Saved.')
+  let titles = $state.raw(new Map<string, string>())
+  loadTitles().then((m) => (titles = m), () => {})
+  const WRONG = ['Wrong course', 'Won’t open', 'Not study material', 'Shouldn’t be shared']
+  let what = $state('')
+  const head = $derived(!r ? 'No longer here' : mode === 'report' ? 'What’s wrong with it?' : mode === 'edit' ? 'Edit details' : mode === 'remove' ? 'Take it down?' : mode === 'back' ? 'Take it back?' : label(r))
 </script>
 
-<Sheet title={r ? label(r) : 'No longer here'} {onclose}>
-  {#if r}
-    {#if mode === 'edit'}
-      <DetailsForm bind:d id="fix" />
-      <div class="row"><button class="btn main" disabled={busy} onclick={save}>Save</button><button class="btn" onclick={() => (mode = '')}>Cancel</button></div>
-    {:else}
-      <div><p>{r.courses.map(spaced).join(', ')}</p><p>{whenOf(r)}</p><p class="soft">{r.url ? `Link to ${hostOf(r.url)}` : `PDF, ${sizeText(r.size!)}`}, added {new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{mine ? ' by you' : r.by ? ` by ${r.by}` : ''}</p></div>
-      {#if checked}<p role="status" class={[checked.bad && 'err']}>{checked.text}</p>{/if}
-      {#if reports.length}<div><h3>Reported problems</h3>{#each reports as x}<p>{x.reason}</p>{/each}</div>{/if}
-      <div class="row">
-        <a class="btn main link" href={fileUrl(r)} target="_blank" rel="noopener noreferrer" onclick={check}>Open</a>
-        {#if mine}<button class="btn bad" onclick={() => (mode = 'back')}>Take back</button>{/if}
-        {#if manage}
-          {#if r.flags}<button class="btn" disabled={busy} onclick={() => go(() => store.handle(() => decideResource(r!, 'live')), 'Reports cleared.')}>It’s fine</button>{/if}
-          <button class="btn" onclick={() => { d = { ...r!, courses: [...r!.courses] }; mode = 'edit' }}>Edit details</button>
-          {#if !mine}<button class="btn bad" onclick={() => (mode = 'remove')}>Take down</button>{/if}
-        {:else if store.me && !mine && !said && !mode}<button class="btn" onclick={() => (mode = 'report')}>Something’s wrong</button>{/if}
-      </div>
-      {#if mode === 'report'}<form class="stack" onsubmit={(e) => { e.preventDefault(); go(() => reportResource(r!.id, text), 'Thanks. The people who can fix it will see this.') }}><label>What’s wrong?<input id="rs-report" bind:value={text} maxlength="300" required autocomplete="off" placeholder="The link doesn’t open" /></label><button class="btn main" disabled={busy}>Send</button></form>{/if}
-      {#if mode === 'remove'}<form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await store.handle(() => decideResource(r!, 'removed', text)); store.say('Taken down. You can put it back for 30 days.'); onclose() }) }}><label>Why? The person who added it sees this.<input id="rs-why" bind:value={text} maxlength="200" required autocomplete="off" /></label><button class="btn main" disabled={busy}>Take down for everyone</button></form>{/if}
-      {#if mode === 'back'}<p>This deletes it for everyone, and it can’t be undone.</p><div class="row"><button class="btn bad" disabled={busy} onclick={() => go(async () => { await store.takeBack(r!); store.say('Taken back'); onclose() })}>Yes, take it back</button><button class="btn" onclick={() => (mode = '')}>Keep it</button></div>{/if}
-    {/if}
-    {#if error}<p role="alert" class="err">{error}</p>{/if}
-    {#if said}<p role="status">{said}</p>{/if}
-  {:else}<p class="soft">This has been taken down.</p>{/if}
+<Sheet title={head} {onclose}>
+  {#if !r}<p class="soft">This has been taken down.</p>
+  {:else if mode === 'edit'}
+    <DetailsForm bind:d id="fix" />
+    <div class="acts"><button class="btn" onclick={() => (mode = '')}>Cancel</button><button class="btn main" disabled={busy} onclick={save}>{busy ? 'Saving…' : 'Save'}</button></div>
+  {:else if mode === 'report'}
+    <form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await reportResource(r!.id, [what, text.trim()].filter(Boolean).join('. ')); store.say('Reported. Whoever looks after this course will see it.'); onclose() }) }}>
+      <div class="row">{#each WRONG as w}<button type="button" class="btn" aria-pressed={what === w} onclick={() => (what = what === w ? '' : w)}>{w}</button>{/each}</div>
+      <label>{what ? 'Anything to add? (optional)' : 'Or say it in your own words'}<input id="rs-report" bind:value={text} maxlength="250" autocomplete="off" /></label>
+      <p class="small soft">The rep or president for this course sees this and can take the file down.</p>
+      <div class="acts"><button type="button" class="btn" onclick={() => (mode = '')}>Cancel</button><button class="btn main" disabled={busy || (!what && !text.trim())}>{busy ? 'Sending…' : 'Send report'}</button></div>
+    </form>
+  {:else if mode === 'remove'}
+    <form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await store.handle(() => decideResource(r!, 'removed', text)); store.say('Taken down. You can put it back for 30 days.'); onclose() }) }}>
+      <label>Why? The person who added it sees this.<input id="rs-why" bind:value={text} maxlength="200" required autocomplete="off" /></label>
+      <div class="acts"><button type="button" class="btn" onclick={() => (mode = '')}>Cancel</button><button class="btn main" disabled={busy}>Take down for everyone</button></div>
+    </form>
+  {:else if mode === 'back'}
+    <p>This deletes it for everyone, and it can’t be undone.</p>
+    <div class="acts"><button class="btn" onclick={() => (mode = '')}>Keep it</button><button class="btn main" disabled={busy} onclick={() => go(async () => { await store.takeBack(r!); store.say('Taken back'); onclose() })}>Take it back</button></div>
+  {:else}
+    <div><p>{r.courses.map((c) => `${titles.get(c) ?? ''}${titles.get(c) ? ', ' : ''}${spaced(c)}`).join('; ')}</p><p>{whenOf(r)}</p>
+      <p class="soft small meta">{r.url ? `Link to ${hostOf(r.url)}` : `PDF, ${r.pages ? `${r.pages} ${r.pages === 1 ? 'page' : 'pages'}, ` : ''}${sizeText(r.size!)}`}. Added {new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}{mine ? ' by you' : r.by ? ` by ${r.by}` : ''}.</p></div>
+    {#if checked}<p role="status" class={[checked.bad && 'error']} transition:grow>{#if checked.bad}<Icon name="alert" />{/if}<span>{checked.text}</span></p>{/if}
+    {#if reports.length}<div class="reports"><h3>Reported problems</h3>{#each reports as x}<p>{x.reason}</p>{/each}</div>{/if}
+    <div class="list">
+      <a class="btn main go" href={fileUrl(r)} target="_blank" rel="noopener noreferrer" onclick={check}>Open</a>
+      {#if open.course !== r.courses[0]}<button class="btn" onclick={() => { open.course = r!.courses[0]!; onclose() }}>Go to the course page</button>{/if}
+      {#if manage}
+        {#if r.flags}<button class="btn" disabled={busy} onclick={() => go(() => store.handle(() => decideResource(r!, 'live')), 'Reports cleared.')}>It’s fine, clear the reports</button>{/if}
+        <button class="btn" onclick={() => { d = { ...r!, courses: [...r!.courses] }; mode = 'edit' }}>Edit details</button>
+        {#if !mine}<button class="btn" onclick={() => (mode = 'remove')}>Take down</button>{/if}
+      {:else if store.me && !mine}<button class="btn" onclick={() => { text = what = ''; mode = 'report' }}>Report a problem</button>{/if}
+      {#if mine}<button class="btn" onclick={() => (mode = 'back')}>Take back</button>{/if}
+    </div>
+  {/if}
+  {#if error}<p role="alert" class="error" transition:grow><Icon name="alert" /><span>{error}</span></p>{/if}
+  {#if said}<p role="status">{said}</p>{/if}
 </Sheet>
 
 <style>
-  h3 { font-size: var(--t-small); font-weight: 400; color: var(--ink-soft); }
-  .link { display: inline-grid; place-items: center; text-decoration: none; }
-  .err { color: var(--bad); }
+  h3 { font-size: var(--t-small); font-weight: 600; } .reports { padding: var(--s3) var(--s4); background: var(--panel); }
+  .meta { margin-top: 6px; }
+  .list { display: grid; gap: 10px; }
+  .go { display: grid; place-items: center; text-decoration: none; }
+  .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; }
 </style>

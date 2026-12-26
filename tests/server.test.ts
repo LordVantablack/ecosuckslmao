@@ -350,6 +350,7 @@ it('blocks repeat files and links, however they come back', async () => {
   ]
   expect(again.map((r) => r.status)).toEqual([409, 409, 409])
   expect(again[0]!.data.error).toBe('Already here: CS F363 Midsem paper, 2025-26 Sem 1.')
+  expect(again[0]!.data.there).toMatch(/^[\da-f-]{36}$/) // so the app can open it
   const near = await p.upload(pdf('re-saved'), {}, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })
   expect([near.status, near.data.alike]).toEqual([409, true])
   // another year's handout can be nearly the same, so only a perfect match is questioned

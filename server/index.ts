@@ -4,12 +4,13 @@ import { addBreak, editBreak, listBreaks, removeBreak } from './breaks'
 import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
+import { listProfessors } from './professors'
 import { listLog } from './log'
 import { addRole, listRoles, nameFor, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
-import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeNamed, writeReview } from './reviews'
+import { decide, givePasses, listRatings, listReviews, readMine, removeMine, reportReview, reviewQueue, writeNamed, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -80,10 +81,12 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (route === 'POST /api/reviews/write-named') return writeNamed(env, user, await readJson(req))
       if (route === 'POST /api/reviews/passes') return givePasses(env, user, await readJson(req))
       if (route === 'GET /api/reviews') return reviewQueue(env, user)
+      if (route === 'GET /api/reviews/ratings') return listRatings(env)
       const about = /^\/api\/reviews\/of\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
       if (about && req.method === 'GET') return listReviews(env, plain(about))
       const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
       if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
+      if (route === 'GET /api/professors') return listProfessors(env)
       if (route === 'GET /api/roles') return listRoles(env, user)
       if (route === 'GET /api/roles/name') return nameFor(env, user, url.searchParams.get('email') ?? '')
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})

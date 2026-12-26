@@ -1,53 +1,169 @@
 <script lang="ts">
-  import { KINDS, findResources, label, spaced, whenOf, type Kind } from '../core/resources'
+  import { BRANCHES } from '../core/branches'
   import { codeKey } from '../core/cgpa'
-  import { loadTitles } from '../data/catalog'
+  import { allEvals, isPast, nowParts, type Eval } from '../core/evals'
+  import { examsOf, professors, realName, slotText, type Professor } from '../core/materials'
+  import { label, spaced, whenOf } from '../core/resources'
+  import { withShared } from '../core/shared'
+  import { KINDS, chosen, startOf, undecided, type Offering, type Taken, type Timetable } from '../core/timetable'
+  import { browse } from '../data/browse.svelte'
+  import { loadCatalog } from '../data/catalog'
   import { SIGN_IN } from '../data/remote'
   import { open } from '../data/open.svelte'
+  import { CourseReviews } from '../data/reviews.svelte'
   import { store } from '../data/store.svelte'
+  import { loadTimetable } from '../data/timetable'
+  import { fade } from '../ui/motion'
+  import Icon from '../ui/Icon.svelte'
+  import Mark from '../ui/Mark.svelte'
   import Page from '../ui/Page.svelte'
-  import Reports from './Reports.svelte'
   import CourseSheet from './CourseSheet.svelte'
+  import EvalForm from './EvalForm.svelte'
+  import EvalRow from './EvalRow.svelte'
+  import EvalSheet from './EvalSheet.svelte'
+  import MyReviewCard from './MyReviewCard.svelte'
+  import Reports from './Reports.svelte'
   import Reviews from './Reviews.svelte'
-  import ResourceRow from './ResourceRow.svelte'
-  /** Everything about one course, whether or not you take it. `code` is its key, like 'CSF213'. */
+  import ReviewSummary from './ReviewSummary.svelte'
+  import Row from './Row.svelte'
+  import SectionSheet from './SectionSheet.svelte'
+  import WriteReview from './WriteReview.svelte'
+  /**
+   * Everything about one course. `code` is its key, like 'CSF213'. One you're taking opens on your class and evals.
+   * One you aren't opens on its reviews, because you're deciding whether to take it.
+   */
   let { code, onclose }: { code: string; onclose: () => void } = $props()
 
   const own = $derived([...store.courses].reverse().find((c) => codeKey(c.code) === code))
-  let title = $state('')
-  $effect(() => { const k = code; loadTitles().then((m) => { if (k === code) title = m.get(k) ?? '' }, () => {}) })
-  let editing = $state(false)
-  let kind = $state<Kind | ''>('')
-  const all = $derived(store.resources.filter((r) => r.courses.includes(code)))
-  const kinds = $derived(KINDS.filter((k) => all.some((r) => r.kind === k[0])))
-  const shown = $derived(findResources(all, { kind: kinds.some((k) => k[0] === kind) ? kind : '', sort: 'year' }, () => ''))
-  const mine = $derived(store.handling.mine.filter((r) => r.courses.includes(code) && r.state === 'removed'))
+  const now = $derived(own && own.sem === store.sem && own.grade !== 'W' && own.grade !== 'RC' ? own : undefined)
+  let info = $state.raw<{ title: string; units: number | null }>({ title: '', units: null })
+  let table = $state.raw<Timetable | null>(null)
+  let offering = $state.raw<Offering | undefined>()
+  // svelte-ignore state_referenced_locally
+  loadCatalog().then((l) => { const e = l.find((x) => codeKey(x[0]) === code); if (e) info = { title: e[1], units: e[2] } }, () => {})
+  // svelte-ignore state_referenced_locally
+  loadTimetable().then((t) => { table = t.all; offering = t.find(code) }, () => {})
+  const title = $derived(own?.title || info.title || spaced(code))
+  const units = $derived(own?.units ?? info.units)
+  const branch = $derived(BRANCHES.find((b) => b[2].some((o) => new RegExp(`^${o}[A-Z]\\d`).test(code)))?.[1])
+
+  const taken = $derived<Taken[]>(now && offering ? [{ id: now.id, code: now.code, offering, picks: now.picks ?? {} }] : [])
+  const classes = $derived(taken[0] ? chosen(taken[0].offering, taken[0].picks) : [])
+  const missing = $derived(taken[0] ? undecided(taken[0].offering, taken[0].picks) : [])
+  const evals = $derived.by(() => {
+    const known = withShared(store.evals, store.shared, [code]).filter((e) => codeKey(e.code) === code && e.kind !== 'Reminder')
+    return (now ? allEvals(known, taken) : table ? examsOf(table, known, (k) => k === code) : known).filter((e) => !isPast(e, nowParts()))
+  })
+  const teachers = $derived.by(() => {
+    if (!table) return []
+    const by = new Map<string, Professor>(professors(table, store.people).map((p) => [p.name, p]))
+    return [...new Set(offering?.s.map((s) => realName(s[2])).filter(Boolean))].map((n) => ({ name: n, classes: by.get(n)!.classes.filter((c) => c.codes.includes(code)) }))
+  })
+
+  const files = $derived(store.resources.filter((r) => r.courses.includes(code)))
+  const papers = $derived(files.filter((r) => r.kind === 'paper').length)
+  const removed = $derived(store.handling.mine.filter((r) => r.courses.includes(code) && r.state === 'removed' && r.reason))
   $effect(() => { if (store.me) store.loadHandling().catch(() => {}) })
+
+  // svelte-ignore state_referenced_locally
+  const r = new CourseReviews(code)
+  const who = $derived(store.me?.email)
+  $effect(() => { if (who) queueMicrotask(() => r.load()) })
+  const count = $derived(r.list?.length ?? 0)
+
+  let reading = $state(false)
+  let writing = $state(false)
+  let choosing = $state(false)
+  let editing = $state(false)
+  let looking = $state<string | null>(null)
+  let changing = $state.raw<Eval | null>(null)
+  const current = $derived(evals.find((e) => e.id === looking))
+  let readying = $state(false)
+  let error = $state('')
+  async function write() {
+    readying = true; error = ''
+    try { await r.ready(); writing = true } catch (e) { error = (e as Error).message; reading = false }
+    readying = false
+  }
 </script>
 
-<Page title={own?.title || title || spaced(code)} above={spaced(code)} {onclose}>
-  {#if own}<div><button class="btn" onclick={() => (editing = true)}>Edit course</button></div>{/if}
+{#snippet reviews()}
+  {#if !__PREVIEW__}
+    <section class="reviews" aria-label="Reviews">
+      {#if now}<h2>Reviews</h2>{/if}
+      {#if !store.me}<p class="soft">Sign in to read what others said about this course, or to write a review. You can stay anonymous.</p><div><a class="btn main go" href={SIGN_IN}>Sign in with BITS mail</a></div>
+      {:else if r.list}
+        <div class="stack" in:fade>
+          {#if r.mine}<MyReviewCard {r} onwrite={write} />{/if}
+          {#if count}<ReviewSummary list={r.list} />{:else if !r.mine}<p class="soft">No reviews yet.{r.taken ? ' Yours would be the first.' : ''}</p>{/if}
+          <div class="acts">
+            {#if count}<button class={['btn', !(r.taken && !r.mine) && 'main']} onclick={() => (reading = true)}>{count === 1 ? 'Read it' : `Read all ${count}`}</button>{/if}
+            {#if r.taken && !r.mine}<button class="btn main" disabled={readying} onclick={write}>{count ? 'Write one' : 'Write a review'}</button>{/if}
+          </div>
+          {#if !r.taken}<p class="small soft">You can write one once this is in your courses.</p>{/if}
+        </div>
+      {:else if !r.error}<p class="soft">Loading reviews…</p>{/if}
+      {#if r.error || error}<p role="alert" class="error"><Icon name="alert" /><span>{r.error || error}</span></p>{#if r.error}<div><button class="btn" onclick={() => r.load()}>Try again</button></div>{/if}{/if}
+    </section>
+  {/if}
+{/snippet}
 
-  <section class="stack" aria-labelledby="cp-notes">
-    <div class="head"><h2 id="cp-notes">Notes and papers</h2>{#if store.me}<button class="btn" onclick={() => (open.upload = code)}>Add</button>{/if}</div>
-    {#if store.me}
-      {#if kinds.length > 1}<div class="row" role="group" aria-label="Show only"><button class={['btn', !kind && 'on']} aria-pressed={!kind} onclick={() => (kind = '')}>All</button>{#each kinds as [k, t]}<button class={['btn', kind === k && 'on']} aria-pressed={kind === k} onclick={() => (kind = k)}>{t}</button>{/each}</div>{/if}
-      {#if shown.length}<ul>{#each shown as r (r.id)}<ResourceRow {r} />{/each}</ul>
-      {:else}<p class="soft">Nothing here yet. If you have a handout, notes or an old paper, you can be the first to add one.</p>{/if}
-      {#if mine.length}<h3>Your uploads that were taken down</h3><ul>{#each mine as r (r.id)}<li><span>{label(r)}, {whenOf(r)}<br /><span class="small soft">{r.reason}</span></span></li>{/each}</ul>{/if}
-    {:else if !__PREVIEW__}<p class="soft">Handouts, notes and past papers are for BITS Goa students, so sign in to see them.</p><div><a class="btn main link" href={SIGN_IN}>Sign in with BITS mail</a></div>
-    {:else}<p class="soft">Handouts, notes and past papers show up here in the full app.</p>{/if}
-  </section>
+<Page {title} above={spaced(code)} {onclose}>
+  <p class="about soft">{[units && `${units} ${units === 1 ? 'unit' : 'units'}`, branch].filter(Boolean).join(', ')}</p>
+
+  {#if now}
+    {#if classes.length || missing.length}
+      <section class="classes" aria-label="Your classes">
+        {#each classes as [kind, n, teacher, slots, room], i (kind)}
+          <button class={['block class', i === 0 && 'first']} onclick={() => (choosing = true)}>
+            <span class="split"><span>{KINDS[kind]}, section {n}</span>{#if i === 0}<Mark code={now.code} size={44} bare />{/if}</span>
+            <span class="split when"><b>{new Set(slots.map((s) => s[1])).size === 1 ? startOf(slots[0]![1]) : slotText(slots) || 'No time listed'}</b><b>{room}</b></span>
+            <span class="split small"><span>{new Set(slots.map((s) => s[1])).size === 1 ? slotText(slots).replace(/ \d+ [AP]M$/, '') : ''}</span><span>{realName(teacher)}</span></span>
+          </button>
+        {/each}
+        {#if missing.length}<button class="btn" onclick={() => (choosing = true)}>Choose your {missing.map((k) => KINDS[k].toLowerCase()).join(' and ')} section</button>{/if}
+      </section>
+    {/if}
+    {#if evals.length}<section aria-labelledby="cp-evals"><h2 id="cp-evals">Evals</h2>{#each evals as e (e.id)}<EvalRow {e} name={e.title || e.kind} onclick={() => (looking = e.id)} />{/each}</section>{/if}
+  {:else}{@render reviews()}
+    {#if teachers.length}<section aria-labelledby="cp-who"><h2 id="cp-who">Who teaches it</h2>{#each teachers as t (t.name)}<Row name={t.name} sub={t.classes.map((c) => `${KINDS[c.kind]} ${c.section}${c.room ? `, ${c.room}` : ''}`).slice(0, 3).join(' · ') + (t.classes.length > 3 ? ` and ${t.classes.length - 3} more` : '')} onclick={() => (open.professor = t.name)} />{/each}</section>{/if}
+  {/if}
+
+  {#if store.me}
+    <button class="btn files" onclick={() => (files.length ? browse.files(code) : (open.upload = code))}>
+      <span><b>{files.length ? 'Find notes and papers' : 'Add the first file'}</b><span class="soft">{files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}${papers ? `, ${papers} past ${papers === 1 ? 'paper' : 'papers'}` : ''}` : 'Nobody has added any notes or papers yet'}</span></span><Icon name={files.length ? 'next' : 'upload'} size={20} weight={2.4} />
+    </button>
+  {/if}
+
+  {#if now}{@render reviews()}
+    {#if teachers.length}<section aria-labelledby="cp-who"><h2 id="cp-who">Who teaches it</h2>{#each teachers as t (t.name)}<Row name={t.name} sub={[...new Set(t.classes.map((c) => KINDS[c.kind]))].join(', ')} onclick={() => (open.professor = t.name)} />{/each}</section>{/if}
+  {/if}
+  {#if removed.length}<section aria-labelledby="cp-gone"><h2 id="cp-gone">Your uploads that were taken down</h2>{#each removed as x (x.id)}<p class="gone">{label(x)}, {whenOf(x)}<br /><span class="small soft">{x.reason}</span></p>{/each}</section>{/if}
   <Reports course={code} />
-  {#if !__PREVIEW__}<Reviews {code} />{/if}
+  {#if own}<div><button class="btn" onclick={() => (editing = true)}>Edit course</button></div>{/if}
 </Page>
+
+{#if choosing && now}<SectionSheet course={now} {taken} onclose={() => (choosing = false)} />{/if}
+{#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(e) => { looking = null; changing = e }} />{/if}
+{#if changing}<EvalForm e={changing} onclose={() => (changing = null)} />{/if}
+{#if reading}<Reviews {r} {title} onwrite={write} onclose={() => (reading = false)} />{/if}
+{#if writing}<WriteReview {r} {title} onclose={() => (writing = false)} />{/if}
 {#if editing && own}<CourseSheet course={own} onclose={() => { editing = false; if (!store.courses.some((c) => codeKey(c.code) === code)) onclose() }} />{/if}
 
 <style>
-  .head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
-  h3 { font-size: var(--t-small); font-weight: 400; color: var(--ink-soft); margin-top: var(--s3); }
-  ul { margin: 0; padding: 0; list-style: none; }
-  li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-  .on { background: var(--ink); color: var(--bg); }
-  .link { display: inline-grid; place-items: center; text-decoration: none; }
+  .about { margin-top: calc(-1 * var(--s4)); }
+  h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
+  .classes { display: grid; gap: var(--gap); }
+  .block { display: grid; gap: var(--s1); padding: var(--s4); font-weight: 600; }
+  .split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); } .split > :last-child:not(:first-child) { text-align: end; }
+  .first .split:first-child { align-items: flex-start; }
+  .when { font-size: 1.125rem; } .first .when { font-size: 1.625rem; line-height: 1.15; } .first .when b { font-weight: 700; }
+  .small { font-weight: 500; font-size: 1rem; }
+  .files { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; padding-block: var(--s2); text-align: start; line-height: 1.25; }
+  .files b, .files .soft { display: block; } .files .soft { font-size: 0.9375rem; font-weight: 500; }
+  .reviews { display: grid; gap: var(--s2); }
+  .stack { gap: var(--s4); }
+  .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; }
+  .go { display: inline-grid; place-items: center; text-decoration: none; }
+  .gone { padding: var(--s2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 </style>
