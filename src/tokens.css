@@ -34,14 +34,14 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);       /* arriving, and moving from place to place */
   --ease-away: cubic-bezier(0.4, 0, 0.9, 0.6);  /* leaving */
   --press: 0.97;                                /* how far a button shrinks under a finger */
-  --press-in: 70ms; --press-out: 240ms;
-  --quick: 140ms;                               /* a colour change */
-  --slide: 260ms;                               /* tray thumbs, switches, the bar's marker */
+  --press-in: 112ms; --press-out: 384ms;
+  --quick: 224ms;                               /* a colour change */
+  --slide: 416ms;                               /* tray thumbs, switches, the bar's marker */
   --move: var(--slide) var(--ease);
-  --place-in: 220ms;                            /* going to another of the five places */
-  --page-in: 360ms; --page-out: 240ms;
-  --count: 480ms;                               /* a number moving to its new value */
-  --sheet-in: 340ms; --sheet-out: 220ms;
+  --place-in: 352ms;                            /* going to another of the five places */
+  --page-in: 576ms; --page-out: 384ms;
+  --count: 768ms;                               /* a number moving to its new value */
+  --sheet-in: 544ms; --sheet-out: 352ms;
 }
 @media (min-width: 900px) { :root { --nav: 0px; } }
 :root[data-theme='light'] { color-scheme: light; }
