@@ -26,8 +26,9 @@ if (el) {
 /** Lets the library go, once `ready` is done. If that takes a while, says what it's waiting for. */
 export async function leaveOpening(ready: Promise<unknown>, waiting = '') {
   if (!el) return
-  const slow = setTimeout(() => (el.querySelector('p')!.textContent = waiting), 2500)
-  await Promise.all([finished, ready.catch(() => {})])
+  await finished
+  const slow = setTimeout(() => (el.querySelector('p')!.textContent = waiting), 1000)
+  await ready.catch(() => {})
   clearTimeout(slow)
   try { localStorage.setItem('opened', '1') } catch { /* it plays in full again next time */ }
   removeEventListener('keydown', skip)

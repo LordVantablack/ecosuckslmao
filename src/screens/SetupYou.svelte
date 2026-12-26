@@ -58,7 +58,7 @@
   <section class="card">
     <h1 tabindex="-1">{mail ? 'Is this you?' : 'Your mail didn’t tell us, so fill these in'}</h1>
     <p class="name">{name}</p>
-    <div class="idrow"><label for="bid"><span>BITS ID{#if you.typing}<span class="opt"> Optional</span>{/if}</span></label>{#if !you.typing}<button class="link" onclick={edit}>Edit</button>{/if}</div>
+    <div class="idrow"><label for="bid"><span>BITS ID{#if you.typing}{" "}<span class="opt">Optional</span>{/if}</span></label>{#if !you.typing}<button class="link" onclick={edit}>Edit</button>{/if}</div>
     <div id="need-id" class={{ nudge: nudge === 'id' }}>
       {#if you.typing}
         <input id="bid" class="id" bind:this={idEl} value={you.id} oninput={type} maxlength="13" placeholder="2025A7PS0123G" autocapitalize="characters" autocomplete="off" spellcheck="false" />
