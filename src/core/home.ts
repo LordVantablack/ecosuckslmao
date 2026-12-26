@@ -33,6 +33,8 @@ export interface HomeInput<R> {
   most?: number
   /** how many days ahead an eval may be and still lead. Any number if left out */
   within?: number
+  /** a class still has no section, so an hour that looks free may not be */
+  open?: boolean
 }
 
 const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
@@ -42,7 +44,7 @@ export const endMin = (b: Block) => (b.to + 7) * 60 - 10
 /** Long enough to get past a semester break or a run of holidays. */
 const AHEAD = 60
 
-export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4, within = Infinity }: HomeInput<R>): Home<R> {
+export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4, within = Infinity, open = false }: HomeInput<R>): Home<R> {
   const at = mins(now.time)
   const on = (d: string) => ((until && d > until) || hidden(d) ? [] : blocks.filter((b) => b.day === weekday(d)))
   const today = on(now.date)
@@ -72,7 +74,7 @@ export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4, with
 
   const first = lead?.type === 'class' ? lead.block : null
   const busy = ahead.filter((e) => e.date === day && e.start)
-  const rows = rowsOf(list, first, busy)
+  const rows = rowsOf(list, first, busy, !open)
   const title = !rows.length ? '' : day === now.date ? 'Later today' : first ? `Also ${dayName(day, now.date, false)}` : `${dayName(day, now.date, true)}’s classes`
   const h = hidden(now.date)
   return {
@@ -117,9 +119,9 @@ export function inDays(d: string, today: string) {
 
 /**
  * The classes under the top block. Ones that overlap are grouped, with the leading class among them
- * if it's part of the overlap. Free hours between classes get a row, unless an eval falls in them.
+ * if it's part of the overlap. Free hours between the listed classes get a row, unless an eval falls in them.
  */
-function rowsOf(list: Block[], lead: Block | null, evals: Eval[]): Row[] {
+function rowsOf(list: Block[], lead: Block | null, evals: Eval[], gaps: boolean): Row[] {
   const rows: Row[] = []
   let end = 0
   for (let i = 0; i < list.length; ) {
@@ -127,7 +129,7 @@ function rowsOf(list: Block[], lead: Block | null, evals: Eval[]): Row[] {
     let to = group[0]!.to
     while (i < list.length && list[i]!.from < to) { to = Math.max(to, list[i]!.to); group.push(list[i++]!) }
     const from = group[0]!.from
-    if (end && from > end && !evals.some((e) => mins(e.start) < (from + 7) * 60 && mins(e.end || e.start) >= (end + 7) * 60)) rows.push({ type: 'free', from: end, to: from })
+    if (gaps && rows.length && from > end && !evals.some((e) => mins(e.start) < (from + 7) * 60 && mins(e.end || e.start) >= (end + 7) * 60)) rows.push({ type: 'free', from: end, to: from })
     end = Math.max(end, to)
     if (group.length > 1) rows.push({ type: 'clash', blocks: group })
     else if (group[0] !== lead) rows.push({ type: 'class', block: group[0]! })

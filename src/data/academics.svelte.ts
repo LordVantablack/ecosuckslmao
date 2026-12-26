@@ -12,12 +12,16 @@ class Academics {
   part = $state<'cgpa' | 'marks' | 'target'>('cgpa')
   /** The semester CGPA shows. Looking at an old one doesn't change which one is current. */
   #seen = $state<string | null>(null)
+  /** The semester Marks shows. Separate from CGPA's, so looking at old grades doesn't hide this semester's marks. */
+  #marking = $state<string | null>(null)
   /** Whether Target looks past this semester. */
   beyond = $state(false)
   #find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
 
   get seen() { return this.#seen ?? store.sem }
   set seen(s: string) { this.#seen = s === store.sem ? null : s }
+  get marking() { return this.#marking ?? store.sem }
+  set marking(s: string) { this.#marking = s === store.sem ? null : s }
   /** The semester Target plans, whichever one CGPA is showing. */
   get planned() { return store.courses.some((c) => c.sem === store.sem) ? store.sem : currentSem(store.courses) ?? store.sem }
   /** The exam dates in the timetable. */

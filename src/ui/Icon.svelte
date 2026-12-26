@@ -14,6 +14,7 @@
     dots: 'M12 5h.01M12 12h.01M12 19h.01',
     close: 'M6 6l12 12M18 6L6 18',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    tick: 'M4 12.5l5.5 5.5L20 7',
     plus: 'M12 5v14M5 12h14',
     minus: 'M5 12h14',
     lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
@@ -40,6 +41,6 @@
   let { name, size = 24, weight = 2 }: { name: IconName; size?: number; weight?: number } = $props()
 </script>
 
-<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' || name === 'dots' ? 4 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' || name === 'dots' ? weight * 2 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
 
 <style>svg { flex: none; display: block; }</style>

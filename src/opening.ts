@@ -9,6 +9,8 @@ export const library = el?.querySelector('svg') ?? null
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Milliseconds for the drawing, matching --sp in opening.html. */
 const DRAW = 4400
+/** Then the finished drawing stays a moment, or nobody would get to read the name. */
+const HOLD = 350
 
 let drawn: () => void
 const finished = new Promise<void>((r) => (drawn = r))
@@ -19,7 +21,7 @@ function skip() {
 if (el) {
   app.inert = true // nothing behind it can be reached with a keyboard yet
   // It started when the page did, not when this script arrived.
-  const left = (el.classList.contains('short') ? DRAW * 0.3 : DRAW) - performance.now()
+  const left = (el.classList.contains('short') ? DRAW * 0.3 : DRAW) + HOLD - performance.now()
   setTimeout(() => drawn(), calm ? 0 : left)
   el.addEventListener('click', skip)
   addEventListener('keydown', skip, { once: true })

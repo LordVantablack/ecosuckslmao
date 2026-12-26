@@ -45,6 +45,11 @@ describe('Home on a day with classes', () => {
     expect(rows(at('10:55', MON, [], { blocks: b }))).toEqual(['ECO+LO', 'free 6-7', 'DB', 'free 9-10', 'MA'])
     expect(rows(at('11:55', MON, [], { blocks: b }))[0]).toBe('ECO+LO')
   })
+  it('does not call an hour free while a class still has no section, or before the first class listed', () => {
+    expect(rows(at('09:48', MON, [], { open: true }))).toEqual(['MP', 'ECO', 'DB', 'MA'])
+    const b = blocks.filter((x) => x.code !== 'MP' && x.code !== 'ECO')
+    expect(rows(at('09:48', MON, [], { blocks: b }))).toEqual(['DB', 'free 9-10', 'MA'])
+  })
   it('does not call an hour free when there is an eval in it', () => {
     expect(rows(at('09:48', MON, [ev('q', MON, '13:00', '14:00')]))).toEqual(['MP', 'ECO', 'DB', 'free 9-10', 'MA'])
     expect(rows(at('09:48', MON, [ev('q', MON, '16:30', '17:00')]))).toEqual(['MP', 'ECO', 'free 6-7', 'DB', 'MA'])
@@ -144,9 +149,9 @@ describe('Set up timetable', () => {
   })
   it('writes times the way people say them', () => {
     expect(slotsText([[4, 3], [0, 3], [2, 3]] as Offering['s'][0][3])).toBe('Mon, Wed, Fri, 10 AM')
-    expect(slotsText([[0, 7], [0, 8]])).toBe('Mon, 2 to 4 PM')
+    expect(slotsText([[0, 7], [0, 8]])).toBe('Mon, 2 PM to 4 PM')
     expect(slotsText([[0, 4], [0, 5]])).toBe('Mon, 11 AM to 1 PM')
-    expect(slotsText([[0, 3], [3, 7], [3, 8]])).toBe('Mon, 10 AM; Thu, 2 to 4 PM')
+    expect(slotsText([[0, 3], [3, 7], [3, 8]])).toBe('Mon, 10 AM; Thu, 2 PM to 4 PM')
     expect(slotsText([[0, 1], [0, 5]])).toBe('Mon, 8 AM and 12 PM')
     expect(slotsText([])).toBe('Time not listed')
   })

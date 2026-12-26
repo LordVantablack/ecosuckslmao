@@ -18,8 +18,8 @@
 {#if onopen}<button class="block eval" onclick={onopen}>{@render inside()}</button>{:else}<div class="block eval own">{@render inside()}</div>{/if}
 
 <style>
-  .block { min-height: 136px; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); } .own { min-height: 108px; }
-  .top, .low { display: flex; justify-content: space-between; gap: var(--s3); } .top { font-size: 1rem; }
-  .low { margin-top: auto; flex-wrap: wrap; align-items: flex-end; } .low b { flex: 1 1 0; min-width: min-content; font-size: 1.5rem; line-height: 1.08; overflow-wrap: break-word; }
-  .want { flex: none; margin-inline-start: auto; display: grid; gap: 5px; text-align: end; font-size: 0.9375rem; } strong { font-size: 2.5rem; line-height: 0.95; font-weight: 800; letter-spacing: -0.02em; }
+  .block { flex: none; min-height: 142px; padding: var(--s4); display: flex; flex-direction: column; line-height: normal; } .own { min-height: 112px; }
+  .top, .low { display: flex; justify-content: space-between; } .top { align-items: flex-start; font-size: 1rem; font-weight: 500; }
+  .low { margin-top: auto; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s3); } .low b { flex: 1 1 0; min-width: min-content; font-size: 1.5rem; line-height: 1.08; font-weight: 700; overflow-wrap: break-word; }
+  .want { flex: none; margin-inline-start: auto; display: grid; gap: 5px; text-align: end; font-size: 0.9375rem; font-weight: 500; } strong { font-size: 2.5rem; line-height: 0.95; font-weight: 800; letter-spacing: -0.02em; }
 </style>

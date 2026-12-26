@@ -46,7 +46,7 @@ it('brings courses, sections, evals and profile to a new device, but never grade
   const [phone, laptop] = [device(), device()]
   await phone.courses.bulkPut([course('a', 'CS F213', { grade: 'A-', expected: 'B', marks, picks: { L: 2 } }), course('b', 'MATH F211', { sem: '2-2' })])
   await phone.evals.put(quiz('q'))
-  const profile = { nick: 'Ash', be: 'A7', msc: '', bitsId: '', joined: 2025, done: true, alerts: [60] }
+  const profile = { name: '', nick: 'Ash', be: 'A7', msc: '', bitsId: '', joined: 2025, done: true, alerts: [60] }
   await phone.settings.bulkPut([{ key: 'profile', value: profile }, { key: 'target', value: '9.31' }])
   await syncAccount(phone)
   await syncAccount(laptop)

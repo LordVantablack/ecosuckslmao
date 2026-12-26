@@ -16,8 +16,8 @@
 <script lang="ts">
   import { store } from '../data/store.svelte'
   /** A course's pattern, which stands for it on every screen. Nothing shows for a course they don't take. Always put the name beside it. */
-  let { code, size = 36, bare = false }: { code: string; size?: number; bare?: boolean } = $props()
-  const n = $derived(patternOf(code, store.courses))
+  let { code, size = 36, bare = false, as }: { code: string; size?: number; bare?: boolean; /** the pattern it will get, for a course that isn't added yet */ as?: number } = $props()
+  const n = $derived(as ?? patternOf(code, store.courses))
 </script>
 
 {#if n}<svg class={{ bare }} aria-hidden="true" width={size} height={size} viewBox="0 0 40 40"><path fill-rule="evenodd" d={SHAPES[n - 1]} /></svg>{/if}
