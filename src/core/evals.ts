@@ -26,9 +26,14 @@ export interface Eval {
   exam?: string
   /** true for a timetable exam nobody has added details to */
   official?: boolean
+  /** a reminder that's been ticked off */
+  done?: boolean
 }
 
 export const ALERTS: [number, string][] = [[10080, '1 week'], [1440, '1 day'], [180, '3 hours'], [60, '1 hour'], [15, '15 min']]
+
+/** Only for your own evals and reminders. The ones for a whole course go out ahead of time. */
+export const OWN_ALERTS: [number, string][] = [...ALERTS, [0, 'At the time']]
 
 /** Your own evals plus timetable exams, minus the exams you've added details to. */
 export function allEvals(mine: Eval[], taken: Taken[]): Eval[] {
@@ -50,7 +55,7 @@ export function nowParts(d = new Date()) {
   return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}` }
 }
 export function isPast(e: Eval, now = nowParts()) {
-  return e.date < now.date || (e.date === now.date && !!(e.end || e.start) && (e.end || e.start) < now.time)
+  return !!e.done || e.date < now.date || (e.date === now.date && !!(e.end || e.start) && (e.end || e.start) < now.time)
 }
 export function whenText(e: Eval, now = nowParts()): string {
   const n = day(e.date) - day(now.date)
@@ -83,8 +88,8 @@ export function cleanEval(x: any): Eval | null {
   const f = { id: text(x?.id, 80), code: text(x?.code, 40), title: text(x?.title, 120), place: text(x?.place, 120), note: text(x?.note, 4000), start: time(x?.start), end: time(x?.end) }
   if (!f.id || Object.values(f).includes(null) || link === null || seatLink === null) return null
   if (!EVAL_KINDS.includes(x.kind) || !realDate(x.date)) return null
-  const alerts = Array.isArray(x.alerts) ? ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) : []
-  return { ...(f as Record<keyof typeof f, string>), kind: x.kind, date: x.date, link, seatLink, alerts, ...(text(x.exam, 80) ? { exam: x.exam } : {}) }
+  const alerts = Array.isArray(x.alerts) ? OWN_ALERTS.map((a) => a[0]).filter((a) => x.alerts.includes(a)) : []
+  return { ...(f as Record<keyof typeof f, string>), kind: x.kind, date: x.date, link, seatLink, alerts, ...(text(x.exam, 80) ? { exam: x.exam } : {}), ...(x.kind === 'Reminder' && x.done === true ? { done: true } : {}) }
 }
 export const realDate = (d: unknown): d is string => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d + 'T00:00Z')) && new Date(d + 'T00:00Z').toISOString().slice(0, 10) === d
 
@@ -98,6 +103,9 @@ const nextDay = (d: string) => new Date(Date.parse(d + 'T00:00Z') + 86400000).to
 const span = (e: Eval) => (e.start ? [utc(e.date, e.start), e.end > e.start ? utc(e.date, e.end) : utc(e.date, e.start, 60)] : [compact(e.date), compact(nextDay(e.date))]) as [string, string]
 const about = (e: Eval) => [e.note, e.link && `Notice: ${e.link}`, e.seatLink && `Seating: ${e.seatLink}`].filter(Boolean).join('\n\n')
 
+/** With no time set, "1 day before" means 8 PM the evening before, and "at the time" means 8 AM. Minutes before midnight. */
+export const anyTime = (m: number) => (m >= 10080 ? 10080 - 1200 : m ? 240 : -480)
+
 export function calendarFile(list: Eval[], stamp = new Date()): string {
   const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[,;]/g, '\\$&')
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ecosuckslmao//Evals//EN']
@@ -107,9 +115,8 @@ export function calendarFile(list: Eval[], stamp = new Date()): string {
     L.push('BEGIN:VEVENT', `UID:${esc(e.id)}@cg`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART${d}:${a}`, `DTEND${d}:${b}`, `SUMMARY:${esc(nameOf(e))}`)
     if (e.place) L.push(`LOCATION:${esc(e.place)}`)
     if (about(e)) L.push(`DESCRIPTION:${esc(about(e))}`)
-    // With no time set, "1 day before" means 8 PM the evening before.
-    const alerts = e.start ? e.alerts : [...new Set(e.alerts.map((m) => (m >= 10080 ? 10080 - 1200 : 240)))]
-    for (const m of alerts) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(nameOf(e))}`, `TRIGGER:-PT${m}M`, 'END:VALARM')
+    const alerts = e.start ? e.alerts : [...new Set(e.alerts.map(anyTime))]
+    for (const m of alerts) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(nameOf(e))}`, `TRIGGER:${m < 0 ? '' : '-'}PT${Math.abs(m)}M`, 'END:VALARM')
     L.push('END:VEVENT')
   }
   return [...L, 'END:VCALENDAR', ''].map(fold).join('\r\n')

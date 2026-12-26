@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { niceName } from './core/setup'
   import { store } from './data/store.svelte'
   import { open } from './data/open.svelte'
   import { leaveOpening } from './opening'
@@ -52,7 +51,7 @@
     })
     if (back !== 'ok' && !store.me) return
     // Being offline here is fine: what was fetched last time is still shown.
-    await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${niceName(store.me!.name)}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })
+    await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${store.name}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })
     arriving = false
   }
   if (__PREVIEW__) nav.start(window)

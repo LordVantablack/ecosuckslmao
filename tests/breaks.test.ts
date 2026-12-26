@@ -27,5 +27,5 @@ it('refuses dates that can’t be right', () => {
 it('says the days in words', () => {
   expect([['2027-04-05', '2027-04-05'], ['2027-04-05', '2027-04-10'], ['2027-03-28', '2027-04-02'], ['2026-12-28', '2027-01-02']].map(([first, last]) => daysText({ first: first!, last: last! })))
     .toEqual(['5 April', '5 to 10 April', '28 March to 2 April', '28 December 2026 to 2 January 2027'])
-  expect([breakLabel(mids), breakLabel({ ...mids, name: '' })]).toEqual(['Midsems, no classes', 'No classes'])
+  expect([breakLabel(mids), breakLabel({ ...mids, name: '' }), breakLabel({ ...mids, name: '', everyone: false })]).toEqual(['Midsems, no classes', 'No classes', 'No classes, just you'])
 })

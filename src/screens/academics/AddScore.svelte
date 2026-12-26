@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LIMITS, addScore, againstGoal, cleanMarks, courseTotal, need, noMarks, one, placeFor, rescore, upTo, type Item, type Marks, type PartKind } from '../../core/marks'
+  import { LIMITS, addScore, againstGoal, cleanMarks, courseTotal, need, noMarks, one, placeFor, rescore, upTo, type Item, type Marks, type Need, type PartKind } from '../../core/marks'
   import { store } from '../../data/store.svelte'
   import Icon from '../../ui/Icon.svelte'
   import Mark from '../../ui/Mark.svelte'
@@ -19,7 +19,8 @@
   const was = item ? m.parts.flatMap((p) => p.items).find((i) => i.id === item) : undefined
   const text = (n: number | null | undefined) => (n == null ? '' : String(n))
 
-  const KINDS: [PartKind, string][] = [['Quiz', 'Quiz'], ['Midsem', 'Midsem'], ['Compre', 'Compre'], ['Lab', 'Lab'], ['Assignment', 'Assignment'], ['Other', 'Your own']]
+  /** The usual ones, and any others this course's handout has. */
+  const kinds = $derived([...(['Quiz', 'Midsem', 'Compre', 'Lab', 'Assignment', 'Project'] as const).filter((k, n) => n < 4 || m.parts.some((p) => p.kind === k)).map((k) => [k, k] as [PartKind, string]), ['Other', 'Your own'] as [PartKind, string]])
   let kind = $state<PartKind>('Quiz')
   let own = $state('')
   let name = $state(was?.name ?? '')
@@ -69,13 +70,18 @@
     if (n.kind === 'unknown') return vs ? { title: vs, text: '' } : null
     const old = need(before)
     const change = old.kind === 'need' && n.kind === 'need' && upTo(old.percent, 0) !== upTo(n.percent, 0) ? `, ${n.percent < old.percent ? 'down' : 'up'} from ${upTo(old.percent, 0)}%` : ''
-    const text = n.kind === 'need' ? `Your goal of ${goal} now takes ${upTo(n.percent, 0)}% in what’s left${change}.`
+    const text = n.kind === 'need' ? `Your goal of ${goal} now takes ${upTo(n.percent, 0)}% in what’s left${change}.${big(marks, n)}`
       : n.kind === 'safe' ? `You’ll reach your goal of ${goal} whatever you get in the rest.`
       : n.kind === 'impossible' ? `Your goal of ${goal} is out of reach now. Full marks in the rest would get you to ${one((n.best * total) / 100)}.`
       : `Your total is ${one((n.total * total) / 100)}, ${n.reached ? 'which reaches' : 'short of'} your goal of ${goal}.`
     return { title, text: [text, vs && `${vs}.`].filter(Boolean).join(' ') }
   })
 
+  /** What that is in the biggest one left, which people think about most. */
+  function big(x: Marks, n: Need): string {
+    const left = x.parts.flatMap((p) => p.items.map((i) => ({ i, worth: p.weight / p.best }))).filter(({ i }) => n.kind === 'need' && n.items[i.id] != null).sort((a, b) => b.worth - a.worth)[0]
+    return left && n.kind === 'need' ? ` That’s ${one(n.items[left.i.id]!)}/${one(left.i.out)} in the ${left.i.name.toLowerCase()}.` : ''
+  }
   function put(marks: Marks, said: string) {
     const before = m
     const at = id!
@@ -104,29 +110,29 @@
   }
 </script>
 
-<Page title={was ? was.name : 'Add a score'} above={was ? course?.title || course?.code : ''} {onclose}>
+<Page title={was ? was.name : 'Add a score'} icon="close" --row="56px" --arrow="48px" {onclose}>
   {#if !course}
     <div class="which"><h2>Which course?</h2>{#each list as c (c.id)}<CourseRow course={c} sub={c.title ? c.code : ''} label="Add a score in {c.title || c.code}" onopen={() => (id = c.id)}><Icon name="next" size={20} /></CourseRow>{/each}</div>
   {:else}
     <form onsubmit={save} oninput={() => (error = '')} in:fade novalidate>
       {#if !was}
         <button type="button" class="course flat" aria-label="Course: {course.title || course.code}. Change it" onclick={() => (id = null)}><Mark code={course.code} /><b>{course.title || course.code}</b><Icon name="next" size={20} /></button>
-        <div class="stack"><p class="ask">What was it?</p>
-          <div class="chips" role="group" aria-label="Type">{#each KINDS as [k, t]}<button type="button" class="btn" aria-pressed={kind === k} onclick={() => { kind = k; error = '' }}>{t}</button>{/each}</div>
+        <div class="what"><p class="ask">What was it?</p>
+          <div class="chips" role="group" aria-label="Type">{#each kinds as [k, t]}<button type="button" class="btn" aria-pressed={kind === k} onclick={() => { kind = k; error = '' }}>{t}</button>{/each}</div>
           {#if kind === 'Other'}<div transition:grow><label>What do you call it?<input bind:value={own} maxlength="40" autocomplete="off" placeholder="Viva" /></label></div>{/if}
-          {#if spot.name}<p class="ask soft">Saved as {spot.name}{spot.worth ? `, worth ${one(spot.worth)}% of the course` : ''}.</p>{/if}
+          {#if spot.name}<p class="ask soft saved">Saved as {spot.name}{spot.worth ? `, worth ${one(spot.worth)}% of the course` : ''}.</p>{/if}
         </div>
       {/if}
       <div class="two">
         <label>Your score<input class="big" bind:value={got} inputmode="decimal" autocomplete="off" /></label>
         <label>Out of<input class="big" bind:value={out} inputmode="decimal" autocomplete="off" placeholder={text(outOf)} /></label>
       </div>
-      <label>Class average<input bind:value={average} inputmode="decimal" autocomplete="off" placeholder="Add it later if it isn’t out" /></label>
-      {#if was}<label>Name<input bind:value={name} maxlength={LIMITS.name} autocomplete="off" /></label>{/if}
-      <div>
+      <label class="avg">Class average<input bind:value={average} inputmode="decimal" autocomplete="off" placeholder="Add it later if it isn’t out" /></label>
+      {#if was}<label class="avg">Name<input bind:value={name} maxlength={LIMITS.name} autocomplete="off" /></label>{/if}
+      <div class="checks">
         <label class="check"><input type="checkbox" bind:checked={recheck} onchange={() => { if (recheck) guess = false }} />I’ve applied for a recheck</label>
         {#if recheck}<div transition:grow class="hope"><label>Marks you’re hoping for<input bind:value={hope} inputmode="decimal" autocomplete="off" placeholder="Optional" /></label><p class="small soft">Your score now counts until the result is out. Then type in the new one here.</p></div>{/if}
-        <label class="check"><input type="checkbox" bind:checked={guess} onchange={() => { if (guess) recheck = false }} />It isn’t out yet, this is my guess</label>
+        {#if was}<label class="check"><input type="checkbox" bind:checked={guess} onchange={() => { if (guess) recheck = false }} />It isn’t out yet, this is my guess</label>{/if}
       </div>
       <div class="end">
         {#if error}<p class="error" role="alert"><Icon name="alert" /><span>{error}</span></p>{/if}
@@ -139,15 +145,16 @@
 </Page>
 
 <style>
-  form { display: grid; gap: var(--s5); }
-  .course { min-height: 64px; padding: 0; display: flex; align-items: center; gap: var(--s3); border-block: 1px solid var(--line); text-align: start; } .course b { flex: 1; font-size: var(--t-title); }
-  .which h2 { margin-bottom: var(--s3); }
-  .ask, form label { font-size: 0.9375rem; } label { color: var(--ink); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips .btn { padding: 0 14px; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .big { height: 56px; font-size: 1.5rem; font-weight: 700; }
-  form .check { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); font-size: var(--t-body); } .check input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--ink); }
+  /* As tall as the screen, so Save is at the bottom. */
+  form { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 56px); margin-bottom: calc(-1 * var(--s5)); display: flex; flex-direction: column; }
+  .course { flex: none; height: 64px; padding: 0; display: flex; align-items: center; gap: var(--s3); border-block: 1px solid var(--line); text-align: start; } .course b { flex: 1; font-size: 1.1875rem; }
+  .which h2 { height: 48px; display: flex; align-items: center; font-size: var(--t-body); }
+  .ask, label { font-size: 0.9375rem; font-weight: 500; } .ask.soft { color: var(--ink-soft); } label { gap: 6px; }
+  .what { margin-block: var(--s5) 22px; } .chips { margin-top: var(--s2); display: flex; flex-wrap: wrap; gap: 6px; } .chips .btn { min-height: 44px; padding: 0 14px; font-size: 1rem; } .what label { padding-top: var(--s3); } .saved { margin-top: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .avg { margin-top: var(--s4); }
+  form input:not([type]) { height: 56px; padding: 0 14px; } .two .big { font-size: 1.5rem; font-weight: 700; }
+  .checks { margin-top: var(--s3); } .check { display: flex; align-items: center; gap: var(--s3); min-height: 48px; font-size: var(--t-body); } .check input { flex: none; margin: 0; width: 22px; height: 22px; min-height: 0; accent-color: var(--ink); }
   .hope { display: grid; gap: var(--s2); padding-block: var(--s1) var(--s3); }
-  .end { display: grid; gap: var(--s3); } .end .btn { min-height: 52px; }
-  .effect { padding: var(--s4); background: var(--panel); } .effect h2 { font-size: 1.375rem; } .effect p { margin-top: 6px; }
+  .end { margin-top: auto; padding-block: var(--s4) var(--s5); display: grid; gap: 14px; } .end .btn { min-height: 52px; }
+  .effect { padding: var(--s4); background: var(--panel); } .effect h2 { font-size: 1.375rem; line-height: 1.2; } .effect p { margin-top: 6px; line-height: 1.35; }
 </style>

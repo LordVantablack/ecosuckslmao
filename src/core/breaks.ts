@@ -44,8 +44,8 @@ export function breaksOn(date: string, shared: SharedBreak[], own: OwnBreak[], i
   return [...on(shared.filter((b) => !off.has(b.id)), true), ...on(own, false)]
 }
 
-/** "Midsems, no classes" */
-export const breakLabel = (b: Days) => (b.name ? `${b.name}, no classes` : 'No classes')
+/** "Midsems, no classes", or "No classes, just you" for someone's own days without a name. */
+export const breakLabel = (b: Days & { everyone?: boolean }) => (b.name ? `${b.name}, no classes` : b.everyone === false ? 'No classes, just you' : 'No classes')
 /** "5 April", "5 to 10 April" or "28 March to 2 April". Years only when they differ. */
 export function daysText(d: Pick<Days, 'first' | 'last'>): string {
   const same = (n: number) => d.first.slice(0, n) === d.last.slice(0, n)

@@ -3,6 +3,7 @@ import type { Course, Grade, Letter } from '../core/types'
 import { niceName } from '../core/setup'
 import { NEW_PROFILE, type Profile } from '../core/account'
 import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBreak, type SharedBreak } from '../core/breaks'
+import { NEW_PREFS, cleanPrefs, type Prefs } from '../core/calendar'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
@@ -11,7 +12,7 @@ import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import type { People } from '../core/materials'
-import { refresh } from './push'
+import { refresh, type PushState } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
 import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, professorList, post, remove, removeBreak, removeReview, removeScheme, saveBreak, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
@@ -52,6 +53,8 @@ class Store {
   link = $state.raw<{ eval?: string; marks?: string } | null>(null)
   /** This semester's course codes. */
   codes = $derived([...new Set(this.courses.filter((c) => c.sem === this.sem && c.code).map((c) => c.code))])
+  /** The view and switches the calendar was left on, on this device. */
+  calendar = $state.raw<Prefs>(NEW_PREFS)
   sem = $state('1-1')
   target = $state('')
   /** Planning past this semester: a CGPA to finish on, and the student's guess at what's left. Kept on this device only. */
@@ -68,7 +71,8 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched, people] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched', 'people'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched, people, calendar] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched', 'people', 'calendar'].map((k) => db.settings.get(k)))
+      this.calendar = cleanPrefs(calendar?.value)
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
       else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
@@ -263,6 +267,14 @@ class Store {
     if (this.saving) await db.shared.put(saved).catch(() => {})
     return saved
   }
+  /** They've looked at an eval that had moved, so it stops being marked as changed. */
+  async sawChange(id: string) {
+    const now = this.shared.find((x) => x.id === id)
+    if (!now?.was) return
+    const { was: _, ...rest } = now
+    this.shared = this.shared.map((x) => (x.id === id ? rest : x))
+    if (this.saving) await db.shared.put(rest).catch(() => {})
+  }
   async unpostEval(e: SharedEval) {
     await this.#fresh(() => remove(e))
     this.shared = this.shared.filter((x) => x.id !== e.id)
@@ -375,6 +387,15 @@ class Store {
   }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
+  setCalendar(p: Prefs) { this.calendar = p; this.#set('calendar', p) }
+  /** Whether to ask about notifications now: only once, and only if they're off. Returns what to say, or null. */
+  async askPush(check: () => Promise<PushState>): Promise<PushState | null> {
+    if (!this.me || __PREVIEW__ || (await db.settings.get('askedPush').catch(() => null))?.value) return null
+    const s = await check().catch(() => 'unsupported' as const)
+    if (s !== 'off' && s !== 'install') return null
+    this.#set('askedPush', true)
+    return s
+  }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
   setBeyond(b: Beyond) { this.beyond = cleanBeyond({ ...this.beyond, ...b }); this.#set('beyond', this.beyond) }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }
