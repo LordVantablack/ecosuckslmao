@@ -173,7 +173,7 @@ const MOVES: Record<string, { to: State; action: string; why?: boolean }> = {
   'rejected live': { to: 'live', action: 'resource.restore' },
 }
 /** Approve, turn down, remove, put back, or clear reports. */
-export async function decide(env: Env, u: User, id: string, x: any, now: number) {
+export async function decideResource(env: Env, u: User, id: string, x: any, now: number) {
   const r = await find(env, id)
   const d = details(r)
   if (!canManage(u, d)) throw new Fail(403, 'You can’t decide on this one.')
@@ -228,4 +228,14 @@ export async function tidy(env: Env, now: number) {
   if (!results.length) return
   await env.FILES.delete(results.map((r) => r.id))
   await env.DB.batch(results.map((r) => env.DB.prepare('UPDATE resources SET size = 0 WHERE id = ?').bind(r.id)))
+}
+
+/** For someone deleting their account: everything of theirs that isn't public goes, files included. */
+export async function forgetUploads(env: Env, u: User) {
+  const { results } = await env.DB.prepare("SELECT id FROM resources WHERE created_by = ? AND state != 'live'").bind(u.id).all<{ id: string }>()
+  for (let i = 0; i < results.length; i += 500) await env.FILES.delete(results.slice(i, i + 500).map((r) => r.id))
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM resource_flags WHERE user_id = ?').bind(u.id),
+    env.DB.prepare("DELETE FROM resources WHERE created_by = ? AND state != 'live'").bind(u.id),
+  ])
 }

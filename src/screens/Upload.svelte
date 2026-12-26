@@ -63,7 +63,7 @@
   {#if sent}<p role="status" class="done">Sent {sent}. {sent === 1 ? 'It shows' : 'They show'} up for everyone once approved. You can follow {sent === 1 ? 'it' : 'them'} under Your uploads.</p>{/if}
   <div class="stack">
     <label class={['btn main pick', busy && 'off']}>{busy || 'Choose PDFs or photos'}<input id="up-files" type="file" multiple accept=".pdf,application/pdf,image/*" disabled={!!busy} onchange={(e) => choose(e.currentTarget)} /></label>
-    <p class="small soft">Up to 10 MB each. Big scans are shrunk on your phone first. Photos picked together become one PDF, in order.</p>
+    <p class="small soft">Up to 10 MB each. Big scans are shrunk on your phone first. Photos picked together become one PDF, in order. Whoever approves it sees your name. Other students don’t.</p>
     <form class="link" onsubmit={addUrl}><input id="up-link" bind:value={link} inputmode="url" autocomplete="off" aria-label="Or paste a link" placeholder="Or paste a link, like Google Drive" /><button class="btn" disabled={!link.trim()}>Add</button></form>
     {#if linkError}<p role="alert" class="err">{linkError}</p>{/if}
     {#each failed as f}<p role="alert" class="err"><b>{f.name}</b>: {f.error}</p>{/each}

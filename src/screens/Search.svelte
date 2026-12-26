@@ -58,7 +58,7 @@
         <label>From<select id="s-from" bind:value={from}><option value={0}>Any year</option>{#each years as y}<option value={y}>{yearText(y)}</option>{/each}</select></label>
         <label>Sort by<select id="s-sort" bind:value={sort}><option value="year">Year</option><option value="course">Course</option><option value="new">Newest added</option></select></label>
       </div>
-      {#if scope && scope !== 'mine' && scope !== 'set'}<div class="row" role="group" aria-label="Courses from">{#each [['', 'All'], ['2', '2nd year'], ['3', '3rd year']] as [y, t]}<button class="btn" aria-pressed={year === y} onclick={() => (year = y!)}>{t}</button>{/each}</div>{/if}
+      {#if scope && scope !== 'mine' && scope !== 'set'}<div class="row" role="group" aria-label="Courses from">{#each [['', 'All'], ['1', '1st year'], ['2', '2nd year'], ['3', '3rd year']] as [y, t]}<button class="btn" aria-pressed={year === y} onclick={() => (year = y!)}>{t}</button>{/each}</div>{/if}
       {#if scope === 'set'}<div class="row">{#each picked as c}<button class="btn" aria-label="Remove {spaced(c)}" onclick={() => (picked = picked.filter((x) => x !== c))}>{spaced(c)} ✕</button>{:else}<p class="soft">Search for a course above, then tap Pick.</p>{/each}</div>{/if}
       {#if found.length}
         <p class="small soft" role="status">{found.length} found</p>

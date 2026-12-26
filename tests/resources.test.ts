@@ -71,6 +71,7 @@ it('files courses under the branches that take them', () => {
   expect(inBranch('MATHF211', 'A7', '2')).toBe(true)
   expect(inBranch('MATHF211', 'A7', '3')).toBe(false)
   expect(inBranch('CSF469', 'A7')).toBe(true) // an elective
+  expect(inBranch('MATHF111', 'A7', '1')).toBe(true) // first-years all take the same
   expect(inBranch('ECEF311', 'AC')).toBe(false)
   expect(branchesOf('MATHF211').length).toBeGreaterThan(8)
   expect([spaced('CSF213'), spaced('BITSF110'), spaced('INSTRF211')]).toEqual(['CS F213', 'BITS F110', 'INSTR F211'])

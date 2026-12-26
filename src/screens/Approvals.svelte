@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cleanDetails, hostOf, label, sizeText, spaced, whenOf, type Details, type Handled } from '../core/resources'
-  import { decide, editResource, fileUrl } from '../data/remote'
+  import { decideResource, editResource, fileUrl } from '../data/remote'
   import { store } from '../data/store.svelte'
   import { recheck } from '../data/upload'
   import DetailsForm from './DetailsForm.svelte'
@@ -53,16 +53,16 @@
           {#if checks[r.id]}<p class={['small', checks[r.id]!.bad && 'err']} role="status">{checks[r.id]!.text}</p>{/if}
           <div class="row">
             <a class={['btn link', !checks[r.id] && 'main']} href={fileUrl(r)} target="_blank" rel="noopener noreferrer" onclick={() => check(r)}>Open it</a>
-            {#if checks[r.id]}<button class="btn main" disabled={busy || checks[r.id]!.bad} onclick={() => go(() => store.handle(() => decide(r, 'live')))}>Approve</button>{/if}
+            {#if checks[r.id]}<button class="btn main" disabled={busy || checks[r.id]!.bad} onclick={() => go(() => store.handle(() => decideResource(r, 'live')))}>Approve</button>{/if}
             <button class="btn" onclick={() => { d = { ...r, courses: [...r.courses] }; doing = { id: r.id, what: 'edit' } }}>Fix details</button>
             <button class="btn bad" onclick={() => { why = ''; doing = { id: r.id, what: 'reject' } }}>Turn down</button>
           </div>
-          {#if doing?.id === r.id}<form class="stack" onsubmit={(e) => { e.preventDefault(); go(() => store.handle(() => decide(r, 'rejected', why))) }}><label>Why? {r.by} sees this.<input id="ap-why" bind:value={why} maxlength="200" required autocomplete="off" placeholder="Half the pages are blurry" /></label><button class="btn main" disabled={busy}>Turn down</button></form>{/if}
+          {#if doing?.id === r.id}<form class="stack" onsubmit={(e) => { e.preventDefault(); go(() => store.handle(() => decideResource(r, 'rejected', why))) }}><label>Why? {r.by} sees this.<input id="ap-why" bind:value={why} maxlength="200" required autocomplete="off" placeholder="Half the pages are blurry" /></label><button class="btn main" disabled={busy}>Turn down</button></form>{/if}
         {/if}
       </div>
     {:else}<p class="soft">Nothing right now.</p>{/each}
     {#if reported.length}<h2>Reported</h2><ul>{#each reported as r (r.id)}<ResourceRow {r} codes />{/each}</ul>{/if}
-    {#if gone.length && !course}<details><summary>Turned down or removed lately</summary><ul>{#each gone as r (r.id)}<li><span>{label(r)}<br /><span class="small soft">{r.courses.map(spaced).join(', ')}, {whenOf(r)}. {r.reason}</span></span><button class="btn" disabled={busy} onclick={() => go(() => store.handle(() => decide(r, 'live')))}>Put it up</button></li>{/each}</ul></details>{/if}
+    {#if gone.length && !course}<details><summary>Turned down or removed lately</summary><ul>{#each gone as r (r.id)}<li><span>{label(r)}<br /><span class="small soft">{r.courses.map(spaced).join(', ')}, {whenOf(r)}. {r.reason}</span></span><button class="btn" disabled={busy} onclick={() => go(() => store.handle(() => decideResource(r, 'live')))}>Put it up</button></li>{/each}</ul></details>{/if}
   </div>
 {/if}
 

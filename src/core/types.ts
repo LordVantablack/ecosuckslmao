@@ -13,6 +13,8 @@ export interface Course {
   sem: string
   /** null = no grade yet */
   grade: Grade | null
+  /** what you think you'll get. Kept after the real grade arrives, to compare. Never leaves the device, like grade and marks. */
+  expected?: Letter
   /** position within its semester */
   order: number
   /** lecture, tutorial and practical section, for the timetable */

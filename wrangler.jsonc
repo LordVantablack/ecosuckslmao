@@ -14,6 +14,8 @@
     "producers": [{ "binding": "JOBS", "queue": "cg-jobs" }],
     "consumers": [{ "queue": "cg-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3 }]
   },
+  // Off on purpose: request logs could show who wrote a review.
+  "observability": { "enabled": false },
   "triggers": { "crons": ["*/5 * * * *"] },
   // Not secret. Set GOOGLE_CLIENT_ID once it exists, and check the domain against a real BITS account.
   // ADMIN_EMAILS is set in Cloudflare, not here: npx wrangler secret put ADMIN_EMAILS

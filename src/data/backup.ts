@@ -1,14 +1,16 @@
+import { units } from '../core/account'
 import { cleanEval, type Eval } from '../core/evals'
 import { cleanMarks } from '../core/marks'
-import { isGrade } from '../core/grades'
+import { isGrade, isLetter } from '../core/grades'
 import { isSemester } from '../core/semesters'
 import type { Course } from '../core/types'
+import type { Pass } from './passes'
 
 export const BACKUP_VERSION = 2
 const MAX_COURSES = 500
 
-export const makeBackup = (courses: Course[], evals: Eval[] = [], when = new Date()) =>
-  JSON.stringify({ app: 'cg', version: BACKUP_VERSION, savedAt: when.toISOString(), courses, evals }, null, 1)
+export const makeBackup = (courses: Course[], evals: Eval[] = [], when = new Date(), passes: Pass[] = []) =>
+  JSON.stringify({ app: 'cg', version: BACKUP_VERSION, savedAt: when.toISOString(), courses, evals, passes: passes.filter((p) => p.pass) }, null, 1)
 
 /** Checks everything before anything is written. Throws a message fit to show the student. */
 export function readBackup(text: string): Course[] {
@@ -28,12 +30,13 @@ export function readBackup(text: string): Course[] {
     ids.add(x.id)
     if (typeof x.code !== 'string' || x.code.length > 40) throw bad('code')
     if (typeof x.title !== 'string' || x.title.length > 200) throw bad('name')
-    if (!validUnits(x.units)) throw bad('number of units')
+    if (!units(x.units)) throw bad('number of units')
     if (!isSemester(x.sem)) throw bad('semester')
     if (x.grade !== null && !isGrade(x.grade)) throw bad('grade')
+    if (x.expected !== undefined && !(isGrade(x.expected) && isLetter(x.expected))) throw bad('expected grade')
     const marks = x.marks === undefined ? null : cleanMarks(x.marks)
     if (x.marks !== undefined && !marks) throw bad('set of marks')
-    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks), ...(marks && { marks }) }
+    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks), ...(marks && { marks }), ...(x.expected && { expected: x.expected }) }
   })
 }
 
@@ -49,4 +52,4 @@ export function readEvals(text: string): Eval[] {
 }
 
 /** Some courses carry half units. */
-export const validUnits = (u: unknown): u is number => typeof u === 'number' && Number.isInteger(u * 2) && u >= 0 && u <= 40
+export { units as validUnits } from '../core/account'

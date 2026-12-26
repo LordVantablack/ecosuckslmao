@@ -25,6 +25,13 @@
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'open') follow(e.data.url) })
     await store.start()
     if (back && back !== 'ok') store.say(back === 'wrong-account' ? 'Use your BITS Goa account to sign in' : back === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Try again.')
+    // An app left open for days still needs what changed meanwhile.
+    let last = Date.now()
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !store.me || Date.now() - last < 600000) return
+      last = Date.now()
+      store.pull().catch(() => {})
+    })
     if (back !== 'ok' && !store.me) return
     if (back === 'ok') go('more')
     // Being offline here is fine: what was fetched last time is still shown.

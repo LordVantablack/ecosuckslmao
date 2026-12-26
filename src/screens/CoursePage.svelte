@@ -8,6 +8,7 @@
   import Page from '../ui/Page.svelte'
   import Approvals from './Approvals.svelte'
   import CourseSheet from './CourseSheet.svelte'
+  import Reviews from './Reviews.svelte'
   import ResourceRow from './ResourceRow.svelte'
   /** Everything about one course, whether or not you take it. `code` is its key, like 'CSF213'. */
   let { code, onclose }: { code: string; onclose: () => void } = $props()
@@ -40,6 +41,7 @@
     {:else}<p class="soft">Handouts, notes and past papers show up here in the full app.</p>{/if}
   </section>
   <Approvals course={code} />
+  {#if !__PREVIEW__}<Reviews {code} />{/if}
 </Page>
 {#if editing && own}<CourseSheet course={own} onclose={() => { editing = false; if (!store.courses.some((c) => codeKey(c.code) === code)) onclose() }} />{/if}
 

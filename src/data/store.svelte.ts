@@ -1,5 +1,6 @@
 import { liveQuery } from 'dexie'
-import type { Course, Grade } from '../core/types'
+import type { Course, Grade, Letter } from '../core/types'
+import { NEW_PROFILE, type Profile } from '../core/account'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
@@ -7,7 +8,10 @@ import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
-import { RemoteError, edit, handled, me, post, remove, removeScheme, shareScheme, signOut, sync, type Handling, type Me } from './remote'
+import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
+import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Handling, type Me } from './remote'
+import { fetchPasses, passId, proof, type Pass } from './passes'
+import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -24,8 +28,14 @@ class Store {
   handling = $state.raw<Handling>({ mine: [], waiting: [], reported: [], gone: [] })
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
+  /** Name, branch and so on, the same on every device. `done` says setup is finished. */
+  profile = $state.raw<Profile>(NEW_PROFILE)
+  /** Whose courses are on this device, when that isn't who just signed in. Nothing syncs until they choose. */
+  other = $state.raw<string | null>(null)
+  /** Passes to review courses anonymously. They only ever leave this device in a backup, or with a review. */
+  passes = $state.raw<Pass[]>([])
   /** How long before an eval to send a notification, in minutes. */
-  alerts = $state.raw<number[]>([1440, 60])
+  alerts = $derived(this.profile.alerts)
   /** What a tapped notification asked for: an eval's id or a course's marks. */
   link = $state.raw<{ eval?: string; marks?: string } | null>(null)
   /** This semester's course codes. */
@@ -40,17 +50,18 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts] = await Promise.all(['sem', 'target', 'me', 'alerts'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile'].map((k) => db.settings.get(k)))
       if (who?.value) this.me = who.value as Me
-      if (Array.isArray(alerts?.value)) this.alerts = alerts.value
+      if (profile) this.profile = await readProfile(db)
+      else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
-      ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
-      liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => (this.evals = l), error: () => (this.saving = false) })
+      ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
+      liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => { this.evals = l; this.#later() }, error: () => (this.saving = false) })
       // Keeps two open tabs in step.
-      liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => (this.courses = sort(l)), error: () => (this.saving = false) })
+      liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => { this.courses = sort(l); this.#later() }, error: () => (this.saving = false) })
     } catch {
       this.saving = false
     }
@@ -108,16 +119,77 @@ class Store {
   /** Fetches shared posts and schemes, and fills in this semester's trackers. Needs sign-in; throws a RemoteError. */
   async pull() {
     try { this.me = await me() } catch (e) {
-      if (e instanceof RemoteError && e.status === 401) { this.me = null; this.#set('me', null) }
+      if (e instanceof RemoteError && e.status === 401) { this.me = null; this.#set('me', null); await forgetAccount(db).catch(() => {}) }
       throw e
     }
     this.#set('me', this.me)
+    const owner = (await db.settings.get('owner'))?.value as string | undefined
+    this.other = owner && owner !== this.me.email && (this.courses.length || this.evals.length) ? owner : null
     await sync(db)
     ;[this.shared, this.schemes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray()])
+    if (this.other) return
+    await db.settings.put({ key: 'owner', value: this.me.email })
+    await this.#sync()
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
     // Courses may have changed since notifications were turned on.
     await refresh(this.me.pushKey, this.codes, this.alerts).catch(() => {})
+    await this.getPasses().catch(() => {})
+  }
+  /** Fetches any review passes this device is missing, for every course it has. */
+  async getPasses() {
+    if (!this.me) return
+    try { await fetchPasses(db, this.me.email, this.courses.map((c) => c.code)) } finally { this.passes = await db.passes.toArray() }
+  }
+  passFor(course: string) {
+    return this.me ? this.passes.find((p) => p.id === passId(this.me!.email, course)) : undefined
+  }
+  addPasses(l: Pass[]) {
+    this.passes = [...this.passes.filter((p) => !l.some((x) => x.id === p.id)), ...l]
+    if (this.saving) db.passes.bulkPut(l).catch(() => (this.saving = false))
+  }
+  async saveReview(p: Pass, r: ReviewBody): Promise<MyReview> {
+    // Marked first: if the reply is lost, the review may still have arrived.
+    this.addPasses([{ ...p, used: true }])
+    return (await writeReview(proof(p), r)).review
+  }
+  async ownReview(p: Pass): Promise<MyReview | null> {
+    return p.used ? (await myReview(proof(p))).review : null
+  }
+  async dropReview(p: Pass) {
+    await removeReview(proof(p))
+    this.addPasses([{ ...p, used: false }])
+  }
+  async #sync() {
+    await syncAccount(db)
+    const [c, e, p, sem] = await Promise.all([db.courses.toArray(), db.evals.toArray(), readProfile(db), db.settings.get('sem')])
+    this.courses = sort(c); this.evals = e; this.profile = p
+    if (typeof sem?.value === 'string') this.sem = sem.value
+  }
+  #soon = 0
+  /** Saves changes to the account a few seconds after the last one. If that fails, the next pull does it. */
+  #later() {
+    if (!this.me || this.other) return
+    clearTimeout(this.#soon)
+    this.#soon = window.setTimeout(async () => { if (this.me && !this.other && (await hasChanges(db))) await this.#sync() }, 3000)
+  }
+  async setProfile(p: Partial<Profile>) {
+    this.profile = { ...this.profile, ...p }
+    if (this.saving) await db.settings.put({ key: 'profile', value: $state.snapshot(this.profile) }).catch(() => {})
+    this.#later()
+  }
+  /** Empties this device, grades included. Someone else's account, or a borrowed laptop. */
+  async clearDevice() {
+    clearTimeout(this.#soon)
+    await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((t) => t.clear())))
+    location.reload()
+  }
+  /** Removes the account from the server. Everything on this device stays. */
+  async deleteAccount() {
+    clearTimeout(this.#soon)
+    await deleteAccount()
+    await forget(db)
+    await this.#out()
   }
   /** Posts an eval for everyone in its course, or saves changes to one. Throws a RemoteError fit to show. */
   async postEval(e: Eval, old?: SharedEval) {
@@ -132,8 +204,15 @@ class Store {
   }
   /** Everything shared goes from this device. Grades, marks and your own evals stay. Throws a RemoteError if offline. */
   async signOut() {
+    clearTimeout(this.#soon)
+    if (!this.other) await syncAccount(db) // so nothing changed here is lost to the other devices
     await signOut(db)
+    await this.#out()
+  }
+  async #out() {
+    await forgetAccount(db)
     this.me = null
+    this.other = null
     this.#set('me', null)
     this.shared = []
     this.schemes = []
@@ -187,6 +266,10 @@ class Store {
   setGrade(c: Course, grade: Grade | null) {
     return this.put({ ...c, grade })
   }
+  setExpected(c: Course, g: Letter | null) {
+    const { expected: _, ...rest } = c
+    return this.put(g ? { ...rest, expected: g } : rest)
+  }
   setMarks(id: string, marks: Marks) {
     const c = this.courses.find((x) => x.id === id)
     return c && this.put({ ...c, marks })
@@ -210,7 +293,7 @@ class Store {
   }
 
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
-  setAlerts(l: number[]) { this.alerts = l; this.#set('alerts', l) }
+  setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }
 

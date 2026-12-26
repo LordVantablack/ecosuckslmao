@@ -1,11 +1,13 @@
 import type { JWTVerifyGetKey } from 'jose'
+import { deleteAccount, listItems, saveItems } from './account'
 import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listLog } from './log'
 import { addRole, listRoles, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
-import { addResource, decide, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
+import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
+import { decide, givePasses, listReviews, readMine, removeMine, reportReview, reviewQueue, writeReview } from './reviews'
 import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from './posts'
 
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
@@ -17,6 +19,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
     // Another website can't make a signed-in browser change anything here.
     if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) throw new Fail(403, 'That request came from another site.')
     if (route === 'POST /api/auth/signout') return json({}, 200, { 'set-cookie': await signOut(req, env) })
+    // Anonymous on purpose: these run before whoIs, so nothing here knows who is asking. See reviews.ts.
+    if (route === 'POST /api/reviews/write') return json(await writeReview(env, await readJson(req)))
+    if (route === 'POST /api/reviews/mine') return json(await readMine(env, await readJson(req)))
+    if (route === 'POST /api/reviews/remove') return json((await removeMine(env, await readJson(req)), {}))
     const { user, session, renew } = await whoIs(req, env, now)
     const out = await signedIn()
     if (out instanceof Response) { if (renew) out.headers.append('set-cookie', renew); return out }
@@ -26,6 +32,9 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const [, id = '', part = ''] = /^\/api\/posts\/([\w-]{1,80})(\/flags)?$/.exec(url.pathname) ?? []
       const since = Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0))
       if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, roles: user.roles, pushKey: env.VAPID_PUBLIC_KEY }
+      if (route === 'GET /api/account') return listItems(env, user, since)
+      if (route === 'PUT /api/account') return (await saveItems(env, user, await readJson(req)), {})
+      if (route === 'DELETE /api/account') return (await deleteAccount(env, user), {})
       if (route === 'GET /api/posts') return listPosts(env, user, since)
       if (route === 'POST /api/posts') return addPost(env, user, await readJson(req), now)
       if (id && !part && req.method === 'PUT') return editPost(env, user, id, await readJson(req), now)
@@ -35,11 +44,11 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (route === 'GET /api/resources') return listResources(env, user, since)
       if (route === 'POST /api/resources') return addResource(env, user, await readJson(req), now)
       if (route === 'GET /api/resources/handled') return listHandled(env, user)
-      const [, rid = '', act = ''] = /^\/api\/resources\/([\da-f-]{36})(\/file|\/state|\/flags)?$/.exec(url.pathname) ?? []
-      if (rid) switch (req.method + act) {
+      const [, rid = '', what = ''] = /^\/api\/resources\/([\da-f-]{36})(\/file|\/state|\/flags)?$/.exec(url.pathname) ?? []
+      if (rid) switch (req.method + what) {
         case 'PUT/file': return sendFile(env, user, rid, req, now)
         case 'GET/file': return openFile(env, user, rid)
-        case 'PUT/state': return decide(env, user, rid, await readJson(req), now)
+        case 'PUT/state': return decideResource(env, user, rid, await readJson(req), now)
         case 'POST/flags': return (await flagResource(env, user, rid, (await readJson(req))?.reason, now), {})
         case 'GET/flags': return resourceFlags(env, user, rid)
         case 'PUT': return editResource(env, user, rid, await readJson(req), now)
@@ -51,6 +60,12 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const code = /^\/api\/schemes\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
       if (code && req.method === 'PUT') return saveScheme(env, user, plain(code), await readJson(req), now)
       if (code && req.method === 'DELETE') return saveScheme(env, user, plain(code), await readJson(req), now, true)
+      if (route === 'POST /api/reviews/passes') return givePasses(env, user, await readJson(req))
+      if (route === 'GET /api/reviews') return reviewQueue(env, user)
+      const about = /^\/api\/reviews\/of\/([\w%-]{1,30})$/.exec(url.pathname)?.[1]
+      if (about && req.method === 'GET') return listReviews(env, plain(about))
+      const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
+      if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
       if (route === 'GET /api/roles') return listRoles(env, user)
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})

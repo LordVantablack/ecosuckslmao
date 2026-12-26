@@ -1,0 +1,129 @@
+import 'fake-indexeddb/auto'
+import { createLocalJWKSet } from 'jose'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { getPlatformProxy } from 'wrangler'
+import { cleanItem } from '../src/core/account'
+import type { Eval } from '../src/core/evals'
+import type { Course } from '../src/core/types'
+import { forgetAccount, hasChanges, syncAccount } from '../src/data/account'
+import { CgDb } from '../src/data/db'
+import { migrate } from './helpers'
+
+const SITE = 'https://cg.test'
+let mf: Awaited<ReturnType<typeof getPlatformProxy>>, env: any, handle: any, sha: any
+let sent: string[] = []
+beforeAll(async () => {
+  mf = await getPlatformProxy({ persist: false })
+  env = { ...(mf.env as object), ALLOWED_DOMAIN: 'x', ADMIN_EMAILS: '' }
+  // Loaded by name so the app's type check doesn't pull in the server, which has its own.
+  const at = '../server/'
+  ;({ handle } = await import(at + 'index.ts')); ({ sha } = await import(at + 'http.ts'))
+  await migrate(env.DB)
+})
+afterAll(() => mf.dispose())
+afterEach(() => vi.unstubAllGlobals())
+beforeEach(async () => {
+  sent = []
+  for (const t of ['items', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const who of ['asha', 'ravi']) {
+    await env.DB.prepare('INSERT INTO users VALUES (?1, ?1, ?1, 0)').bind(who).run()
+    await env.DB.prepare('INSERT INTO sessions VALUES (?, ?, ?)').bind(await sha(who), who, Date.now()).run()
+  }
+  as('asha')
+})
+const ask = (who: string, method: string, body?: unknown, path = '/api/account'): Promise<Response> => {
+  if (body) sent.push(JSON.stringify(body))
+  return handle(new Request(SITE + path, { method, headers: { cookie: `__Host-cg_session=${who}`, origin: SITE }, ...(body ? { body: JSON.stringify(body) } : {}) }), env, createLocalJWKSet({ keys: [] }))
+}
+const as = (who: string) => vi.stubGlobal('fetch', (path: string, init: RequestInit) => ask(who, init.method!, init.body ? JSON.parse(init.body as string) : undefined, path))
+let n = 0
+const device = () => new CgDb(`d${n++}`)
+const course = (id: string, code: string, more: Partial<Course> = {}): Course => ({ id, code, title: code, units: 3, sem: '2-1', grade: null, order: 1, ...more })
+const quiz = (id: string, more: Partial<Eval> = {}): Eval => ({ id, kind: 'Quiz', code: 'CS F213', title: 'Quiz 1', date: '2027-02-14', start: '16:00', end: '', place: '', note: '', link: '', seatLink: '', alerts: [60], ...more })
+const marks = { parts: [{ id: 'm', kind: 'Midsem', name: 'Midsem', weight: 40, best: 1, items: [{ id: 'm1', name: 'Midsem', out: 60, got: 51.5, guess: false, average: null }] }] } as unknown as Course['marks']
+
+it('brings courses, sections, evals and profile to a new device, but never grades or marks', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.bulkPut([course('a', 'CS F213', { grade: 'A-', expected: 'B', marks, picks: { L: 2 } }), course('b', 'MATH F211', { sem: '2-2' })])
+  await phone.evals.put(quiz('q'))
+  const profile = { nick: 'Ash', be: 'A7', msc: '', bitsId: '', joined: 2025, done: true, alerts: [60] }
+  await phone.settings.bulkPut([{ key: 'profile', value: profile }, { key: 'target', value: '9.31' }])
+  await syncAccount(phone)
+  await syncAccount(laptop)
+  expect(await laptop.courses.toArray()).toEqual([course('a', 'CS F213', { picks: { L: 2 } }), course('b', 'MATH F211', { sem: '2-2' })])
+  expect(await laptop.evals.toArray()).toEqual([quiz('q')])
+  expect((await laptop.settings.get('profile'))!.value).toEqual(profile)
+  expect((await laptop.settings.get('sem'))!.value).toBe('2-2')
+  const held = JSON.stringify([(await env.DB.prepare('SELECT * FROM items').all()).results, sent])
+  expect(held).not.toMatch(/grade|marks|expected|A-|51\.5|9\.31|got/)
+  expect(await hasChanges(phone)).toBe(false)
+})
+it('the server refuses anything with a grade, a mark or an unknown field', async () => {
+  const body = { code: 'CS F213', title: 'x', units: 3, sem: '2-1', order: 1 }
+  const put = async (items: unknown) => (await ask('asha', 'PUT', { items })).status
+  for (const bad of [{ grade: 'A' }, { grade: null }, { marks }, { expected: 'B' }, { cgpa: 9 }, { picks: { L: 1, got: 5 } }, { sem: '9-9' }]) expect(await put([{ kind: 'course', id: 'a', body: { ...body, ...bad } }])).toBe(400)
+  expect(cleanItem({ kind: 'eval', id: 'q', body: { ...quiz('q'), got: 5 } })).toBeNull()
+  expect(await put([{ kind: 'grade', id: 'a', body: {} }])).toBe(400)
+  expect(await put([{ kind: 'course', id: 'a', body }])).toBe(200)
+  expect((await ask('nobody', 'GET')).status).toBe(401)
+})
+it('carries changes both ways, and a change made here isn’t undone by an older one', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.bulkPut([course('a', 'CS F213', { grade: 'B', marks }), course('b', 'MATH F211')])
+  await syncAccount(phone); await syncAccount(laptop)
+  await laptop.courses.update('a', { picks: { L: 3 } })
+  await laptop.courses.delete('b')
+  await syncAccount(laptop)
+  await phone.courses.update('a', { units: 4 })
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await phone.courses.toArray()).toEqual([course('a', 'CS F213', { grade: 'B', marks, units: 4 })])
+  expect(await laptop.courses.toArray()).toEqual([course('a', 'CS F213', { units: 4 })])
+})
+it('removing a course elsewhere never removes a grade from this device', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.bulkPut([course('a', 'CS F213', { grade: 'A' })])
+  await syncAccount(phone); await syncAccount(laptop)
+  await laptop.courses.clear()
+  await syncAccount(laptop); await syncAccount(phone); await syncAccount(phone); await syncAccount(laptop)
+  expect(await phone.courses.count()).toBe(1)
+  expect(await laptop.courses.count()).toBe(0)
+  // Undone on the laptop, so they're joined again.
+  await laptop.courses.put(course('a', 'CS F213', { units: 5 }))
+  await syncAccount(laptop); await syncAccount(phone)
+  expect(await phone.courses.toArray()).toEqual([course('a', 'CS F213', { grade: 'A', units: 5 })])
+})
+it('joins the same course or eval added on two devices, and keeps its grade and photos', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.put(course('a', 'CS F213')); await phone.evals.put(quiz('p'))
+  await syncAccount(phone)
+  await laptop.courses.put(course('z', 'cs f213', { grade: 'A' })); await laptop.evals.put(quiz('l'))
+  await laptop.files.put({ id: 'f', evalId: 'l', role: 'notice', name: 'n', blob: new Blob() })
+  await syncAccount(laptop)
+  expect(await laptop.courses.toArray()).toEqual([course('a', 'CS F213', { grade: 'A' })])
+  expect((await laptop.evals.toArray()).map((e) => e.id)).toEqual(['p'])
+  expect((await laptop.files.toArray())[0]!.evalId).toBe('p')
+  // Importing a sheet gives every course a new id.
+  await phone.courses.clear(); await phone.courses.put(course('new', 'CS F213', { grade: 'B' }))
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.courses.toArray()).toEqual([course('new', 'CS F213', { grade: 'A' })])
+  expect(await hasChanges(laptop)).toBe(false)
+})
+it('signing out and in again keeps one copy, and accounts never mix', async () => {
+  const phone = device()
+  await phone.courses.put(course('a', 'CS F213', { grade: 'A' }))
+  await syncAccount(phone); await forgetAccount(phone); await syncAccount(phone)
+  expect(await phone.courses.toArray()).toEqual([course('a', 'CS F213', { grade: 'A' })])
+  as('ravi')
+  const other = device()
+  await syncAccount(other)
+  expect(await other.courses.count()).toBe(0)
+})
+it('sends a big account in pieces, and deleting it erases everything', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.evals.bulkPut(Array.from({ length: 230 }, (_, i) => quiz(`q${i}`, { title: `Quiz ${i}`, note: 'न'.repeat(200) })))
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.evals.count()).toBe(230)
+  expect((await ask('asha', 'DELETE')).status).toBe(200)
+  expect((await ask('asha', 'GET')).status).toBe(401)
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM items').first('n')).toBe(0)
+})

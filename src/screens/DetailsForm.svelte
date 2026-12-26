@@ -1,6 +1,6 @@
 <script lang="ts">
   import { EXAMS, KINDS, MAX_COURSES, spaced, yearNow, yearText, type Details } from '../core/resources'
-  import { branchesOf } from '../core/branches'
+  import { BRANCHES, branchesOf } from '../core/branches'
   import { loadCatalog, search, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
   /** What every upload has to say about itself. The same form is used to fix one later. */
@@ -15,9 +15,8 @@
   const add = (c: string) => { d.courses = [...chosen, c]; q = '' }
   const under = $derived.by(() => {
     if (!chosen.length) return ''
-    const first = chosen.every((c) => /^[A-Z]+[A-Z]1/.test(c))
     const names = [...new Set(chosen.flatMap((c) => branchesOf(c).map((b) => b[1])))]
-    return first ? 'every branch, as a first-year course' : names.join(', ')
+    return names.length === BRANCHES.length ? 'every branch' : names.length > 4 ? `${names.length} branches, including ${names.slice(0, 2).join(' and ')}` : names.join(', ')
   })
   const now = yearNow(new Date())
   const years = Array.from({ length: 12 }, (_, i) => now - i)

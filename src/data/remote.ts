@@ -3,6 +3,7 @@ import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
 import type { Details, Handled, Resource, ResourceChange, State } from '../core/resources'
 import type { Marks } from '../core/marks'
+import type { MyReview, QueuedReview, Review, ReviewBody } from '../core/reviews'
 import type { SharedEval, SharedPost } from '../core/shared'
 import type { CgDb } from './db'
 
@@ -13,10 +14,10 @@ export class RemoteError extends Error {
   constructor(readonly status: number, message: string, /** anything else the server said */ readonly more: any = {}) { super(message) }
 }
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, extra: RequestInit = {}): Promise<T> {
   let r: Response
   try {
-    r = await fetch(`/api/${path}`, { method, ...(body === undefined ? {} : body instanceof Blob ? { body } : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
+    r = await fetch(`/api/${path}`, { ...extra, method, ...(body === undefined ? {} : body instanceof Blob ? { body } : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
   } catch {
     throw new RemoteError(0, 'You’re offline. Try again when you’re connected.')
   }
@@ -28,6 +29,8 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 /** Send the browser here to sign in. It comes back to /?signin=ok, wrong-account, cancelled or failed. */
 export const SIGN_IN = '/api/auth/start'
 export const me = () => call<Me>('GET', 'me')
+/** Removes everything the server holds about you and signs out every device. */
+export const deleteAccount = () => call<{}>('DELETE', 'account')
 export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
 export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
 export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
@@ -55,11 +58,23 @@ export async function addFile(d: Details, file: FileFacts, bytes: Uint8Array, di
   return call<Handled>('PUT', `resources/${id}/file`, new Blob([bytes as BlobPart], { type: 'application/pdf' }))
 }
 export const editResource = (r: Resource, d: Details) => call<Handled>('PUT', `resources/${r.id}`, { ...d, version: r.version })
-export const decide = (r: Resource, state: Exclude<State, 'waiting'>, reason = '') => call<Handled>('PUT', `resources/${r.id}/state`, { state, reason, version: r.version })
+export const decideResource = (r: Resource, state: Exclude<State, 'waiting'>, reason = '') => call<Handled>('PUT', `resources/${r.id}/state`, { state, reason, version: r.version })
 export const withdraw = (r: Resource) => call<{}>('DELETE', `resources/${r.id}`)
 export const reportResource = (id: string, reason: string) => call<{}>('POST', `resources/${id}/flags`, { reason })
 export const resourceReports = (id: string) => call<{ reason: string; at: number }[]>('GET', `resources/${id}/flags`)
 export const fileUrl = (r: Resource) => r.url ?? `/api/resources/${r.id}/file`
+/** Proof that this phone was given a pass for a course. It never says whose phone. */
+export interface Proof { course: string; secret: string; pass: string }
+export const passes = (l: { course: string; blinded: string }[]) => call<{ course: string; stamped: string | null }[]>('POST', 'reviews/passes', { passes: l })
+/** Sent without the sign-in cookie, so the server isn't told who is writing. Never add anything here that says. */
+const unsigned = <T>(path: string, body: unknown) => call<T>('POST', `reviews/${path}`, body, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+export const writeReview = (p: Proof, r: ReviewBody) => unsigned<{ review: MyReview }>('write', { ...r, ...p })
+export const myReview = (p: Proof) => unsigned<{ review: MyReview | null }>('mine', p)
+export const removeReview = (p: Proof) => unsigned<{}>('remove', p)
+export const reviewsOf = (course: string) => call<{ reviews: Review[]; few: boolean }>('GET', `reviews/of/${encodeURIComponent(course)}`)
+export const reportReview = (id: string, reason: string) => call<{}>('POST', `reviews/${id}/report`, { reason })
+export const reviewQueue = () => call<QueuedReview[]>('GET', 'reviews')
+export const decide = (r: QueuedReview, choice: 'approve' | 'reject' | 'hide' | 'keep', why = '') => call<{}>('POST', `reviews/${r.id}/decide`, { choice, version: r.version, why })
 
 /** Fetches what changed since last time and keeps it on the device, so it's there offline. */
 export async function sync(db: CgDb): Promise<void> {
@@ -99,6 +114,9 @@ export async function sync(db: CgDb): Promise<void> {
 /** Shared posts go. Grades and your own evals stay. */
 export async function signOut(db: CgDb): Promise<void> {
   await call('POST', 'auth/signout')
+  await forget(db)
+}
+export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
