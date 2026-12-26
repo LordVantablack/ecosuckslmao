@@ -51,5 +51,11 @@ export function readEvals(text: string): Eval[] {
   return Array.isArray(l) ? l.slice(0, 1000).flatMap((x) => cleanEval(x) ?? []) : []
 }
 
+/** What a backup holds, to show before opening it. Read it with readBackup first, which checks it. */
+export function aboutBackup(text: string, courses: Course[]): { savedAt: Date | null; courses: number; marks: number } {
+  const at = new Date(JSON.parse(text)?.savedAt)
+  return { savedAt: isNaN(+at) ? null : at, courses: courses.length, marks: courses.filter((c) => c.marks).length }
+}
+
 /** Some courses carry half units. */
 export { units as validUnits } from '../core/account'

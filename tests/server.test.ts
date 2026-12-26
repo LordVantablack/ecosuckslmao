@@ -147,6 +147,23 @@ it('a president covers a year with no rep, only in their branch and only until s
   await vanta('DELETE', 'roles', { email: `prez@${DOMAIN}`, role: 'president', value: 'CS' })
   expect([await held(), await tries()]).toEqual([[], [403, 403, 403, 403]])
 })
+it('the owner can read one branch’s log, and a president only ever their own', async () => {
+  const { vanta, prez, student } = await cast()
+  await vanta('POST', 'roles', { email: `e@${DOMAIN}`, role: 'president', value: 'EEE' })
+  const seen = async (who: typeof prez, q = '') => [...new Set((await who('GET', `log${q}`)).data.log.map((l: any) => l.branch))]
+  // The log can't be emptied, so other tests' entries are here too.
+  expect(await seen(vanta)).toEqual(expect.arrayContaining(['CS', 'EEE']))
+  expect(await seen(vanta, '?branch=EEE')).toEqual(['EEE'])
+  expect(await seen(prez, '?branch=EEE')).not.toContain('EEE')
+  expect((await student('GET', 'log?branch=CS')).status).toBe(403)
+})
+it('shows whose address it is only to people who can pick someone', async () => {
+  const { prez, student } = await cast()
+  const ask = (who: typeof prez, email: string) => who('GET', `roles/name?email=${encodeURIComponent(email)}`)
+  expect((await ask(prez, `Student@${DOMAIN} `)).data).toEqual({ name: 'student' })
+  expect((await ask(prez, `new@${DOMAIN}`)).data).toEqual({ name: null })
+  expect((await ask(student, `prez@${DOMAIN}`)).status).toBe(403)
+})
 it('logs every change, only when it happened, and nobody can edit the log', async () => {
   const { vanta, prez, student } = await cast()
   const { data: p } = await prez('POST', 'posts', quiz)
