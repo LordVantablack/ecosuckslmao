@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { canApproveUploads } from '../core/roles'
   import { cleanDetails, cleanLink, hostOf, sizeText, type Details } from '../core/resources'
   import { RemoteError, addFile, addLink } from '../data/remote'
   import { store } from '../data/store.svelte'
@@ -56,14 +55,13 @@
     i.sending = false
   }
   async function sendAll() { for (const i of [...items]) if (!i.alike) await send(i) }
-  const direct = $derived(!!store.me && items.every((i) => i.d.courses?.length && i.d.courses.every((c) => canApproveUploads(store.me!, c))))
 </script>
 
 <Page title="Add notes or papers" {onclose}>
-  {#if sent}<p role="status" class="done">Sent {sent}. {sent === 1 ? 'It shows' : 'They show'} up for everyone once approved. You can follow {sent === 1 ? 'it' : 'them'} under Your uploads.</p>{/if}
+  {#if sent}<p role="status" class="done">Added {sent}. Everyone signed in can see {sent === 1 ? 'it' : 'them'} now. To take one back, tap About next to it.</p>{/if}
   <div class="stack">
     <label class={['btn main pick', busy && 'off']}>{busy || 'Choose PDFs or photos'}<input id="up-files" type="file" multiple accept=".pdf,application/pdf,image/*" disabled={!!busy} onchange={(e) => choose(e.currentTarget)} /></label>
-    <p class="small soft">Up to 10 MB each. Big scans are shrunk on your phone first. Photos picked together become one PDF, in order. Whoever approves it sees your name. Other students don’t.</p>
+    <p class="small soft">Up to 10 MB each. Big scans are shrunk on your phone first. Photos picked together become one PDF, in order. Whoever looks after the course can see who added it. Other students can’t.</p>
     <form class="link" onsubmit={addUrl}><input id="up-link" bind:value={link} inputmode="url" autocomplete="off" aria-label="Or paste a link" placeholder="Or paste a link, like Google Drive" /><button class="btn" disabled={!link.trim()}>Add</button></form>
     {#if linkError}<p role="alert" class="err">{linkError}</p>{/if}
     {#each failed as f}<p role="alert" class="err"><b>{f.name}</b>: {f.error}</p>{/each}
@@ -80,7 +78,7 @@
       {#if i.sending}<p role="status" class="soft">Sending…</p>{/if}
     </section>
   {/each}
-  {#if items.length}<button class="btn main" disabled={!!busy || items.some((i) => i.sending)} onclick={sendAll}>{direct ? 'Publish' : 'Send for approval'}{items.length > 1 ? ` (${items.length})` : ''}</button>{/if}
+  {#if items.length}<button class="btn main" disabled={!!busy || items.some((i) => i.sending)} onclick={sendAll}>Add for everyone{items.length > 1 ? ` (${items.length})` : ''}</button>{/if}
 </Page>
 
 <style>

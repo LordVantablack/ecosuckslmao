@@ -276,28 +276,30 @@ async function people() {
 }
 const actions = async () => (await env.DB.prepare('SELECT action, name FROM log ORDER BY id').all()).results.map((r: any) => `${r.name} ${r.action}`)
 
-it('a student’s PDF waits for approval, and only then can everyone open it', async () => {
+it('an upload that passes the checks is open to everyone signed in, and only its managers see who sent it', async () => {
   const p = await people()
   const from = (await actions()).length
   const { status, data: r } = await p.upload(pdf('one'), {}, { terms: 'Heap <script> heap' })
-  expect([status, r]).toMatchObject([200, { state: 'waiting', mine: true, courses: ['CSF363'], pages: 2, terms: 'heap script heap' }])
-  expect((await p.other('GET', 'resources')).data.resources).toEqual([])
-  expect((await p.get(p.otherCookie)(r.id)).status).toBe(404)
-  expect((await p.get(p.cookie)(r.id)).status).toBe(200)
-  expect((await p.student('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).status).toBe(403)
-  const seen = (await p.prez('GET', 'resources/handled')).data
-  expect(seen.waiting.map((x: any) => [x.id, x.by])).toEqual([[r.id, 'student']])
-  expect((await p.other('GET', 'resources/handled')).data).toEqual({ mine: [], waiting: [], reported: [], gone: [] })
-  expect((await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).data.state).toBe('live')
+  expect([status, r]).toMatchObject([200, { state: 'live', mine: true, courses: ['CSF363'], pages: 2, terms: 'heap script heap' }])
   const list = (await p.other('GET', 'resources')).data
   expect(list.resources).toHaveLength(1)
   expect(JSON.stringify(list)).not.toMatch(/student|same|sha/)
+  expect((await p.prez('GET', 'resources')).data.resources[0].by).toBe('student')
+  expect((await p.other('GET', 'resources/handled')).data).toEqual({ mine: [], reported: [], gone: [] })
   const file = await p.get(p.otherCookie)(r.id)
   expect(new Uint8Array(await file.arrayBuffer())).toEqual(pdf('one'))
   expect(file.headers.get('content-type')).toBe('application/pdf')
   expect(file.headers.get('content-disposition')).toBe('inline; filename="CS F363 Midsem paper, 2025-26 Sem 1.pdf"')
   expect((await send(`/api/resources/${r.id}/file`)).status).toBe(401)
-  expect((await actions()).slice(from)).toEqual(['prez resource.approve'])
+  // only whoever sent it can take it back, and phones that have it are told to drop it
+  expect((await p.other('DELETE', `resources/${r.id}`)).status).toBe(403)
+  expect((await p.prez('DELETE', `resources/${r.id}`)).status).toBe(403)
+  expect((await p.student('DELETE', `resources/${r.id}`)).status).toBe(200)
+  expect((await p.other('GET', `resources?since=${list.next}`)).data.resources).toEqual([{ id: r.id, deleted: true }])
+  expect(await env.FILES.get(r.id)).toBeNull()
+  expect((await p.student('GET', 'resources/handled')).data.mine).toEqual([])
+  expect((await actions()).slice(from)).toEqual([]) // nobody's own uploads are logged
+  expect((await p.upload(pdf('one'))).status).toBe(200)
 })
 it('blocks repeat files and links, however they come back', async () => {
   const p = await people()
@@ -309,14 +311,14 @@ it('blocks repeat files and links, however they come back', async () => {
     await p.upload(pdf('big original')),
   ]
   expect(again.map((r) => r.status)).toEqual([409, 409, 409])
-  expect(again[0]!.data.error).toBe('Already sent, and waiting for approval: CS F363 Midsem paper, 2025-26 Sem 1.')
+  expect(again[0]!.data.error).toBe('Already here: CS F363 Midsem paper, 2025-26 Sem 1.')
   const near = await p.upload(pdf('re-saved'), {}, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })
   expect([near.status, near.data.alike]).toEqual([409, true])
   // another year's handout can be nearly the same, so only a perfect match is questioned
   expect((await p.upload(pdf('last year'), { year: 2024 }, { sketch: [...numbers(5).slice(0, 13), ...numbers(9).slice(13)] })).status).toBe(200)
   expect((await p.upload(pdf('re-saved'), { different: true }, { sketch: numbers(5) })).status).toBe(200)
   const link = { ...paper, url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing' }
-  expect((await p.student('POST', 'resources', link)).data).toMatchObject({ state: 'waiting' })
+  expect((await p.student('POST', 'resources', link)).data).toMatchObject({ state: 'live' })
   expect((await p.student('POST', 'resources', { ...link, url: 'drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUv' })).status).toBe(409)
   expect((await p.student('POST', 'resources', { ...link, url: 'javascript:alert(1)' })).status).toBe(400)
 })
@@ -339,52 +341,76 @@ it('stops before the free storage runs out, and frees space a month after a remo
   const { tidy } = await import('../server/resources' as string)
   env.FILE_LIMIT_MB = '0.00005'
   try {
-    const r = await p.upload(pdf('fits'), {}, {}, p.prez, p.chief)
-    expect(r.data.state).toBe('live') // people who can approve publish straight away
+    const r = await p.upload(pdf('fits'))
     const full = await p.upload(pdf('does not fit any more'))
     expect([full.status, full.data.error]).toEqual([507, expect.stringContaining('Storage is full')])
     expect((await p.student('POST', 'resources', { ...paper, url: 'site.com/a' })).status).toBe(200)
     expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', version: 1 })).status).toBe(400)
     await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', reason: 'Wrong course', version: 1 })
-    expect((await p.other('GET', 'resources?since=1')).data.resources).toEqual([{ id: r.data.id, deleted: true }])
+    expect((await p.other('GET', 'resources?since=1')).data.resources).toContainEqual({ id: r.data.id, deleted: true })
     await tidy(env, now + 29 * DAY)
-    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', version: 2 })).data.state).toBe('live')
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', version: 2 })).status).toBe(400) // needs a reason
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', reason: 'It was right', version: 2 })).data.state).toBe('live')
     await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', reason: 'Wrong course', version: 3 })
     await tidy(env, now + 31 * DAY)
     expect(await env.FILES.get(r.data.id)).toBeNull()
-    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', version: 4 })).status).toBe(410)
+    expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', reason: 'x', version: 4 })).status).toBe(410)
     expect((await p.upload(pdf('fits now'))).status).toBe(200)
   } finally { delete env.FILE_LIMIT_MB }
 })
-it('approvers fix details, handle reports and stay within their courses', async () => {
+it('reps and presidents fix details, handle reports and stay within their courses', async () => {
   const p = await people()
+  const from = (await actions()).length
   const { data: r } = await p.upload(pdf('a'))
   const { data: m } = await p.upload(pdf('b'), { courses: ['MATH F211'] })
-  expect((await p.prez('GET', 'resources/handled')).data.waiting.map((x: any) => x.id)).toEqual([r.id])
-  expect((await p.prez('PUT', `resources/${m.id}/state`, { state: 'live', version: 1 })).status).toBe(403)
+  const state = (id: string, x: object, who = p.prez) => who('PUT', `resources/${id}/state`, x)
+  expect((await state(m.id, { state: 'removed', reason: 'x', version: 1 })).status).toBe(403)
+  expect((await state(r.id, { state: 'removed', reason: 'x', version: 1 }, p.student)).status).toBe(403)
   expect((await p.prez('PUT', `resources/${r.id}`, { ...paper, courses: ['MATH F211'], version: 1 })).status).toBe(403)
-  expect((await p.prez('PUT', `resources/${r.id}`, { ...paper, exam: 'Compre', version: 1 })).data).toMatchObject({ exam: 'Compre', version: 2, state: 'waiting' })
-  expect((await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 1 })).status).toBe(409)
-  await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 2 })
+  expect((await p.prez('PUT', `resources/${r.id}`, { ...paper, exam: 'Compre', version: 1 })).data).toMatchObject({ exam: 'Compre', version: 2, state: 'live' })
   await p.other('POST', `resources/${r.id}/flags`, { reason: 'pages missing' })
   expect((await p.prez('GET', `resources/${r.id}/flags`)).data).toMatchObject([{ reason: 'pages missing' }])
   expect((await p.other('GET', `resources/${r.id}/flags`)).status).toBe(403)
   expect((await p.prez('GET', 'resources/handled')).data.reported).toHaveLength(1)
-  await p.prez('PUT', `resources/${r.id}/state`, { state: 'live', version: 3 })
+  expect((await state(r.id, { state: 'live', version: 1 })).status).toBe(409)
+  await state(r.id, { state: 'live', version: 2 }) // it's fine
   expect((await p.prez('GET', 'resources/handled')).data.reported).toEqual([])
-  expect((await p.other('DELETE', `resources/${m.id}`)).status).toBe(403)
-  expect((await p.student('DELETE', `resources/${m.id}`)).status).toBe(200)
-  expect(await env.FILES.get(m.id)).toBeNull()
-  await expect(env.DB.prepare("DELETE FROM log").run()).rejects.toThrow(/permanent/)
+  await state(r.id, { state: 'removed', reason: 'Blurry', version: 3 })
+  expect((await p.get(p.otherCookie)(r.id)).status).toBe(404)
+  expect((await p.student('GET', 'resources/handled')).data.mine.find((x: any) => x.id === r.id)).toMatchObject({ state: 'removed', reason: 'Blurry' })
+  // sending it again doesn't undo that
+  expect((await p.upload(pdf('a'))).data.error).toMatch(/^This was taken down before: Blurry\. If that’s wrong, ask whoever looks after CS F363/)
+  expect((await state(r.id, { state: 'live', reason: 'Readable after all', version: 4 })).data.state).toBe('live')
+  expect((await actions()).slice(from)).toEqual(['prez resource.edit', 'prez resource.keep', 'prez resource.remove', 'prez resource.restore'])
+  expect((await env.DB.prepare('SELECT detail FROM log ORDER BY id DESC LIMIT 1').first()).detail).toBe('Readable after all')
 })
-
-it('deleting an account erases uploads that aren’t public', async () => {
+it('stops one person filling the storage, and lets them make room', async () => {
   const p = await people()
-  const { data: a } = await p.upload(pdf('public'))
-  await p.prez('PUT', `resources/${a.id}/state`, { state: 'live', version: 1 })
-  const { data: b } = await p.upload(pdf('waiting'))
+  const big = async (size: number, n: number, who = p.student) => who('POST', 'resources', { ...paper, file: { sha: await hash(pdf(String(n))), size } })
+  const { data: r } = await p.upload(pdf('real'))
+  await env.DB.prepare('UPDATE resources SET size = 295000000 WHERE id = ?').bind(r.id).run()
+  expect((await big(6e6, 1)).data.error).toMatch(/^You’ve used 295\.0 MB of your 300\.0 MB/)
+  expect((await big(6e6, 1, p.other)).status).toBe(200)
+  await p.student('DELETE', `resources/${r.id}`)
+  expect((await big(6e6, 2)).status).toBe(200)
+})
+it('publishes what was still waiting when approval ended', async () => {
+  const p = await people()
+  const { data: a } = await p.upload(pdf('live already'))
+  const { data: b } = await p.upload(pdf('b')), { data: c } = await p.upload(pdf('c'))
+  await env.DB.prepare("UPDATE resources SET state = 'waiting', seq = NULL WHERE id IN (?, ?)").bind(b.id, c.id).run()
+  const { readFileSync } = await import('node:fs')
+  for (const q of readFileSync('server/migrations/0014_open_uploads.sql', 'utf8').replace(/--.*$/gm, '').split(';')) if (q.trim()) await env.DB.prepare(q).run()
+  const { resources, next } = (await p.other('GET', 'resources')).data
+  expect(resources.map((x: any) => x.id).sort()).toEqual([a.id, b.id, c.id].sort())
+  expect(next).toBe(3)
+})
+it('deleting an account keeps shared uploads, and erases ones that were taken down', async () => {
+  const p = await people()
+  const { data: a } = await p.upload(pdf('public')), { data: b } = await p.upload(pdf('bad'))
+  await p.prez('PUT', `resources/${b.id}/state`, { state: 'removed', reason: 'Wrong', version: 1 })
   expect((await p.student('DELETE', 'account')).status).toBe(200)
   expect(await env.FILES.get(b.id)).toBeNull()
-  expect((await p.prez('GET', 'resources/handled')).data.waiting).toEqual([])
+  expect((await p.other('GET', 'resources?since=2')).data.resources).toEqual([{ id: b.id, deleted: true }])
   expect((await p.get(p.otherCookie)(a.id)).status).toBe(200)
 })

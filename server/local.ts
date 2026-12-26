@@ -14,7 +14,7 @@ const PEOPLE = {
   president: { name: 'CS president', note: 'Looks after CS third year, and picks the two reps' },
   rep2: { name: 'Second-year rep', note: 'Only once the president adds rep2@goa.bits-pilani.ac.in' },
   rep1: { name: 'First-year rep', note: 'Only once the president adds rep1@goa.bits-pilani.ac.in' },
-  student: { name: 'Student', note: 'Can read, report mistakes, and send notes and papers for approval' },
+  student: { name: 'Student', note: 'Can read, report mistakes, and add notes and papers' },
   outsider: { name: 'Outsider', note: 'Not a BITS account, so sign-in should be refused' },
 }
 const google = generateLater()

@@ -9,7 +9,7 @@ import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import { refresh } from './push'
 import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
-import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, writeReview, type Handling, type Me } from './remote'
+import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, post, remove, removeReview, removeScheme, shareScheme, signOut, sync, withdraw, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
@@ -24,8 +24,8 @@ class Store {
   schemes = $state.raw<SharedScheme[]>([])
   /** Handouts, notes and papers for every course, so searching them works offline. */
   resources = $state.raw<Resource[]>([])
-  /** Your own uploads, and any you can approve or fix. Fetched when a screen needs it. */
-  handling = $state.raw<Handling>({ mine: [], waiting: [], reported: [], gone: [] })
+  /** Your own uploads, and any reported or taken down that you can deal with. Fetched when a screen needs it. */
+  handling = $state.raw<Handling>({ mine: [], reported: [], gone: [] })
   /** Who's signed in. Kept on the device, so it's known offline too. pull() refreshes it. */
   me = $state.raw<Me | null>(null)
   /** Name, branch and so on, the same on every device. `done` says setup is finished. */
@@ -217,7 +217,7 @@ class Store {
     this.shared = []
     this.schemes = []
     this.resources = []
-    this.handling = { mine: [], waiting: [], reported: [], gone: [] }
+    this.handling = { mine: [], reported: [], gone: [] }
   }
   /** Shares how a course is marked, from your own tracker. Throws a RemoteError fit to show. */
   async share(c: Course) {
@@ -236,17 +236,19 @@ class Store {
     if (this.saving) await db.schemes.delete(s.course).catch(() => {})
   }
   async loadHandling() { this.handling = await handled() }
-  /** Runs a change to a resource, shows its result at once, and refreshes the approval lists. Throws a RemoteError fit to show. */
-  async handle(run: () => Promise<Handled | {}>): Promise<Handled | null> {
-    const out = await this.#fresh(run)
-    const r = 'state' in out ? out : null
-    if (r) {
-      const { state, reason, by, mine, ...plain } = r
-      this.resources = [...this.resources.filter((x) => x.id !== r.id), ...(state === 'live' ? [plain] : [])]
-      if (this.saving) await Promise.resolve(state === 'live' ? db.resources.put(plain) : db.resources.delete(r.id)).catch(() => {})
-    }
+  /** Runs a change to a resource, shows its result at once, and refreshes those lists. Throws a RemoteError fit to show. */
+  async handle(run: () => Promise<Handled>): Promise<void> {
+    const { state, reason, mine, ...plain } = await this.#fresh(run)
+    this.resources = [...this.resources.filter((x) => x.id !== plain.id), ...(state === 'live' ? [plain] : [])]
+    if (this.saving) await Promise.resolve(state === 'live' ? db.resources.put(plain) : db.resources.delete(plain.id)).catch(() => {})
     await this.loadHandling().catch(() => {})
-    return r
+  }
+  /** Takes back your own upload. Throws a RemoteError fit to show. */
+  async takeBack(r: Resource) {
+    await this.#fresh(() => withdraw(r))
+    this.resources = this.resources.filter((x) => x.id !== r.id)
+    if (this.saving) await db.resources.delete(r.id).catch(() => {})
+    await this.loadHandling().catch(() => {})
   }
   /** If someone else got there first, fetches their version before passing the error on. */
   async #fresh<T>(run: () => Promise<T>): Promise<T> {
