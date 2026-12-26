@@ -68,7 +68,7 @@ export async function finishSignIn(req: Request, env: Env, keys: JWTVerifyGetKey
 }
 
 /** Who is asking, plus a fresh cookie when theirs is due for renewal. */
-export async function whoIs(req: Request, env: Env, now: number): Promise<{ user: User; renew?: string }> {
+export async function whoIs(req: Request, env: Env, now: number): Promise<{ user: User; session: string; renew?: string }> {
   const t = cookie(req, SESSION)
   const hash = t && (await sha(t))
   const row = hash && (await env.DB.prepare('SELECT u.id, u.email, u.name, s.renewed_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.renewed_at >= ?')
@@ -77,9 +77,9 @@ export async function whoIs(req: Request, env: Env, now: number): Promise<{ user
   const { results } = await env.DB.prepare('SELECT kind, value FROM grants WHERE email = ?').bind(row.email).all<Grant>()
   const admins = (env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
   const user = { id: row.id, email: row.email, name: row.name, admin: admins.includes(row.email), grants: results }
-  if (now - row.renewed_at < RENEW) return { user }
+  if (now - row.renewed_at < RENEW) return { user, session: hash }
   await env.DB.prepare('UPDATE sessions SET renewed_at = ? WHERE hash = ?').bind(now, hash).run()
-  return { user, renew: sessionCookie(t) }
+  return { user, session: hash, renew: sessionCookie(t) }
 }
 
 export async function signOut(req: Request, env: Env): Promise<string> {

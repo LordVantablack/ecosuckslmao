@@ -35,10 +35,12 @@ Midsems and compres come from the timetable automatically. Anything added by han
 ## Server
 - Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
 - Admins (`ADMIN_EMAILS`) appoint people for a branch (`CS`) or one course (`MATH F211`).
-- Phones download every changed post and pick out their own courses, so the server doesn't know who takes what.
+- Phones download every changed post and pick out their own courses, so the server only learns someone's courses if they turn notifications on.
 - For screens: `src/data/remote.ts` has sign-in, sync, post, edit, remove and flag. `withShared` in `src/core/shared.ts` joins shared posts with your own evals. No screen uses them yet.
-- Not built: push notifications, file uploads for shared posts.
-- To deploy: create the D1 database, put its id and `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, set `ADMIN_EMAILS` as a secret, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
+- Notifications (`server/notify.ts`): a new, moved or removed eval is announced 2 minutes later, so a typo fixed in that time is never sent. Reminders run every 5 minutes, and cover timetable exams too. Jobs of up to 45 phones go through a queue to fit the free plan.
+- For screens: `src/data/push.ts` has `pushState`, `turnOn`, `refresh` and `turnOff`. `pushKey` comes from `me()`. A tapped notification opens `/?eval=<id>`, or posts `{ type: 'open', url }` to the app if it's already open. No screen handles that yet.
+- Not built: file uploads for shared posts.
+- To deploy: create the D1 database and the `cg-jobs` queue, run `node scripts/push-keys.mjs`, fill in `wrangler.jsonc`, set `ADMIN_EMAILS` and `VAPID_PRIVATE_KEY` as secrets, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 
 ## Marks
 `src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.

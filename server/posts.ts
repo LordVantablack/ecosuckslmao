@@ -3,6 +3,7 @@ import { cleanEval, type Eval } from '../src/core/evals'
 import type { SharedPost } from '../src/core/shared'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
+import { announceSoon, startsAt } from './notify'
 
 const CODE = /^([A-Z]{2,5})[A-Z]\d{3}[A-Z]*(-\d)?$/
 /** 'CSF213' belongs to branch 'CS'. */
@@ -35,7 +36,7 @@ function read(x: any, id: string, u: User) {
   if (!canPost(u, course)) throw new Fail(403, `You can’t post for ${e.code}.`)
   if (e.exam && !e.exam.startsWith(`${course}:${e.kind}:`)) throw new Fail(400, 'That exam belongs to a different course.')
   const { id: _, alerts: __, exam, ...body } = e // alerts are each student's own choice
-  return { course, exam: exam ?? null, body: JSON.stringify({ ...body, alerts: [], ...(exam ? { exam } : {}) }) }
+  return { course, starts: startsAt(e), exam: exam ?? null, body: JSON.stringify({ ...body, alerts: [], ...(exam ? { exam } : {}) }) }
 }
 
 const NEXT = '(SELECT COALESCE(MAX(seq), 0) + 1 FROM posts)'
@@ -53,8 +54,9 @@ const clash = (err: unknown): never => {
 export async function addPost(env: Env, u: User, x: any, now: number) {
   const id = crypto.randomUUID()
   const p = read(x, id, u)
-  await env.DB.prepare(`INSERT INTO posts (id, seq, version, course, body, exam, created_by, created_at, updated_by, updated_at) VALUES (?1, ${NEXT}, 1, ?2, ?3, ?4, ?5, ?6, ?5, ?6)`)
-    .bind(id, p.course, p.body, p.exam, u.id, now).run().catch(clash)
+  await env.DB.prepare(`INSERT INTO posts (id, seq, version, course, body, exam, created_by, created_at, updated_by, updated_at, starts) VALUES (?1, ${NEXT}, 1, ?2, ?3, ?4, ?5, ?6, ?5, ?6, ?7)`)
+    .bind(id, p.course, p.body, p.exam, u.id, now, p.starts).run().catch(clash)
+  await announceSoon(env, id, 1)
   return one(env, u, id)
 }
 
@@ -67,13 +69,14 @@ async function change(env: Env, u: User, old: Row, version: unknown, set: string
     env.DB.prepare(`UPDATE posts SET ${set}, seq = ${NEXT}, version = version + 1, updated_by = ?, updated_at = ? WHERE id = ? AND version = ? AND deleted = 0`).bind(...values, u.id, now, old.id, version),
   ]).catch(clash)
   if (!done!.meta.changes) throw stale()
+  await announceSoon(env, old.id, old.version + 1)
 }
 
 export async function editPost(env: Env, u: User, id: string, x: any, now: number) {
   const old = await find(env, id)
   if (!canPost(u, old.course)) throw new Fail(403, 'You can’t change this post.')
   const p = read(x, id, u)
-  await change(env, u, old, x.version, 'course = ?, body = ?, exam = ?', [p.course, p.body, p.exam], now)
+  await change(env, u, old, x.version, 'course = ?, body = ?, exam = ?, starts = ?', [p.course, p.body, p.exam, p.starts], now)
   return one(env, u, id)
 }
 

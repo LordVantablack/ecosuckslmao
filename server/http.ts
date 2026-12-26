@@ -1,5 +1,12 @@
+import type { Job } from './notify'
+
 export interface Env {
   DB: D1Database
+  JOBS: Queue<Job>
+  /** The app's address, so push services know who to contact */
+  SITE: string
+  VAPID_PUBLIC_KEY: string
+  VAPID_PRIVATE_KEY: string
   GOOGLE_CLIENT_ID: string
   /** Google Workspace domain allowed to sign in, e.g. goa.bits-pilani.ac.in */
   ALLOWED_DOMAIN: string

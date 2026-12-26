@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto'
-import { readFileSync } from 'node:fs'
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { withShared, type SharedEval } from '../src/core/shared'
 import { CgDb } from '../src/data/db'
 import * as remote from '../src/data/remote'
+import { migrate } from './helpers'
 
 // The real server code against a real D1 database. Only Google is pretend.
 const SITE = 'https://cg.test'
@@ -13,6 +13,7 @@ const DOMAIN = 'goa.bits-pilani.ac.in'
 const DAY = 86400000
 let mf: Awaited<ReturnType<typeof getPlatformProxy>>, env: any, handle: any, google: CryptoKey, fake: CryptoKey, keys: any
 let now = Date.UTC(2027, 0, 10)
+const JOBS = { send: async () => {}, sendBatch: async () => {} }
 
 beforeAll(async () => {
   ;({ handle } = await import('../server/index' as string))
@@ -21,9 +22,8 @@ beforeAll(async () => {
   fake = (await generateKeyPair('RS256')).privateKey
   keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), alg: 'RS256' }] })
   mf = await getPlatformProxy({ persist: false })
-  env = { DB: (mf.env as any).DB, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
-  const sql = readFileSync('server/migrations/0001_start.sql', 'utf8').replace(/--.*$/gm, '')
-  for (const s of sql.split(';')) if (s.trim()) await env.DB.prepare(s).run()
+  env = { DB: (mf.env as any).DB, JOBS, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
+  await migrate(env.DB)
 })
 beforeEach(async () => {
   for (const t of ['flags', 'post_history', 'posts', 'grants', 'sessions', 'users']) await env.DB.prepare(`DELETE FROM ${t}`).run()

@@ -2,14 +2,14 @@ import type { Eval } from '../core/evals'
 import type { SharedEval, SharedPost } from '../core/shared'
 import type { CgDb } from './db'
 
-export interface Me { email: string; name: string; admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[] }
+export interface Me { email: string; name: string; admin: boolean; grants: { kind: 'branch' | 'course'; value: string }[]; /** for turnOn in push.ts */ pushKey: string }
 
 /** `status` 0 means the server couldn't be reached. The message is fit to show. */
 export class RemoteError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let r: Response
   try {
     r = await fetch(`/api/${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) })
@@ -47,5 +47,8 @@ export async function sync(db: CgDb): Promise<void> {
 /** Shared posts go. Grades and your own evals stay. */
 export async function signOut(db: CgDb): Promise<void> {
   await call('POST', 'auth/signout')
+  // The server has already dropped this device. This turns the browser's side off too.
+  const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
+  await (await reg?.pushManager?.getSubscription())?.unsubscribe()
   await db.transaction('rw', db.shared, db.settings, async () => { await db.shared.clear(); await db.settings.delete('sharedSince') })
 }
