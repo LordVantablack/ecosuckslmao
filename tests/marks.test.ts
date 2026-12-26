@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanMarks, isComplete, need, needFor, noMarks, range, resize, soFar, versusClass, type Item, type Marks, type Part, type PartKind } from '../src/core/marks'
+import { afterRechecks, cleanMarks, courseTotal, isComplete, need, needFor, noMarks, range, rescore, resize, soFar, versusClass, type Item, type Marks, type Part, type PartKind } from '../src/core/marks'
 import { makeBackup, readBackup } from '../src/data/backup'
 import { carryOver } from '../src/data/carry'
 import { c, rng } from './helpers'
@@ -65,11 +65,38 @@ describe('best of n', () => {
   })
 })
 
-it('compares with the class average', () => {
-  const m = marks(null, part('Quiz', 20, [item(10, 8, { average: 5 }), item(10, 6)]), part('Midsem', 30, [item(50, 20, { average: 25 })]))
-  expect(versusClass(m)!.by).toBeCloseTo((10 * 0.3 - 30 * 0.1) / 0.4)
-  expect(versusClass(m)!.items).toBe(2)
-  expect(versusClass(marks(null, part('Quiz', 100, [item(10, 8)])))).toBeNull()
+describe('against the class average', () => {
+  // 200 marks: midsem 60, best 3 of 4 quizzes of 20, compre 80
+  const course = (quizzes: Item[], midsem = item(60, 42, { average: 31 })) => marks(72, part('Midsem', 30, [midsem]), part('Quiz', 30, quizzes, 3), part('Compre', 40, [item(80)]))
+  const q = (got: number | null, average: number | null) => item(20, got, { average })
+  it('is a plain difference in marks when the papers add up to the course total', () => {
+    const v = versusClass(course([q(18, 11), q(12, 14), q(null, 9), q(15, null)]))!
+    expect(v.by).toBeCloseTo(11 + 7 - 2) // the last two are missing a score or an average
+    expect(v.items.map((i) => i.average)).toEqual([31, 11, 14])
+  })
+  it('counts three quizzes, not four, in a best 3 of 4', () => expect(versusClass(course([q(14, 10), q(14, 10), q(14, 10), q(14, 10)]))!.by).toBeCloseTo(11 + 12))
+  it('scales when a paper is worth more than its marks', () => expect(versusClass({ ...marks(null, part('Midsem', 100, [item(50, 30, { average: 20 })])), total: 200 })!.by).toBeCloseTo(40))
+  it('has nothing to say without both numbers, or on a guess', () => {
+    expect(versusClass(marks(null, part('Quiz', 100, [item(10, 8)])))).toBeNull()
+    expect(versusClass(marks(null, part('Quiz', 100, [item(10, 8, { average: 5, guess: true })])))).toBeNull()
+  })
+  it('works out the course total', () => {
+    const m = course([q(null, null), q(null, null), q(null, null), q(null, null)])
+    expect(courseTotal(m)).toBe(200)
+    expect(courseTotal({ ...m, parts: m.parts.slice(0, 1) })).toBe(200)
+    expect(courseTotal({ ...m, total: 300 })).toBe(300)
+    expect(courseTotal(marks(null, part('Midsem', 50, [item(60)]), part('Compre', 50, [item(80)])))).toBe(100)
+    expect(courseTotal(marks(null, ...[1, 2, 3].map(() => part('Quiz', 33.3, [item(20)]))))).toBe(60)
+    expect(courseTotal(noMarks())).toBe(100)
+  })
+  it('shows what a recheck could change, without counting it yet', () => {
+    const m = course([q(null, null), q(null, null), q(null, null)], item(60, 42, { average: 31, recheck: { hope: 48 } }))
+    expect(versusClass(m)!.by).toBeCloseTo(11)
+    expect(versusClass(afterRechecks(m)!)!.by).toBeCloseTo(17)
+    const [a, b] = [need(m), need(afterRechecks(m)!)]
+    expect(a.kind === 'need' && b.kind === 'need' && a.percent > b.percent).toBe(true)
+    expect(afterRechecks(course([q(1, null)], item(60, 42, { recheck: { hope: null } })))).toBeNull()
+  })
 })
 
 it('agrees with trying every combination, on 3,000 random courses', () => {
@@ -125,8 +152,21 @@ describe('calendar evals', () => {
   })
 })
 
+it('keeps the old score when a recheck changes it', () => {
+  const sent = item(60, 42, { recheck: { hope: 48 } })
+  const back = rescore(sent, 45)
+  expect(back).toMatchObject({ got: 45, before: 42 })
+  expect(back).not.toHaveProperty('recheck')
+  expect(rescore(back, 46)).toMatchObject({ got: 46, before: 42 })
+  expect(rescore(sent, 42)).toEqual(sent)
+  expect(rescore(sent, null)).not.toHaveProperty('before')
+  expect(rescore(item(60, 42), 45)).not.toHaveProperty('before')
+  const m = marks(null, part('Midsem', 100, [back]))
+  expect(cleanMarks(m)).toEqual(m)
+})
+
 describe('saving', () => {
-  const good = marks(72, part('Quiz', 100, [item(10, 7.5, { average: 5 }), item(10)], 1))
+  const good = { ...marks(72, part('Quiz', 100, [item(10, 7.5, { average: 5, recheck: { hope: 9 } }), item(10)], 1)), total: 200 }
   it('comes back the same from a backup', () => {
     const list = [{ ...c('1-1', 'CS F111', 4, null), marks: good }, c('1-1', 'X', 3, 'A')]
     expect(readBackup(makeBackup(list))).toEqual(list)
@@ -140,6 +180,8 @@ describe('saving', () => {
     ['a weight over 100', (m) => (m.parts[0].weight = 101)],
     ['duplicate ids', (m) => (m.parts[0].items[1].id = m.parts[0].items[0].id)],
     ['a made-up goal grade', (m) => (m.goal.grade = 'S')],
+    ['a recheck above full marks', (m) => (m.parts[0].items[0].recheck.hope = 11)],
+    ['a course out of zero', (m) => (m.total = 0)],
     ['a missing goal', (m) => delete m.goal],
   ]
   for (const [name, spoil] of broken) it(`refuses ${name}`, () => {
@@ -147,6 +189,11 @@ describe('saving', () => {
     spoil(m)
     expect(cleanMarks(m)).toBeNull()
     expect(() => readBackup(makeBackup([{ ...c('1-1', 'X', 3, null), marks: m }]))).toThrow('marks')
+  })
+  it('drops a recheck on a paper with no score', () => {
+    const m = structuredClone(good)
+    m.parts[0]!.items[0]!.got = null
+    expect(cleanMarks(m)!.parts[0]!.items[0]).not.toHaveProperty('recheck')
   })
   it('keeps marks and sections when a semester is imported again', () => {
     const old = [{ ...c('1-1', 'CS F111', 4, null), marks: good, picks: { L: 1 } }, { ...c('1-2', 'EEE F111', 3, null), marks: good }]

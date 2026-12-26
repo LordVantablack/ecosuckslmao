@@ -16,6 +16,10 @@ export interface Item {
   guess: boolean
   /** class average, in marks */
   average: number | null
+  /** set while a recheck is pending. `hope` is the marks expected after it, if any. `got` stays the official score. */
+  recheck?: { hope: number | null }
+  /** the score before a recheck changed it */
+  before?: number
 }
 /** One line of the handout, such as "Quizzes, 20%, best 3 of 4". Every item that counts is worth the same. */
 export interface Part {
@@ -28,9 +32,14 @@ export interface Part {
   best: number
   items: Item[]
 }
-/** The total out of 100 the student is aiming for. Cutoffs aren't known in advance, so it is always their own number. */
+/** The percent of the course the student is aiming for. Cutoffs aren't known in advance, so it is always their own number. */
 export interface Goal { total: number; grade: Letter | null }
-export interface Marks { parts: Part[]; goal: Goal | null }
+export interface Marks {
+  parts: Part[]
+  goal: Goal | null
+  /** what the course is marked out of, if the student set it. Use `courseTotal`. */
+  total?: number
+}
 
 export const noMarks = (): Marks => ({ parts: [], goal: null })
 
@@ -66,22 +75,49 @@ export function soFar(m: Marks): { percent: number; weight: number } | null {
 }
 
 /**
- * Percentage points above (or below) the class average, over the items that have
- * both. Dropped items are included: the class's own best-of-n average isn't known.
+ * What the course is marked out of. Unless the student has set it, it comes from
+ * the papers when they agree (60 marks for 30% means 200). Otherwise 100.
  */
-export function versusClass(m: Marks): { by: number; items: number } | null {
+export function courseTotal(m: Marks): number {
+  if (m.total) return m.total
+  const parts = m.parts.map((p) => ({ weight: p.weight, marks: p.items.every((i) => i.out === p.items[0]!.out) ? p.items[0]!.out * p.best : NaN }))
+  const ratio = sum(parts.map((p) => p.marks)) / weightOf(m)
+  if (!parts.every((p) => Math.abs(p.marks / p.weight / ratio - 1) < 0.01)) return 100
+  const total = isComplete(m) ? sum(parts.map((p) => p.marks)) : Math.round(ratio * 200) / 2
+  return total > 0 && total <= LIMITS.total ? total : 100
+}
+
+/**
+ * Marks above (or below) the class average, on the scale of the course total, over
+ * the items that have both. In a best-of-n with more than n of those, their typical
+ * gap is used n times, because the class's own best-of-n average isn't known.
+ */
+export function versusClass(m: Marks): { by: number; items: Item[] } | null {
   let by = 0
-  let weight = 0
-  let items = 0
-  for (const p of m.parts)
-    for (const i of p.items) {
-      if (!marked(i) || i.average === null) continue
-      const w = p.weight / p.items.length
-      by += (w * (i.got! - i.average)) / i.out
-      weight += w
-      items++
-    }
-  return items ? { by: (by / weight) * 100, items } : null
+  const items: Item[] = []
+  for (const p of m.parts) {
+    const both = p.items.filter((i) => marked(i) && i.average !== null)
+    if (!both.length) continue
+    const gaps = both.map((i) => (i.got! - i.average!) / i.out)
+    by += (p.weight * sum(gaps) * Math.min(1, p.best / gaps.length)) / p.best
+    items.push(...both)
+  }
+  return items.length ? { by: (by / 100) * courseTotal(m), items } : null
+}
+
+/** Changes a score. If a recheck was pending, this is its result, so the old score is kept beside it. */
+export function rescore(i: Item, got: number | null): Item {
+  const { recheck, before, ...rest } = i
+  if (got === i.got) return i
+  const old = recheck && i.got !== null ? i.got : before
+  return { ...rest, got, guess: false, ...(old !== undefined && got !== null && old !== got && { before: old }) }
+}
+
+/** The same marks if every recheck ends the way the student hopes. Null if there's nothing to hope for. */
+export function afterRechecks(m: Marks): Marks | null {
+  const hoping = (i: Item) => i.recheck && i.recheck.hope !== null
+  if (!m.parts.some((p) => p.items.some(hoping))) return null
+  return { ...m, parts: m.parts.map((p) => ({ ...p, items: p.items.map((i) => (hoping(i) ? { ...i, got: i.recheck!.hope } : i)) })) }
 }
 
 export type Need =
@@ -146,7 +182,7 @@ export function needFor(m: Marks | undefined, e: Pick<Eval, 'kind' | 'title'>): 
   return { item: first, marks }
 }
 
-export const LIMITS = { parts: 20, items: 30, out: 1000, name: 60 }
+export const LIMITS = { parts: 20, items: 30, out: 1000, total: 2000, name: 60 }
 
 /** Everything saved or restored marks must satisfy. Null if they don't. */
 export function cleanMarks(x: any): Marks | null {
@@ -165,12 +201,20 @@ export function cleanMarks(x: any): Marks | null {
       if (!fresh(i?.id) || !text(i.name, LIMITS.name) || !num(i.out, 0.5, LIMITS.out)) return null
       if (i.got !== null && !num(i.got, -i.out, i.out)) return null
       if (i.average !== null && !num(i.average, -i.out, i.out)) return null
-      items.push({ id: i.id, name: i.name, out: i.out, got: i.got, guess: i.guess === true && i.got !== null, average: i.average })
+      const guess = i.guess === true && i.got !== null
+      const hope = i.recheck?.hope ?? null
+      if (hope !== null && !num(hope, -i.out, i.out)) return null
+      // Only a real score can be rechecked.
+      const recheck = i.recheck && i.got !== null && !guess ? { recheck: { hope } } : {}
+      if (i.before !== undefined && !num(i.before, -i.out, i.out)) return null
+      const before = i.before !== undefined && i.got !== null && !guess ? { before: i.before } : {}
+      items.push({ id: i.id, name: i.name, out: i.out, got: i.got, guess, average: i.average, ...recheck, ...before })
     }
     parts.push({ id: p.id, kind: p.kind, name: p.name, weight: p.weight, best: p.best, items })
   }
   if (x.goal !== null && (!num(x.goal?.total, 0, 100) || (x.goal.grade !== null && !LETTERS.includes(x.goal.grade)))) return null
-  return { parts, goal: x.goal && { total: x.goal.total, grade: x.goal.grade } }
+  if (x.total !== undefined && !num(x.total, 1, LIMITS.total)) return null
+  return { parts, ...(x.total !== undefined && { total: x.total }), goal: x.goal && { total: x.goal.total, grade: x.goal.grade } }
 }
 
 /** "Quiz 1", "Quiz 2"... or just "Midsem" when there's one. Keeps marks already entered; null if that would drop some. */

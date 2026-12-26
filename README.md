@@ -41,7 +41,7 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - To deploy: create the D1 database, put its id and `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, set `ADMIN_EMAILS` as a secret, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 
 ## Marks
-`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours.
+`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
 
 ## Assumptions to check
 - BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.

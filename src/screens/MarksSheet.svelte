@@ -1,6 +1,6 @@
 <script lang="ts">
   import { LETTERS } from '../core/grades'
-  import { LIMITS, PART_KINDS, cleanMarks, isComplete, need, noMarks, range, resize, soFar, versusClass, weightOf, type Item, type Marks, type Part, type PartKind } from '../core/marks'
+  import { LIMITS, PART_KINDS, afterRechecks, cleanMarks, courseTotal, isComplete, need, noMarks, range, rescore, resize, soFar, versusClass, weightOf, type Item, type Marks, type Part, type PartKind } from '../core/marks'
   import type { Letter } from '../core/types'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
@@ -12,6 +12,11 @@
   const now = $derived(soFar(m))
   const ends = $derived(range(m))
   const versus = $derived(versusClass(m))
+  const total = $derived(courseTotal(m))
+  /** A percent of the course, as marks out of its total. */
+  const inMarks = (percent: number) => (percent * total) / 100
+  const goal = $derived(m.goal && +inMarks(m.goal.total).toFixed(2))
+  const hoped = $derived(afterRechecks(m))
   const left = $derived(+(100 - weightOf(m)).toFixed(2))
   let error = $state('')
   let undo = $state.raw<{ text: string; marks: Marks } | null>(null)
@@ -21,6 +26,18 @@
   const one = (x: number) => String(+x.toFixed(1))
   /** Rounded up, so it never tells anyone too little. */
   const up = (x: number) => String(Math.ceil(x * 10 - 1e-6) / 10)
+
+  const gap = (by: number) => (Math.abs(by) < 0.05 ? 'Level with the class average' : `${one(Math.abs(by))} ${one(Math.abs(by)) === '1' ? 'mark' : 'marks'} ${by > 0 ? 'above' : 'below'} average`)
+  /** What the pending rechecks could change. */
+  const ifRechecked = $derived.by(() => {
+    if (!hoped) return ''
+    const v = versusClass(hoped)
+    const x = need(hoped)
+    const then = [v && gap(v.by).replace('Level', 'level'), x.kind === 'need' ? `you’d need ${up(x.percent)}%` : x.kind === 'safe' ? `you’d reach ${goal} even with zero in the rest` : x.kind === 'done' ? `your total would be ${one(inMarks(x.total))}` : ''].filter(Boolean)
+    return then.join(', and ')
+  })
+
+  const list = (l: string[]) => new Intl.ListFormat('en-IN').format(l)
 
   function save(next: Marks, problem = 'That doesn’t look right.') {
     const ok = cleanMarks(next)
@@ -34,11 +51,14 @@
   const limits = (i: { name: string; out: number }) => `${i.name} is out of ${i.out}, so its marks have to be a number up to ${i.out}.`
 
   function setGot(i: Item, el: HTMLInputElement) {
-    if (!save(withItem({ ...i, got: read(el.value), guess: false }), limits(i))) el.value = i.got === null ? '' : String(i.got)
+    if (!save(withItem(rescore(i, read(el.value))), limits(i))) el.value = i.got === null ? '' : String(i.got)
   }
   function setGoal(el: HTMLInputElement) {
-    const total = read(el.value)
-    if (!save({ ...m, goal: total === null ? null : { total, grade: m.goal?.grade ?? null } }, 'The total you’re aiming for has to be from 0 to 100.')) el.value = m.goal ? String(m.goal.total) : ''
+    const v = read(el.value)
+    if (!save({ ...m, goal: v === null ? null : { total: (v / total) * 100, grade: m.goal?.grade ?? null } }, `The total you’re aiming for has to be from 0 to ${total}.`)) el.value = goal === null ? '' : String(goal)
+  }
+  function setTotal(el: HTMLInputElement) {
+    if (!save({ ...m, total: read(el.value) ?? undefined }, `The course total has to be a number up to ${LIMITS.total}, like 200.`)) el.value = m.total ? String(m.total) : ''
   }
 
   // --- one part of the handout ---
@@ -76,10 +96,10 @@
   }
 
   // --- one quiz or paper ---
-  let item = $state<{ id: string; name: string; got: string; out: string; average: string; guess: boolean } | null>(null)
+  let item = $state<{ id: string; name: string; got: string; out: string; average: string; guess: boolean; recheck: boolean; hope: string } | null>(null)
   function openItem(i: Item) {
     error = ''
-    item = { id: i.id, name: i.name, got: i.got === null ? '' : String(i.got), out: String(i.out), average: i.average === null ? '' : String(i.average), guess: i.guess }
+    item = { id: i.id, name: i.name, got: i.got === null ? '' : String(i.got), out: String(i.out), average: i.average === null ? '' : String(i.average), guess: i.guess, recheck: !!i.recheck, hope: i.recheck?.hope == null ? '' : String(i.recheck.hope) }
   }
   function saveItem(ev: SubmitEvent) {
     ev.preventDefault()
@@ -87,7 +107,10 @@
     const out = read(f.out) ?? NaN
     const name = f.name.trim() || 'This'
     if (!(out >= 0.5 && out <= LIMITS.out)) return void (error = 'What is it marked out of? Enter a number, like 20.')
-    if (save(withItem({ id: f.id, name, got: read(f.got), out, average: read(f.average), guess: f.guess }), `The marks and the average have to be numbers up to ${out}.`)) item = null
+    const was = m.parts.flatMap((p) => p.items).find((i) => i.id === f.id)!
+    const got = read(f.got)
+    const settled = was.recheck && got !== was.got // new marks are the recheck's result
+    if (save(withItem({ ...rescore(was, got), name, out, average: read(f.average), guess: f.guess, recheck: f.recheck && !f.guess && !settled ? { hope: read(f.hope) } : undefined }), `Your marks and the average have to be numbers up to ${out}.`)) item = null
   }
   const back = () => { part = item = null; error = '' }
 </script>
@@ -122,8 +145,17 @@
         <label>Class average<input id="mk-avg" bind:value={item.average} autocomplete="off" placeholder="If you know it" /></label>
         <label>Name<input id="mk-item-name" bind:value={item.name} maxlength="60" autocomplete="off" /></label>
       </div>
-      <label class="check"><input id="mk-guess" type="checkbox" bind:checked={item.guess} />These marks are my guess</label>
-      <p class="small soft">A guess changes what you need elsewhere, but not your score so far.</p>
+      {#if item.got.trim()}
+        {#if !item.guess}
+          <label class="check"><input id="mk-recheck" type="checkbox" bind:checked={item.recheck} />I’ve applied for a recheck</label>
+          {#if item.recheck}<label>Marks I’m hoping for<input id="mk-hope" bind:value={item.hope} inputmode="decimal" autocomplete="off" placeholder="Optional" /></label>
+          <p class="small soft">Your current marks count until the result is out. Then type in the new marks, or untick this if nothing changed.</p>{/if}
+        {/if}
+        {#if !item.recheck}
+          <label class="check"><input id="mk-guess" type="checkbox" bind:checked={item.guess} />These marks are my guess</label>
+          {#if item.guess}<p class="small soft">A guess changes what you need elsewhere, but not your score so far.</p>{/if}
+        {/if}
+      {/if}
       {@render problem()}
       <button class="btn main">Save</button>
       <button type="button" class="btn" onclick={back}>Cancel</button>
@@ -131,17 +163,20 @@
   {:else}
     {#if m.parts.length}
       <div class="answer" aria-live="polite">
-        {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {m.goal!.total}{m.goal!.grade ? ` for ${/^[AE]/.test(m.goal!.grade) ? 'an' : 'a'} ${m.goal!.grade.replace('-', '−')}` : ''}.</p>
-        {:else if n.kind === 'safe'}<p class="big">You’re there</p><p>Even zero in everything left gets you to {m.goal!.total}.</p>
-        {:else if n.kind === 'impossible'}<p class="big">Out of reach</p><p>Full marks in everything left gets you to {one(n.best)}, not {m.goal!.total}.</p>
-        {:else if n.kind === 'done'}<p class="big num">{one(n.total)} out of 100</p><p>{n.reached ? 'That reaches' : 'That’s short of'} the {m.goal!.total} you aimed for.</p>
+        {#if n.kind === 'need'}<p class="big">You need <span class="num">{up(n.percent)}%</span></p><p>in everything that’s left, to total {goal} out of {total}{m.goal!.grade ? ` for ${/^[AE]/.test(m.goal!.grade) ? 'an' : 'a'} ${m.goal!.grade.replace('-', '−')}` : ''}.</p>
+        {:else if n.kind === 'safe'}<p class="big">You’re there</p><p>Even zero in everything left gets you to {goal}.</p>
+        {:else if n.kind === 'impossible'}<p class="big">Out of reach</p><p>Full marks in everything left gets you to {one(inMarks(n.best))}, not {goal}.</p>
+        {:else if n.kind === 'done'}<p class="big num">{one(inMarks(n.total))} out of {total}</p><p>{n.reached ? 'That reaches' : 'That’s short of'} the {goal} you aimed for.</p>
         {:else if !isComplete(m)}<p><b>{left > 0 ? `${left}% of the course is missing.` : `This adds up to ${-left}% too much.`}</b> {left > 0 ? 'Add the rest' : 'Fix the percentages'} to see what you need.</p>
         {:else}<p><b>Set a total below</b> to see what you need.</p>{/if}
       </div>
-      {#if now}<p class="soft num">{one(now.percent)}% so far, over {one(now.weight)}% of the course.{#if versus}{' '}{Math.abs(versus.by) < 0.05 ? 'Level with the class average' : `${one(Math.abs(versus.by))} points ${versus.by > 0 ? 'above' : 'below'} the class average`}{versus.items === 1 ? ' in 1 eval.' : ` across ${versus.items} evals.`}{/if}{#if isComplete(m) && n.kind !== 'done'}{' '}You’ll finish between {one(ends.low)} and {one(ends.high)}.{/if}</p>{/if}
+      {#if versus}<div class="versus"><p class="mid num">{gap(versus.by)}</p><p class="soft num">out of {total} for the course, counting {versus.items.length > 4 ? `${versus.items.length} evals with a class average` : list(versus.items.map((i) => i.name))}.</p></div>{/if}
+      {#if ifRechecked}<p class="num">If your recheck goes through: {ifRechecked}.</p>{/if}
+      {#if now}<p class="soft num">{one(now.percent)}% so far, over {one(now.weight)}% of the course.{#if isComplete(m) && n.kind !== 'done'}{' '}You’ll finish between {one(inMarks(ends.low))} and {one(inMarks(ends.high))}.{/if}</p>{/if}
 
       <div class="two">
-        <label>Total I’m aiming for<input id="mk-goal" value={m.goal?.total ?? ''} inputmode="decimal" autocomplete="off" placeholder="Out of 100" onchange={(e) => setGoal(e.currentTarget)} /></label>
+        <label>Total I’m aiming for<input id="mk-goal" value={goal ?? ''} inputmode="decimal" autocomplete="off" placeholder="Out of {total}" onchange={(e) => setGoal(e.currentTarget)} /></label>
+        <label>Course total<input id="mk-total" value={m.total ?? ''} inputmode="decimal" autocomplete="off" placeholder={String(total)} onchange={(e) => setTotal(e.currentTarget)} /></label>
         <label>Grade I expect for it<select id="mk-grade" disabled={!m.goal} value={m.goal?.grade ?? ''} onchange={(e) => save({ ...m, goal: { total: m.goal!.total, grade: (e.currentTarget.value || null) as Letter | null } })}>
           <option value="">Not sure</option>{#each LETTERS as g}<option value={g}>{g.replace('-', '−')}</option>{/each}</select></label>
       </div>
@@ -159,6 +194,8 @@
                 {#if i.guess}<span class="small soft">Your guess</span>
                 {:else if want === null}<span class="small soft">Won’t change your best {p.best}</span>
                 {:else if want !== undefined}<span class="small num">Need {want}</span>
+                {:else if i.recheck}<span class="small soft num">Recheck applied{i.average !== null ? `, average ${i.average}` : ''}</span>
+                {:else if i.before !== undefined}<span class="small soft num">Was {i.before} before the recheck{i.average !== null ? `, average ${i.average}` : ''}</span>
                 {:else if i.average !== null}<span class="small soft num">Average {i.average}</span>{/if}
               </button>
               <input class={['got num', i.guess && 'guess']} aria-label="Marks in {i.name}, out of {i.out}" value={i.got ?? ''} inputmode="decimal" autocomplete="off" onchange={(e) => setGot(i, e.currentTarget)} />
@@ -180,6 +217,7 @@
 
 <style>
   .big { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+  .mid { font-size: var(--t-title); font-weight: 700; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); align-items: end; }
   .part, .info { padding: 0; }
   .part { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; border-bottom: 1px solid var(--line); }
