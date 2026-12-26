@@ -22,6 +22,6 @@
   button { position: relative; flex: 1 1 0; min-height: 44px; padding: 0; font-size: var(--t-button); font-weight: 700; }
   button:has(small) { min-height: 52px; line-height: 1.2; }
   small { display: block; font-size: var(--t-tiny); font-weight: 500; }
-  .fit button { flex-basis: auto; }
+  .fit button { flex-basis: auto; line-height: 1.2; }
   [aria-pressed='true'] { color: var(--bg); }
 </style>
