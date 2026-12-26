@@ -5,7 +5,7 @@ import { finishSignIn, googleKeys, signOut, startSignIn, whoIs } from './auth'
 import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listLog } from './log'
-import { addRole, listRoles, removeRole } from './roles'
+import { addRole, listRoles, nameFor, removeRole } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
@@ -85,9 +85,10 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const [, review = '', act = ''] = /^\/api\/reviews\/([\w-]{36})\/(report|decide)$/.exec(url.pathname) ?? []
       if (review && req.method === 'POST') return (await (act === 'report' ? reportReview(env, user, review, await readJson(req)) : decide(env, user, review, await readJson(req), now)), {})
       if (route === 'GET /api/roles') return listRoles(env, user)
+      if (route === 'GET /api/roles/name') return nameFor(env, user, url.searchParams.get('email') ?? '')
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})
-      if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0))
+      if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0), url.searchParams.get('branch') ?? '')
       throw new Fail(404, 'There’s nothing here.')
     }
   } catch (err) {
