@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Toast from './Toast.svelte'
   /** A whole screen on top of the current one. The phone's back button closes it. */
   let { title, above = '', onclose, children }: { title: string; above?: string; onclose: () => void; children: Snippet } = $props()
   let el: HTMLDialogElement
@@ -12,6 +13,7 @@
     <header>{#if above}<p class="num">{above}</p>{/if}<h1>{title}</h1></header>
     {@render children()}
   </div>
+  <Toast low />
 </dialog>
 
 <style>

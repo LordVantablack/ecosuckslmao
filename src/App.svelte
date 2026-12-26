@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store } from './data/store.svelte'
   import { open } from './data/open.svelte'
+  import Toast from './ui/Toast.svelte'
   import Calendar from './screens/Calendar.svelte'
   import CoursePage from './screens/CoursePage.svelte'
   import More from './screens/More.svelte'
@@ -58,9 +59,7 @@
 {#if open.upload}<Upload course={typeof open.upload === 'string' ? open.upload : ''} onclose={() => (open.upload = false)} />{/if}
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 
-<div class="toast" role="status">
-  {#if store.toast}<div><span>{store.toast.text}</span>{#if store.toast.undo}<button onclick={() => { store.toast?.undo?.(); store.hush() }}>Undo</button>{/if}</div>{/if}
-</div>
+<Toast />
 
 <style>
   main { max-width: 620px; margin: 0 auto; padding: env(safe-area-inset-top) var(--s4) calc(80px + env(safe-area-inset-bottom)); }
@@ -70,9 +69,6 @@
   nav button { flex: 1; height: 64px; color: var(--ink-soft); }
   nav [aria-current] { color: var(--ink); font-weight: 700; }
   .warn { margin-top: var(--s3); padding: var(--s3); border-radius: var(--r1); background: var(--panel); color: var(--bad); }
-  .toast { position: fixed; inset: auto var(--s4) calc(144px + env(safe-area-inset-bottom)); display: grid; place-items: center; pointer-events: none; z-index: 2; }
-  .toast div { pointer-events: auto; display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r1); background: var(--ink); color: var(--bg); }
-  .toast button { min-height: var(--tap); font-weight: 700; text-decoration: underline; }
   @media (min-width: 900px) {
     main { max-width: 1160px; padding-bottom: var(--s6); padding-top: 64px; }
     main:is([data-tab='grades'], [data-tab='plan']) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 64px; }
@@ -82,6 +78,5 @@
     nav button { flex: none; padding: 0 var(--s5); } nav .plan { display: none; }
     main > .more { display: grid; justify-content: center; }
     main > .more > :global(.wrap) { width: min(620px, 90vw); }
-    .toast { inset-block-end: var(--s5); }
   }
 </style>

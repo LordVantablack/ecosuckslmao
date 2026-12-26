@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Toast from './Toast.svelte'
   let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props()
   let el: HTMLDialogElement
   $effect(() => { el.showModal() })
@@ -11,6 +12,7 @@
     <header><h2>{title}</h2><button class="btn" onclick={() => el.close()}>Close</button></header>
     {@render children()}
   </div>
+  <Toast low />
 </dialog>
 
 <style>
