@@ -1,3 +1,4 @@
+import type { Marks } from './marks'
 import type { Picks } from './timetable'
 
 export type Letter = 'A' | 'A-' | 'B' | 'B-' | 'C' | 'C-' | 'D' | 'E'
@@ -16,4 +17,6 @@ export interface Course {
   order: number
   /** lecture, tutorial and practical section, for the timetable */
   picks?: Picks
+  /** marks in each eval, and the total aimed for */
+  marks?: Marks
 }

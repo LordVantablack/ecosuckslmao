@@ -1,4 +1,5 @@
 import { cleanEval, type Eval } from '../core/evals'
+import { cleanMarks } from '../core/marks'
 import { isGrade } from '../core/grades'
 import { isSemester } from '../core/semesters'
 import type { Course } from '../core/types'
@@ -30,7 +31,9 @@ export function readBackup(text: string): Course[] {
     if (!validUnits(x.units)) throw bad('number of units')
     if (!isSemester(x.sem)) throw bad('semester')
     if (x.grade !== null && !isGrade(x.grade)) throw bad('grade')
-    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks) }
+    const marks = x.marks === undefined ? null : cleanMarks(x.marks)
+    if (x.marks !== undefined && !marks) throw bad('set of marks')
+    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks), ...(marks && { marks }) }
   })
 }
 

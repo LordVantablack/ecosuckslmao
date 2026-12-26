@@ -9,11 +9,15 @@
   import ImportSheet from './ImportSheet.svelte'
   import SemChart from './SemChart.svelte'
   import GradeSheet from './GradeSheet.svelte'
+  import MarksSheet from './MarksSheet.svelte'
+  import { soFar } from '../core/marks'
 
   let { onevals }: { onevals: () => void } = $props()
   // Only your own evals here: they need no timetable, so startup stays quick.
   const next = $derived(allEvals(store.evals, []).find((e) => !isPast(e)))
   let grading = $state.raw<Course | null>(null)
+  let marking = $state<string | null>(null)
+  const percent = (c: Course) => { const s = c.marks && soFar(c.marks); return s ? `${Math.round(s.percent)}%` : '' }
   let editing = $state.raw<Course | 'new' | null>(null)
   const list = $derived(store.courses.filter((c) => c.sem === store.sem))
   const total = $derived(cgpa(store.courses))
@@ -66,6 +70,7 @@
           <span class="name">{c.title || c.code}</span>
           <span class="small soft num">{c.title ? `${c.code}${c.code ? ' · ' : ''}` : ''}{c.units} {c.units === 1 ? 'unit' : 'units'}</span>
         </button>
+        {#if !c.grade || c.marks}<button class="marks small num" onclick={() => (marking = c.id)} aria-label="Marks for {c.code || c.title}{percent(c) && `: ${percent(c)} so far`}">{percent(c) || 'Marks'}</button>{/if}
         <button class={["grade", !c.grade && "empty", c.grade && !isLetter(c.grade) && "quiet"]} data-grade onclick={() => (grading = c)} onkeydown={(e) => keys(e, c)}
           aria-label="Grade for {c.code || c.title}: {spoken(c.grade)}">{c.grade?.replace('-', '−') ?? '+'}</button>
       </div>
@@ -85,6 +90,7 @@
 
 {#if importing}<ImportSheet onclose={() => (importing = false)} />{/if}
 {#if grading}<GradeSheet course={grading} onclose={() => (grading = null)} />{/if}
+{#if marking}<MarksSheet id={marking} onclose={() => (marking = null)} />{/if}
 {#if editing}<CourseSheet course={editing === 'new' ? null : editing} onclose={() => (editing = null)} />{/if}
 
 <style>
@@ -98,6 +104,7 @@
   .course { display: flex; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); }
   .info { flex: 1; min-height: 68px; padding: var(--s3) 0; text-align: start; display: grid; align-content: center; }
   .name { overflow-wrap: anywhere; line-height: 1.3; }
+  .marks { flex: none; min-width: var(--tap); height: 52px; padding: 0 var(--s2); color: var(--accent); font-weight: 600; }
   .grade { flex: none; width: 60px; height: 52px; border-radius: var(--r1); background: var(--panel); font-size: 1.25rem; font-weight: 700; }
   .grade:active { background: var(--panel-strong); }
   .grade.empty { background: none; border: 1.5px dashed var(--ink-soft); color: var(--ink-soft); font-weight: 400; }

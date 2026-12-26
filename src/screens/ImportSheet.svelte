@@ -4,6 +4,7 @@
   import type { Sheet as Read } from '../core/sheet'
   import type { Course } from '../core/types'
   import { validUnits } from '../data/backup'
+  import { carryOver } from '../data/carry'
   import { loadCatalog } from '../data/catalog'
   import { openSheet } from '../data/pdf'
   import { store } from '../data/store.svelte'
@@ -33,7 +34,7 @@
   function save() {
     const keep = store.courses.filter((c) => !(sems as string[]).includes(c.sem))
     const base = Math.max(0, ...keep.map((c) => c.order))
-    store.replaceAll([...keep, ...found.map((c) => ({ ...c, order: base + c.order }))], `Imported ${found.length} courses`)
+    store.replaceAll([...keep, ...carryOver(store.courses, found).map((c) => ({ ...c, order: base + c.order }))], `Imported ${found.length} courses`)
     store.setSem(sems.at(-1)!)
     onclose()
   }

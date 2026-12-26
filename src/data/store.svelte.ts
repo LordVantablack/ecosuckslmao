@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie'
 import type { Course, Grade } from '../core/types'
 import type { Eval } from '../core/evals'
+import type { Marks } from '../core/marks'
 import { CgDb, type Attachment } from './db'
 
 const db = new CgDb()
@@ -84,6 +85,10 @@ class Store {
   }
   setGrade(c: Course, grade: Grade | null) {
     return this.put({ ...c, grade })
+  }
+  setMarks(id: string, marks: Marks) {
+    const c = this.courses.find((x) => x.id === id)
+    return c && this.put({ ...c, marks })
   }
   remove(c: Course) {
     this.say(`Removed ${c.code || c.title}`, () => this.put(c))

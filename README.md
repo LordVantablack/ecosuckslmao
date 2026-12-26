@@ -40,8 +40,12 @@ Midsems and compres come from the timetable automatically. Anything added by han
 - Not built: push notifications, file uploads for shared posts.
 - To deploy: create the D1 database, put its id and `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, set `ADMIN_EMAILS` as a secret, and allow `https://<site>/api/auth/callback` as a redirect address in Google. Then `npm run deploy`.
 
+## Marks
+`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours.
+
 ## Assumptions to check
 - BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
+- Every quiz that counts in a best-of-n is worth the same, as a percentage.
 - Classes are hidden from the first compre to the last. Holidays aren't known.
 - Hour 1 starts at 8:00 AM. A forenoon compre is 10 to 1, an afternoon one 2 to 5.
 - ERP import has only been tested on made-up sheets, not a real one.
