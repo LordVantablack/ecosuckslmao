@@ -1,3 +1,4 @@
+import { cleanDays, type Days, type Ignored, type OwnBreak } from './breaks'
 import { codeKey } from './cgpa'
 import { ALERTS, cleanEval, type Eval } from './evals'
 import { isSemester } from './semesters'
@@ -27,6 +28,10 @@ export interface Profile {
   alerts: number[]
 }
 export type Item = { kind: 'course'; id: string; body: CourseBody } | { kind: 'eval'; id: string; body: Omit<Eval, 'id'> } | { kind: 'me'; id: 'me'; body: Profile }
+  /** your own days with no classes */
+  | { kind: 'break'; id: string; body: Days }
+  /** "show my classes anyway", by the id of the days it's about */
+  | { kind: 'ignore'; id: string; body: {} }
 export type Gone = { kind: Item['kind']; id: string; body: null }
 export type Kind = Item['kind']
 
@@ -52,19 +57,21 @@ function evalBody(x: any, id: string): Omit<Eval, 'id'> | null {
 }
 
 /** The parts of something on this device that may be sent. Null if it isn't fit to save. */
-export function toItem(kind: Kind, id: string, x: Course | Eval | Profile): Item | null {
-  const body = kind === 'course' ? course(x) : kind === 'eval' ? evalBody(x, id) : profile(x)
+export function toItem(kind: Kind, id: string, x: Course | Eval | Profile | OwnBreak | Ignored): Item | null {
+  const body = kind === 'course' ? course(x) : kind === 'eval' ? evalBody(x, id) : kind === 'break' ? cleanDays(x) : kind === 'ignore' ? {} : profile(x)
   return body && ({ kind, id, body } as Item)
 }
 /** For the server. Null if anything is wrong, or if there's any field that isn't on the list. */
 export function cleanItem(x: any): Item | Gone | null {
-  if (!['course', 'eval', 'me'].includes(x?.kind) || !text(x.id, 80) || !x.id || (x.kind === 'me' && x.id !== 'me')) return null
+  if (!['course', 'eval', 'me', 'break', 'ignore'].includes(x?.kind) || !text(x.id, 80) || !x.id || (x.kind === 'me' && x.id !== 'me')) return null
   if (x.body === null) return { kind: x.kind, id: x.id, body: null }
+  if (typeof x.body !== 'object') return null
   const item = toItem(x.kind, x.id, x.body)
   return item && Object.keys(x.body).every((k) => k in item.body) && Object.keys(x.body.picks ?? {}).every((k) => 'LTP'.includes(k)) ? item : null
 }
 
-/** The same course, or the same eval, added separately on two devices. */
+/** The same course, eval or days off, added separately on two devices. */
 export const sameCourse = (a: CourseBody, b: CourseBody) => !!codeKey(a.code) && codeKey(a.code) === codeKey(b.code) && a.sem === b.sem
 export const sameEval = (a: Omit<Eval, 'id'>, b: Omit<Eval, 'id'>) =>
   a.exam || b.exam ? a.exam === b.exam : a.kind === b.kind && a.date === b.date && a.start === b.start && a.title === b.title && codeKey(a.code) === codeKey(b.code)
+export const sameDays = (a: Days, b: Days) => a.name === b.name && a.first === b.first && a.last === b.last

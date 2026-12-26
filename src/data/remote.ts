@@ -1,3 +1,4 @@
+import type { Days, SharedBreak } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import type { HeldRole, LogEntry } from '../core/roles'
 import { toScheme, type SharedScheme } from '../core/scheme'
@@ -36,6 +37,9 @@ export const post = (e: Eval) => call<SharedEval>('POST', 'posts', e)
 export const edit = (e: SharedEval) => call<SharedEval>('PUT', `posts/${e.id}`, e)
 export const remove = (e: SharedEval) => call<{}>('DELETE', `posts/${e.id}`, { version: e.version })
 export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id}/flags`, { reason })
+/** Days with no classes for everyone. Only the owner can change them. `old` is the one it replaces. */
+export const saveBreak = (d: Days, old?: SharedBreak) => call<SharedBreak>(old ? 'PUT' : 'POST', old ? `breaks/${old.id}` : 'breaks', { ...d, version: old?.version })
+export const removeBreak = (b: SharedBreak) => call<{}>('DELETE', `breaks/${b.id}`, { version: b.version })
 export interface Appointed extends HeldRole { email: string; at: number; /** null until they first sign in */ name: string | null }
 export const people = () => call<Appointed[]>('GET', 'roles')
 export const appoint = (r: HeldRole & { email: string }) => call<{}>('POST', 'roles', r)
@@ -88,6 +92,8 @@ export const decide = (r: QueuedReview, choice: 'approve' | 'reject' | 'hide' | 
 
 /** Fetches what changed since last time and keeps it on the device, so it's there offline. */
 export async function sync(db: CgDb): Promise<void> {
+  const breaks = await call<SharedBreak[]>('GET', 'breaks')
+  await db.transaction('rw', db.breaks, async () => { await db.breaks.clear(); await db.breaks.bulkPut(breaks) })
   for (let more = true; more; ) {
     const since = Number((await db.settings.get('sharedSince'))?.value ?? 0)
     const page = await call<{ posts: SharedPost[]; next: number; more: boolean }>('GET', `posts?since=${since}`)
@@ -130,5 +136,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', db.shared, db.schemes, db.resources, db.settings, async () => { await db.shared.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince']) })
+  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince']) })
 }
