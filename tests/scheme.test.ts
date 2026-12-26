@@ -13,7 +13,7 @@ const scores = (m?: Marks) => Object.fromEntries(m!.parts.flatMap((p) => p.items
 const score = (m: Marks, id: string, x: Partial<Item>): Marks => ({ ...m, parts: m.parts.map((p) => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...i, ...x } : i)) })) })
 
 it('sharing never includes anything personal', () => {
-  const mine = { ...score(applyScheme(undefined, shared(11)).marks, 'q1', { got: 15, recheck: { hope: 17 }, before: 12 }), goal: { total: 80, grade: 'A' as const } }
+  const mine = { ...score(applyScheme(undefined, shared(11)).marks, 'q1', { got: 15, recheck: { hope: 17 }, before: 12 }), goal: { total: 80 } }
   expect(toScheme(mine)).toEqual(shared(11))
   expect(cleanScheme({ ...mine, version: 3 })).toEqual(shared(11))
 })
@@ -25,13 +25,13 @@ it('only shares schemes that add up', () => {
 it('fills an empty tracker, and keeps your scores, goal and recheck as it changes', () => {
   const first = follow(undefined, shared())!
   expect(cleanMarks(first)).toEqual(first)
-  const mine = { ...score(first, 'q1', { got: 15, recheck: { hope: null } }), goal: { total: 80, grade: null } }
+  const mine = { ...score(first, 'q1', { got: 15, recheck: { hope: null } }), goal: { total: 80 } }
   const next = shared(11)
   next.parts[0]!.weight = 25; next.parts[2]!.weight = 45
   const now = follow(mine, next)!
   expect(now.parts.map((p) => p.weight)).toEqual([25, 30, 45])
   expect(now.parts[0]!.items[0]).toMatchObject({ got: 15, average: 11, recheck: { hope: null } })
-  expect(now.goal).toEqual({ total: 80, grade: null })
+  expect(now.goal).toEqual({ total: 80 })
 })
 it('leaves a tracker you changed alone, apart from averages', () => {
   const mine = score(follow(undefined, shared())!, 'q1', { got: 15 })

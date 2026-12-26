@@ -4,6 +4,7 @@ import { NEW_PROFILE, type Profile } from '../core/account'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
+import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
@@ -42,6 +43,8 @@ class Store {
   codes = $derived([...new Set(this.courses.filter((c) => c.sem === this.sem && c.code).map((c) => c.code))])
   sem = $state('1-1')
   target = $state('')
+  /** Planning past this semester: a CGPA to finish on, and the student's guess at what's left. Kept on this device only. */
+  beyond = $state.raw<Beyond>({})
   ready = $state(false)
   /** False when this browser won't let us save, e.g. some private windows. */
   saving = $state(true)
@@ -50,12 +53,13 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, beyond] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond'].map((k) => db.settings.get(k)))
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
       else if (Array.isArray(alerts?.value)) this.profile = { ...NEW_PROFILE, alerts: alerts.value } // from before accounts
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
+      this.beyond = cleanBeyond(beyond?.value)
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
@@ -299,6 +303,7 @@ class Store {
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
+  setBeyond(b: Beyond) { this.beyond = cleanBeyond({ ...this.beyond, ...b }); this.#set('beyond', this.beyond) }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }
 
   say(text: string, undo?: () => void) {

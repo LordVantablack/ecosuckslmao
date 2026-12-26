@@ -43,6 +43,9 @@ export const sgpa = (courses: Course[], sem: string) => tally(courses.filter((c)
 /** The SGPA your expected grades would give, over the courses that have one. */
 export const expectedSgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem && c.expected).map((c) => ({ ...c, grade: c.expected! })))
 export const cgpa = (courses: Course[]) => tally(countedAttempts(courses))
+/** Real grades where they're in, and the student's own expected grades where they aren't. */
+export const withExpected = (courses: Course[]): Course[] => courses.map((c) => (c.grade === null && c.expected ? { ...c, grade: c.expected } : c))
+export const expectedCgpa = (courses: Course[]) => cgpa(withExpected(courses))
 
 export interface HistoryPoint {
   sem: string
