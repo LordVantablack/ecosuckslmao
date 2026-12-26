@@ -4,7 +4,7 @@ Grades, targets and timetable for BITS Goa. Academics only. Phone first, works o
 
 ## Your grades are never saved by us
 - **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
-- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
+- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
 - So grades don't follow you to a new phone by themselves. Move them with a file you save yourself, in More.
 - If your BITS mail stops working, the sign-in screen still lets you download the grades on that device.
 - You can delete your account in More. What you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice. Reviews with your name on them are deleted. Anonymous ones stay, because nothing says which are yours.
@@ -98,7 +98,10 @@ Handouts, notes and past papers by course (`src/core/resources.ts`, `server/reso
 Anyone signed in can add photos or PDFs of seating plans to a timetable exam or a shared eval, several per exam (`src/core/seating.ts`, `server/seating.ts`, `src/screens/Seating.svelte`). They can hold names and ID numbers, so only signed-in students can open them, everyone sees who added each one, and they're deleted a day after the exam. Whoever looks after the course can remove a wrong one.
 
 ## Marks
-`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. Cutoffs are always the student's own estimate, never ours. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
+`src/core/marks.ts` has the rules and `src/screens/MarksSheet.svelte` is a plain screen for them. Marks live on the course (`course.marks`), so backups, undo and removal carry them and the database version is unchanged. For a reminder like "you need 14/20 in Quiz 2", call `needFor(course.marks, eval)`: it returns null when it can't be sure. A goal is only a total the student picks. It's never linked to a grade, because every prof grades differently. A score can go in before the weights are known (`addScore`): its part has a weight of 0, and `need` stays unknown until every part has one. `goal.total` is a percent; show it and everything else on the course's own scale with `courseTotal(marks)`. A pending recheck never changes the score until the new marks are entered.
+
+## Target
+`src/core/planner.ts` plans the current semester (`currentSem`), whichever one is open. `course.expected` is the one expected grade for a course, shared by every screen, and only the student ever sets it. `outlook` says where those picks lead, `sgpaFor` gives the SGPA a target takes, and `planBeyond` looks past this semester. The grade mixes from `plan` are only for showing as examples.
 
 ## Assumptions to check
 - BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.

@@ -127,3 +127,21 @@ it('sends a big account in pieces, and deleting it erases everything', async () 
   expect((await ask('asha', 'GET')).status).toBe(401)
   expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM items').first('n')).toBe(0)
 })
+it('carries your own days off, and the shared ones you turned off, to your other devices', async () => {
+  const [phone, laptop] = [device(), device()]
+  const trip = { id: 't', name: 'Home', first: '2027-03-01', last: '2027-03-04' }
+  await phone.ownBreaks.put(trip); await phone.ignoredBreaks.put({ id: 'mids' })
+  await laptop.ownBreaks.put({ ...trip, id: 'same' })
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.ownBreaks.toArray()).toEqual([trip])
+  expect(await laptop.ignoredBreaks.toArray()).toEqual([{ id: 'mids' }])
+  expect([await laptop.courses.count(), await laptop.evals.count()]).toEqual([0, 0])
+  await laptop.ownBreaks.clear(); await laptop.ignoredBreaks.clear()
+  await syncAccount(laptop); await syncAccount(phone)
+  expect([await phone.ownBreaks.count(), await phone.ignoredBreaks.count(), await hasChanges(phone)]).toEqual([0, 0, false])
+  const put = async (item: unknown) => (await ask('asha', 'PUT', { items: [item] })).status
+  expect(await put({ kind: 'break', id: 'x', body: { name: '', first: '2027-03-04', last: '2027-03-01' } })).toBe(400)
+  expect(await put({ kind: 'break', id: 'x', body: { ...trip, grade: 'A' } })).toBe(400)
+  expect(await put({ kind: 'ignore', id: 'x', body: { got: 5 } })).toBe(400)
+  expect(await put({ kind: 'ignore', id: 'x', body: 'A' })).toBe(400)
+})
