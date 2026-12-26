@@ -44,7 +44,7 @@
 </script>
 
 <div class={['page', { dark: view !== 'hello' }]}>
-  <div class="ground" data-after-library></div>
+  <div class="ground" data-after-library={view === 'hello' ? undefined : ''}></div>
   <div class="scene"><div class="library" data-library bind:this={slot}></div></div>
   {#key view}
     <div class="below" in:place out:fade data-after-library>
@@ -110,8 +110,8 @@
 
   .below { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; padding: 28px var(--s5) calc(14px + env(safe-area-inset-bottom)); }
   .dark .below { padding-top: 24px; }
-  h1 { text-wrap: balance; font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
-  .dark h1 { font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
+  h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+  .dark h1 { text-wrap: balance; font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
   .dark h1.small-head { font-size: 2rem; }
   .below > p { margin-top: 14px; line-height: 1.4; overflow-wrap: anywhere; }
   .dark .below > p { font-size: 1.125rem; line-height: 1.35; }
