@@ -530,3 +530,17 @@ it('days with no classes reach the phone, follow changes, and go at sign-out', a
   await remote.signOut(db)
   expect(await db.breaks.count()).toBe(0)
 })
+it('marks a post as changed when its time or room moves, until it has been seen', async () => {
+  const { vanta } = await cast()
+  const { cookie } = await signIn('student')
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => send(path, { ...init, headers: { ...(init.headers as object), cookie, origin: SITE } }))
+  const db = new CgDb('changed')
+  let post = (await vanta('POST', 'posts', quiz)).data
+  const change = async (more: object) => { post = (await vanta('PUT', `posts/${post.id}`, { ...post, ...more })).data; await remote.sync(db); return (await db.shared.get(post.id))!.was }
+  await remote.sync(db)
+  expect((await db.shared.get(post.id))!.was).toBeUndefined()
+  expect(await change({ note: 'Ch 5 too' })).toBeUndefined()
+  expect(await change({ place: 'LT2' })).toMatchObject({ place: 'LT1', start: '16:00' })
+  expect(await change({ start: '17:00' })).toMatchObject({ place: 'LT1', start: '16:00' }) // still what they last saw
+  expect(await change({ place: 'LT1', start: '16:00' })).toBeUndefined()
+})

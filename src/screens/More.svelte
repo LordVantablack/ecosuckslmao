@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { daysText } from '../core/breaks'
   import { branchesOf, teams, titleOf } from '../core/people'
+  import { nowParts } from '../core/evals'
   import { device } from '../core/device'
   import { branchName, niceName, setupSem } from '../core/setup'
   import { undecided } from '../core/timetable'
@@ -18,10 +20,11 @@
   import MoreRow from './MoreRow.svelte'
   import MoveGrades from './MoveGrades.svelte'
   import MyCourses from './MyCourses.svelte'
+  import NoClasses from './NoClasses.svelte'
   import Notifications from './Notifications.svelte'
   import People from './People.svelte'
 
-  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'about'>('')
+  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'breaks' | 'about'>('')
   const close = () => { at = ''; look() }
 
   const name = $derived(store.profile.nick.trim() || niceName(store.me?.name ?? ''))
@@ -61,6 +64,8 @@
     return !t.seats.rep1 && !t.seats.rep2 ? 'No reps yet' : !t.seats.rep1 ? 'No first-year rep yet' : !t.seats.rep2 ? 'No second-year rep yet' : 'Both reps picked'
   })
 
+  const next = $derived([...store.breaks].sort((a, b) => a.first.localeCompare(b.first)).find((b) => b.last >= nowParts().date))
+
   // From BITS Goa's own login page; the Wi-Fi address is from sparshg/wifi-login.
   const LINKS = [
     ['Quanta', 'Course pages', 'https://quantaaws.bits-goa.ac.in/'],
@@ -78,6 +83,7 @@
       <section class="duty" aria-label="Your role">
         <MoreRow title="To check" sub={waiting} first h={58} onclick={() => (at = 'check')}>{#snippet end()}{#if checks.count}<span class="step num">{checks.count}</span>{/if}{/snippet}</MoreRow>
         {#if checks.leads}<MoreRow title="People and change log" sub={gaps} h={58} onclick={() => (at = 'people')} />{/if}
+        {#if store.me.admin}<MoreRow title="Days with no classes" sub={next ? `${next.name || 'No classes'}, ${daysText(next)}` : 'None coming up'} h={58} onclick={() => (at = 'breaks')} />{/if}
       </section>
     {/if}
   {/if}
@@ -103,6 +109,7 @@
 {#if at === 'move'}<MoveGrades onclose={close} />{/if}
 {#if at === 'check'}<Check onclose={close} />{/if}
 {#if at === 'people'}<People onclose={close} />{/if}
+{#if at === 'breaks'}<NoClasses onclose={close} />{/if}
 {#if at === 'about'}
   <MorePage title="About" onclose={close}>
     <p>Made by students, for students at BITS Goa. It isn’t run by the institute.</p>

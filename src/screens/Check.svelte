@@ -132,7 +132,7 @@
       <p>It’s deleted for everyone and can’t be put back. This goes in the change log with your name.</p>
       <div class="two"><button class="btn" onclick={() => (plan = null)}>Cancel</button><button class="btn main" onclick={() => { plan = null; tap(s.id, () => removeSeating(s.id), 'Taken down') }}>Take down</button></div>
     </Sheet>{/if}
-  {#if posting}<EvalForm e={null} onclose={() => (posting = false)} />{/if}
+  {#if posting}<EvalForm e={null} everyone onclose={() => (posting = false)} />{/if}
 </MorePage>
 
 <style>
