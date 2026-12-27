@@ -21,7 +21,7 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 - **Degree:** the units left, by core, discipline, humanities and open electives and Practice School, and a minor if they pick one. Each opens to what's still to take. Tapping a course changes what it counts as.
 
 **Calendar:** schedule, day, 3 days, week or month. Classes, evals and reminders in their own colours, each can be hidden. A line for the time now. A round + to add.
-- **An eval** opens over the calendar: course, date, time, room, seating plans, syllabus, reminders, who posted it and the last change.
+- **An eval** opens over the calendar: course, date, time, room, seating plans, syllabus, reminders, who posted it and the last change. Remove and Edit are at the top.
 - **Add an eval or reminder:** course, type, date, time and room. Only you see it, unless you're posting for everyone with a role.
 - **A class** opens to its course page, to move it, or to drop or remove the course.
 - **Days with no classes,** for you, or for everyone if you're the owner.

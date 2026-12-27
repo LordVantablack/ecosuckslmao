@@ -18,8 +18,8 @@
     options = usualOptions(p.be, p.msc, sem, l, (c) => taken.has(codeKey(c)))
   }, () => {}).finally(() => (ready = true))
   async function done(choose: boolean) {
-    await store.startSem(sem, ticked(options, added))
-    store.say(`You’re in ${sem} now`)
+    const back = await store.startSem(sem, ticked(options, added))
+    store.say(`You’re in ${sem} now`, back)
     onclose()
     open.sections = choose
     // Sends the new list to the account, and points notifications at the new courses.

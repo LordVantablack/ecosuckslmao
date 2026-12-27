@@ -1,5 +1,5 @@
 import { codeKey } from '../src/core/cgpa'
-import { cleanEval, nameOf, timeText, type Eval } from '../src/core/evals'
+import { cleanEval, isSame, nameOf, timeText, type Eval } from '../src/core/evals'
 import { branchOf, canPost, postsAs } from '../src/core/roles'
 import type { SharedPost } from '../src/core/shared'
 import type { User } from './auth'
@@ -57,6 +57,9 @@ export async function addPost(env: Env, u: User, x: any, now: number) {
   const id = crypto.randomUUID()
   const p = read(x, id, u)
   const e = JSON.parse(p.body) as Eval
+  // Two people can post the same quiz from two phones. The app then fetches the first one and offers to open it.
+  const there = p.exam ? [] : (await env.DB.prepare('SELECT body FROM posts WHERE deleted = 0 AND starts >= ?1 AND starts < ?1 + 86400000 AND course = ?2').bind(startsAt({ ...e, start: '' }), p.course).all<{ body: string }>()).results
+  if (there.some((r) => isSame(e, JSON.parse(r.body)))) throw new Fail(409, 'Someone has already posted this one.')
   await env.DB.batch([env.DB.prepare(`INSERT INTO posts (id, seq, version, course, body, exam, created_by, created_at, updated_by, updated_at, starts) VALUES (?1, ${NEXT}, 1, ?2, ?3, ?4, ?5, ?6, ?5, ?6, ?7)`)
     .bind(id, p.course, p.body, p.exam, u.id, now, p.starts),
     logged(env, u, { action: 'eval.add', course: p.course, target: nameOf(e), detail: facts(e) }, now)]).catch(clash)

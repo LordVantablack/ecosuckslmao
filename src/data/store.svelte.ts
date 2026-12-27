@@ -143,10 +143,11 @@ class Store {
   filesOf(id: string): Promise<Attachment[]> {
     return this.saving ? db.files.where('evalId').equals(id).toArray().catch(() => []) : Promise.resolve([])
   }
-  async removeEval(e: Eval) {
+  /** Undo brings it back, files and all. */
+  async removeEval(e: Eval, text = `Removed ${e.title || e.code || e.kind}`) {
     const files = await this.filesOf(e.id)
     this.evals = this.evals.filter((x) => x.id !== e.id)
-    this.say(`Removed ${e.title || e.code || e.kind}`, () => this.putEval(e, files))
+    this.say(text, () => this.putEval(e, files))
     if (this.saving) await db.transaction('rw', db.evals, db.files, async () => { await db.evals.delete(e.id); await db.files.where('evalId').equals(e.id).delete() }).catch(() => (this.saving = false))
   }
   /** Removes an eval without the undo message. */
@@ -444,11 +445,17 @@ class Store {
     this.seen = [...this.seen, what]
     this.#set('seen', this.seen)
   }
-  /** Moves on to a semester with these courses. Earlier semesters aren't touched, grades and all. */
+  /** Moves on to a semester with these courses. Earlier semesters aren't touched, grades and all. Returns what takes it back. */
   async startSem(sem: string, list: Pick<Course, 'code' | 'title' | 'units'>[]) {
     const last = Math.max(0, ...this.courses.map((c) => c.order))
-    await this.putMany(list.map((c, i) => ({ ...c, id: newId(), sem, grade: null, order: last + i + 1 })))
+    const added = list.map((c, i): Course => ({ ...c, id: newId(), sem, grade: null, order: last + i + 1 })), was = this.sem
+    await this.putMany(added)
     this.setSem(sem)
+    return () => {
+      const ids = added.map((c) => c.id)
+      this.setSem(was)
+      return this.#write(this.courses.filter((c) => !ids.includes(c.id)), () => db.courses.bulkDelete(ids))
+    }
   }
   /** Whether anything before this semester has a grade, or one they expect. */
   hasPast(sem = this.sem) { return this.courses.some((c) => semRank(c.sem) < semRank(sem) && (c.grade !== null || c.expected)) }
@@ -471,6 +478,12 @@ class Store {
     return this.putMany(was.map(({ guess: _, expected, ...c }) => ({ ...c, grade: expected! })))
   }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
+  /** Makes a semester the current one. Home, Calendar and Marks all follow it, so it can be undone. */
+  goTo(sem: string) {
+    const was = this.sem
+    this.setSem(sem)
+    this.say(`You’re in ${semName(sem)} now`, () => this.setSem(was))
+  }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setCalendar(p: Prefs) { this.calendar = p; this.#set('calendar', p) }
   /** Whether to ask about notifications now: only once, and only if they're off. Returns what to say, or null. */

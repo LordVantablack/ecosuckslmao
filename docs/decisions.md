@@ -35,6 +35,7 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V, 27 Dec** The first page and About say "Made by LordVantablack, 2024B3A71053G". Vanta asked for their own ID to be there. It's the only real one allowed in this repo.
 - **V, 27 Dec** People can skip setup or do it later. **Ours:** it's one button, "Set up later", on both steps, because skipping and doing it later are the same thing. It keeps what they've filled in. Until there are courses and a branch, "Finish setup" shows on Home, in Calendar, in Academics and in More.
 - **V** Setting up the timetable isn't part of setup, because it can be done later. **Ours, 27 Dec:** if the timetable is out and a course has sections to choose from, setup's last button leads straight to choosing them.
+- **Ours, 27 Dec** Changing semester has Undo, any semester can be made the current one, and an empty semester on Home has a button back to the last one with courses.
 - **V, our idea** After the last exam, within two weeks of the next semester, Home shows "New semester? Check your courses" with the usual ones ticked. The old semester stays in Academics untouched.
 
 ## Home
@@ -57,6 +58,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V, 27 Dec** People set up one course list. The timetable and CGPA always share it, so nothing is typed twice.
 - **V** Anyone signed in can add a seating plan, and an eval can have several. They're deleted a day after the exam, because they hold names and IDs.
 - **V** Notifications are asked for once, after someone's first eval, never on first open.
+- **Ours, 27 Dec** Vanta asked for places where something was missing, like removing an eval. Remove sits at the top of an eval's or reminder's own page, not inside Edit. Anything that goes for everyone (a posted eval, days off, a seating plan) asks first. Anything only for you has Undo instead.
+- **Ours, 27 Dec** The app warns but never blocks for exam clashes, dates that have passed and dates outside the semester. The same eval can't be added or posted twice: the button opens the one that's there. Giving it a name makes it a different one.
 
 ## Grades, marks and target
 - **V** Grades never leave the phone, and the app and the README both say so. People can move them to a new phone with a file they save.

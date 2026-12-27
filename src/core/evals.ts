@@ -1,4 +1,5 @@
 import { codeKey } from './cgpa'
+import { addDays, say } from './dates'
 import { clock, type Taken } from './timetable'
 
 export const EVAL_KINDS = ['Quiz', 'Midsem', 'Compre', 'Lab', 'Assignment', 'Project', 'Reminder'] as const
@@ -56,6 +57,24 @@ export function nowParts(d = new Date()) {
 }
 export function isPast(e: Eval, now = nowParts()) {
   return !!e.done || e.date < now.date || (e.date === now.date && !!(e.end || e.start) && (e.end || e.start) < now.time)
+}
+/** What to tell someone about the date they picked, or ''. It never stops them. `until` is the semester's last exam, if it's known. */
+export function dateNote(date: string, today: string, until = ''): string {
+  if (!realDate(date)) return '' // still typing the year
+  if (date < today) return 'That date has already passed.'
+  if (until && date > until) return `That’s after this semester’s last exam, on ${say(until, { day: 'numeric', month: 'long' })}.`
+  return date > addDays(today, 183) ? 'That’s more than six months away. Check the year.' : ''
+}
+type Told = Pick<Eval, 'kind' | 'code' | 'title' | 'date' | 'start'>
+/**
+ * Whether a new eval is one that's there already. A course has one midsem or compre in a day, whatever time was typed.
+ * A name the other doesn't have makes it a different one, so two quizzes on the same day can both be added.
+ */
+export function isSame(it: Told, old: Told): boolean {
+  const name = (e: Told) => (e.title.trim() || e.kind).toLowerCase()
+  return it.kind !== 'Reminder' && it.kind === old.kind && !!codeKey(it.code) && codeKey(it.code) === codeKey(old.code) && it.date === old.date
+    && (it.kind === 'Midsem' || it.kind === 'Compre' || !it.start || !old.start || it.start === old.start)
+    && (!it.title.trim() || name(it) === name(old))
 }
 export function whenText(e: Eval, now = nowParts()): string {
   const n = day(e.date) - day(now.date)

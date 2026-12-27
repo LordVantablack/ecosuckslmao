@@ -95,6 +95,23 @@ export function exams(taken: Taken[]): ExamRow[] {
   return rows.sort((a, b) => (a.exam.join() < b.exam.join() ? -1 : 1))
 }
 
+/** Exams that overlap, grouped. One with no time out yet clashes with nothing. */
+export function examClashes(list: Pick<Taken, 'code' | 'offering'>[]): ExamRow[][] {
+  const groups: ExamRow[][] = []
+  let until = ''
+  for (const r of exams(list.map((t) => ({ ...t, id: t.code, picks: {} })))) {
+    const [date, start, end] = r.exam
+    if (!start) continue
+    const last = groups.at(-1)
+    // An exam with no end listed still clashes with one that starts at the same moment.
+    if (last && (`${date} ${start}` < until || last.some((x) => x.exam[0] === date && x.exam[1] === start))) last.push(r)
+    else { groups.push([r]); until = '' }
+    const over = `${date} ${end ?? start}`
+    if (over > until) until = over
+  }
+  return groups.filter((g) => new Set(g.map((r) => r.code)).size > 1)
+}
+
 /** Hour 1 starts at 8:00, and each class runs 50 minutes. */
 /** Hour 1 starts at 8:00, and classes end 10 minutes before the hour. In minutes since midnight. A moved class can start partway through an hour. */
 export const startMin = (b: Pick<Block, 'from'>) => Math.round((b.from + 7) * 60)

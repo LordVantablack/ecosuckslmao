@@ -36,6 +36,8 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - On first start, the usual courses of every finished semester are filled in (`usualBefore` in `src/data/usual.ts`), each with an expected A marked `guess`. They count in CGPA, which says it is a guess, until the real grades are in. Nothing already there is touched.
 - Dropping a course gives it a W. It leaves the schedule, course lists, Marks and Target and stays in CGPA (`src/core/taking.ts`). The account only sees that the course is gone.
 - Removing one (`store.remove`) takes it off everywhere, with its own evals, and leaves no W. `CourseSheet` adds and removes, and opens from Home, CGPA and My courses.
+- Changing semester goes through `store.goTo`, which says so with Undo. When this semester is empty, Home offers the way back to the last one with courses.
+- Exams that clash (`examClashes` in `src/core/timetable.ts`, worded by `src/data/clashes.ts`) show while adding courses. They never stop anyone.
 - The 25 unit limit is in `src/core/load.ts`. Screens ask `store.full(course)` before adding, and show what it says. Undo, sync and ERP imports skip it, so nothing already there is lost.
 - A semester's SGPA keeps every letter grade earned in it, including ones repeated later. **Check against a real sheet.**
 
@@ -51,6 +53,8 @@ When the timetable in the app has run out, `npm run server` and Docker show a ma
 
 ## Evals and calendar
 Midsems and compres come from the timetable automatically. Anything added by hand is stored on the device (`src/core/evals.ts`, `src/screens/Calendar.svelte`). Adding details to a timetable exam replaces that row through its `exam` key; shared posts use the same shape.
+
+`isSame` in `src/core/evals.ts` says when a new eval is one that's there already: the form then opens that one, and the server refuses a second post. A name of its own makes it a different one. `dateNote` warns about a date that has passed or is outside the semester, without stopping anyone. Remove is on the eval's own page. What goes for one person has Undo; what goes for everyone asks first, with `ConfirmSheet`.
 
 ## Server
 - Sign-in is a Google account on one of the domains in `ALLOWED_DOMAIN` (`wrangler.jsonc`). It lasts as long as the app is used at least once every 400 days.

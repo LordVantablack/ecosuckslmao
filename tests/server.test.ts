@@ -164,7 +164,8 @@ it('each of them posts for their own year only', async () => {
   const { prez } = await cast()
   const [rep2, rep1] = [await user('rep2'), await user('rep1')]
   for (const role of ['rep2', 'rep1']) await prez('POST', 'roles', { email: `${role}@${DOMAIN}`, role, value: 'CS' })
-  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code })).status
+  let n = 0 // a name each, because the same quiz can't be posted twice
+  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code, title: `Quiz ${++n}` })).status
   const tries = async (who: typeof prez) => [await post(who, 'CS F111'), await post(who, 'CS F213'), await post(who, 'CS F303'), await post(who, 'CS F407'), await post(who, 'MATH F111'), await post(who, 'EEE F211')]
   expect(await tries(prez)).toEqual([403, 403, 200, 200, 403, 403])
   expect(await tries(rep2)).toEqual([403, 200, 403, 403, 403, 403])
@@ -175,7 +176,8 @@ it('each of them posts for their own year only', async () => {
 it('a president covers a year with no rep, only in their branch and only until someone is picked', async () => {
   const { vanta, prez } = await cast()
   await vanta('POST', 'roles', { email: `e@${DOMAIN}`, role: 'president', value: 'EEE' })
-  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code })).status
+  let n = 0 // a name each, because the same quiz can't be posted twice
+  const post = async (who: typeof prez, code: string) => (await who('POST', 'posts', { ...quiz, code, title: `Quiz ${++n}` })).status
   const tries = async () => [await post(prez, 'CS F111'), await post(prez, 'CS F213'), await post(prez, 'CS F303'), await post(prez, 'EEE F211')]
   const pick = (method: string, role: string) => prez(method, 'roles', { email: `${role}@${DOMAIN}`, role, value: 'CS' })
   const held = async () => (await prez('GET', 'me')).data.roles
@@ -250,6 +252,17 @@ it('two people editing can’t undo each other, and the old text is kept', async
   expect((await prez('PUT', `posts/${p.id}`, { ...p, place: 'LT3' })).status).toBe(409)
   const old = await env.DB.prepare('SELECT * FROM post_history').first()
   expect([old.version, JSON.parse(old.body).place]).toEqual([1, 'LT1'])
+})
+it('turns away a quiz someone has already posted, unless it has a name of its own', async () => {
+  const { vanta, prez } = await cast()
+  const { data: p } = await prez('POST', 'posts', { ...quiz, title: '' })
+  expect((await vanta('POST', 'posts', { ...quiz, title: '' })).status).toBe(409)
+  expect((await vanta('POST', 'posts', { ...quiz, title: '', start: '', end: '' })).status).toBe(409)
+  expect((await vanta('POST', 'posts', { ...quiz, title: 'Quiz 9' })).status).toBe(200)
+  expect((await vanta('POST', 'posts', { ...quiz, title: '', date: '2027-02-15' })).status).toBe(200)
+  await prez('DELETE', `posts/${p.id}`, { version: 1 })
+  await vanta('DELETE', `posts/${(await vanta('GET', 'posts')).data.posts.find((x: any) => x.title === 'Quiz 9').id}`, { version: 1 })
+  expect((await vanta('POST', 'posts', { ...quiz, title: '' })).status).toBe(200)
 })
 it('allows one post per timetable exam, until it’s removed', async () => {
   const { prez } = await cast()

@@ -114,7 +114,7 @@ it('a typo fixed within two minutes means one notification, and a post removed t
   const p = await P.addPost(env, user, { ...quiz, place: 'LT11' }, now)
   await P.editPost(env, user, p.id, { ...p, place: 'LT1' }, now)
   expect((await deliver()).map((x) => x.body)).toEqual(['Sun, 14 Feb, 4:00 PM to 5:00 PM, LT1'])
-  const q = await P.addPost(env, user, quiz, now)
+  const q = await P.addPost(env, user, { ...quiz, title: 'Quiz 3' }, now)
   await P.removePost(env, user, q.id, 1, now)
   expect(await deliver()).toEqual([])
 })

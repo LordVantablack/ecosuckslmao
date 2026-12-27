@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoPick, endOf, exams, startOf, undecided, week, type Offering, type Taken, type Timetable } from '../src/core/timetable'
+import { autoPick, endOf, examClashes, exams, startOf, undecided, week, type Offering, type Taken, type Timetable } from '../src/core/timetable'
 import data from '../src/data/timetable.json'
 
 const o = (s: Offering['s'], m: Offering['m'] = null, c: Offering['c'] = null): Offering => ({ t: '', u: 3, m, c, s })
@@ -44,6 +44,15 @@ it('flags exams that overlap, not ones that only share a day', () => {
     t('A', o([], ['2026-10-05', '09:30', '11:00'])), t('B', o([], ['2026-10-05', '10:30', '12:00'])), t('C', o([], ['2026-10-05', '14:00', '15:30'])), t('D', o([], ['2026-10-05'])),
   ])
   expect(Object.fromEntries(rows.map((r) => [r.code, r.clash]))).toEqual({ A: true, B: true, C: false, D: false })
+})
+
+it('groups exams that clash, by when they are', () => {
+  const list = [
+    t('A', o([], ['2026-10-05', '09:30', '11:00'], ['2026-12-14', '10:00', '13:00'])), t('B', o([], ['2026-10-05', '11:00', '12:00'], ['2026-12-14', '10:00'])),
+    t('C', o([], ['2026-10-05'], ['2026-12-14', '12:00', '14:00'])), t('D', o([], null, ['2026-12-14', '15:00', '18:00'])),
+  ]
+  expect(examClashes(list).map((g) => g.map((r) => `${r.code} ${r.name}`))).toEqual([['B Compre', 'A Compre', 'C Compre']])
+  expect(examClashes([list[0]!, list[3]!])).toEqual([])
 })
 
 it('the timetable file is sound', () => {

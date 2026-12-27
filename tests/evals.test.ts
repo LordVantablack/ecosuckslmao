@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { describe, expect, it } from 'vitest'
-import { allEvals, calendarFile, cleanEval, googleLink, isPast, safeUrl, whenText, type Eval } from '../src/core/evals'
+import { allEvals, calendarFile, cleanEval, dateNote, googleLink, isPast, isSame, safeUrl, whenText, type Eval } from '../src/core/evals'
 import { makeBackup, readBackup, readEvals } from '../src/data/backup'
 import { CgDb } from '../src/data/db'
 import { c } from './helpers'
@@ -18,6 +18,19 @@ describe('when', () => {
     expect(isPast(e({ start: '14:00', end: '15:30' }), now)).toBe(false)
     expect(isPast(e({ start: '14:00' }), now)).toBe(true)
     expect(isPast(e({ start: '' }), now)).toBe(false)
+  })
+})
+describe('adding one', () => {
+  it('knows when it is there already', () => {
+    const same = (x: Partial<Eval>, y: Partial<Eval> = {}) => isSame(e(x), e(y))
+    expect([same({}), same({ start: '' }), same({ code: 'CSF213' }), same({}, { title: 'Quiz 2' }), same({ title: 'quiz 2 ' }, { title: 'Quiz 2' }), same({ title: 'Quiz' })]).toEqual(Array(6).fill(true))
+    expect([same({ start: '17:00' }), same({ date: '2027-02-15' }), same({ code: 'CS F214' }), same({ kind: 'Lab' }), same({ title: 'Quiz 3' }, { title: 'Quiz 2' }), same({ title: 'Quiz 3' }), same({ code: '' }, { code: '' })]).toEqual(Array(7).fill(false))
+    expect(isSame(e({ kind: 'Compre', start: '10:00' }), e({ kind: 'Compre', start: '14:00' }))).toBe(true)
+  })
+  it('questions a date that has passed or is outside the semester', () => {
+    const note = (d: string, until?: string) => dateNote(d, '2027-02-14', until)
+    expect([note('2020-02-14'), note('2027-05-20', '2027-05-14'), note('2028-02-14')]).toEqual(['That date has already passed.', 'That’s after this semester’s last exam, on 14 May.', 'That’s more than six months away. Check the year.'])
+    expect([note(''), note('0202-02-14'), note('2027-02-14'), note('2027-05-14', '2027-05-14')]).toEqual(['', '', '', ''])
   })
 })
 it('your details replace the timetable row instead of doubling it', () => {

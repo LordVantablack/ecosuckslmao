@@ -31,6 +31,12 @@ class Week {
   /** Everything but the switches. */
   source = $derived<Omit<Source, 'shown'>>({ blocks: this.blocks, moves: this.moves, evals: this.evals, until: this.until, off: (d) => store.noClasses(d) })
 
+  /** Everything on for one course, theirs or not. People can post for courses they don't take. */
+  evalsOf(code: string) {
+    const o = this.#find(code)
+    return allEvals(withShared(store.evals, store.shared, [code]), o ? [{ id: code, code, offering: o, picks: {} }] : []).filter((e) => codeKey(e.code) === codeKey(code))
+  }
+
   constructor() {
     loadTimetable().then((t) => { this.term = t.term; this.until = t.until; this.sample = t.sample; this.codes = t.codes; this.#find = t.find }, () => (this.failed = true))
     setInterval(() => { const n = nowParts(); if (n.time !== this.now.time || n.date !== this.now.date) this.now = n }, 5000)
