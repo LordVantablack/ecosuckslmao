@@ -77,7 +77,14 @@ site = new URL(/^https?:/.test(site) ? site : `https://${site}`).origin
 write('SITE', site)
 
 say('4 of 5. Google sign-in and secrets')
-if (!read('GOOGLE_CLIENT_ID')) write('GOOGLE_CLIENT_ID', await ask(`At https://console.cloud.google.com/auth/clients make a client of type "Web application".
+if (!read('GOOGLE_CLIENT_ID')) write('GOOGLE_CLIENT_ID', await ask(`First, at https://console.cloud.google.com/auth/branding fill in these two and save:
+
+    Home page:       ${site}
+    Privacy policy:  ${site}/privacy
+
+Then press Publish app at https://console.cloud.google.com/auth/audience
+
+Next, at https://console.cloud.google.com/auth/clients make a client of type "Web application".
 Under "Authorized redirect URIs" put exactly:
 
     ${site}/api/auth/callback

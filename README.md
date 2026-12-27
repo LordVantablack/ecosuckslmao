@@ -78,13 +78,13 @@ For whoever runs the app. It fits Cloudflare's free plan. You need Node.js 22 or
 
 1. **Make a [Cloudflare account](https://dash.cloudflare.com/sign-up).**
    The free one is enough, and it doesn't need a card.
-2. **Set up [Google sign-in](https://console.cloud.google.com/auth/overview).** Make a project, choose External, and give it a name and a contact mail. Everyone who signs in can see that mail. Leave the permissions list empty, because name and mail need nothing extra. Then press Publish app under Audience.
+2. **Set up [Google sign-in](https://console.cloud.google.com/auth/overview).** Make a project, choose External, and give it a name and a contact mail. Everyone who signs in can see that mail. Leave the permissions list empty, because name and mail need nothing extra. Google only lets you publish it once the app has an address, so that comes in the next step.
 3. **In this folder, run:**
 
         npm install
         npm run host
 
-    It signs you in to Cloudflare, makes the database, puts the app online, and asks for two things: the Google Client ID, after showing you exactly how to make it, and your BITS mail. It makes the secret keys itself and sends them straight to Cloudflare.
+    It signs you in to Cloudflare, makes the database, puts the app online, and shows the addresses Google needs before you can press Publish app. Then it asks for two things: the Google Client ID, after showing you exactly how to make it, and your BITS mail. It makes the secret keys itself and sends them straight to Cloudflare.
 4. **Copy `private/keys.txt` somewhere safe.** Never share or commit it. Without `REVIEW_KEY`, every review pass stops working.
 5. **Commit `wrangler.jsonc`.** Nothing in it is secret.
 
