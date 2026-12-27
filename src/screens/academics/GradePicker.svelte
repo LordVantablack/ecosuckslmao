@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { cgpa, expectedCgpa, show } from '../../core/cgpa'
+  import { cgpa, expectedCgpa, isGuess, show, withGuesses } from '../../core/cgpa'
   import { LETTERS, OTHER, pretty } from '../../core/grades'
   import { taking } from '../../core/taking'
+  import { semRank } from '../../core/semesters'
   import type { Course, Grade, Letter as LetterGrade } from '../../core/types'
   import { store } from '../../data/store.svelte'
   import Letter from './Letter.svelte'
@@ -20,10 +21,11 @@
   /** The CGPA if this course had that grade. */
   function would(g: LetterGrade) {
     const list = store.courses.map((c) => (c.id !== course.id ? c : kind === 'actual' ? { ...c, grade: g } : { ...c, grade: null, expected: g }))
-    return show(kind === 'actual' ? cgpa(list) : expectedCgpa(list))
+    return show(kind === 'actual' ? cgpa(withGuesses(list)) : expectedCgpa(list))
   }
   /** A W on a course they're taking now is dropping it, the same as from My courses. */
   const current = $derived(course.sem === store.sem)
+  const past = $derived(semRank(course.sem) < semRank(store.sem))
   const name = $derived(course.title || course.code)
   function pick(g: Grade | null) {
     if (kind === 'actual' && g === 'W' && current && taking(course)) store.drop(course)
@@ -39,7 +41,7 @@
   }
 </script>
 
-<Sheet title={course.title || course.code} code={course.code} sub="{kind === 'expected' && course.title && course.code ? `${course.code}, ` : ''}{units}{kind === 'actual' && course.expected ? `, expected ${pretty(course.expected)}` : ''}" {onclose}>
+<Sheet title={course.title || course.code} code={course.code} sub="{kind === 'expected' && course.title && course.code ? `${course.code}, ` : ''}{units}{isGuess(course) ? ', a guess so far' : kind === 'actual' && course.expected ? `, expected ${pretty(course.expected)}` : ''}" {onclose}>
   <Tray label="Which grade" options={[['expected', 'Expected'], ['actual', 'Actual']]} value={kind} onpick={(k) => (kind = k)} />
   <p class="say first">{kind === 'actual' ? 'Under each grade is the CGPA it gives you now.' : 'Under each grade is the CGPA it would take you to.'}</p>
   <div class="grid">
@@ -59,6 +61,7 @@
     <button class="btn clear" onclick={putBack}>Put it back in my schedule</button>
     <button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>Remove it from CGPA too</button>
   {:else if now}<button class="btn clear" onclick={() => pick(null)}>{kind === 'actual' ? 'Clear this grade' : 'Leave it blank'}</button>{/if}
+  {#if past && taking(course)}<button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>I didn’t take this</button>{/if}
 </Sheet>
 
 <style>

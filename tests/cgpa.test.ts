@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cgpa, expectedCgpa, expectedSgpa, history, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
+import { cgpa, expectedCgpa, expectedSgpa, history, withGuesses, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
 import { LETTERS, OTHER } from '../src/core/grades'
 import { SEMESTERS } from '../src/core/semesters'
 import type { Course, Grade } from '../src/core/types'
@@ -108,4 +108,10 @@ it('a dropped course counts for nothing, even with an expected grade, and an ear
   expect(show(cgpa(l))).toBe('8.00')
   expect(show(expectedCgpa(l))).toBe('9.00')
   expect(show(expectedSgpa(l, '2-1'))).toBe('10.00')
+})
+
+it('a course the app filled in counts as its starting grade until the real one is in, and only there', () => {
+  const l: Course[] = [{ ...c('1-1', 'X', 3, null), expected: 'A', guess: true }, c('1-1', 'Y', 3, 'B'), { ...c('2-1', 'Z', 3, null), expected: 'E' }]
+  expect(show(cgpa(l))).toBe('8.00')
+  expect(show(cgpa(withGuesses(l)))).toBe('9.00')
 })

@@ -5,6 +5,6 @@ import type { Course } from '../core/types'
 export function carryOver(old: Course[], fresh: Course[]): Course[] {
   return fresh.map((c) => {
     const was = c.code && old.find((o) => o.sem === c.sem && codeKey(o.code) === codeKey(c.code))
-    return was ? { ...c, ...(was.marks && { marks: was.marks }), ...(was.picks && { picks: was.picks }), ...(was.expected && { expected: was.expected }) } : c
+    return was ? { ...c, ...(was.marks && { marks: was.marks }), ...(was.picks && { picks: was.picks }), ...(was.expected && !was.guess && { expected: was.expected }) } : c
   })
 }

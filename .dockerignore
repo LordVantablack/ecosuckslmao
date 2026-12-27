@@ -5,3 +5,4 @@ dist-single
 .wrangler
 .dev.vars
 private
+docs

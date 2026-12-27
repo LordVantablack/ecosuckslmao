@@ -47,7 +47,7 @@
   loadTimetable().then((t) => (find = t.find), () => {})
   /** Lectures, tutorials and labs still to choose, counted as Home counts them. */
   const unpicked = $derived(now.reduce((n, c) => { const o = find?.(c.code); return n + (o ? undecided(o, c.picks ?? {}).length : 0) }, 0))
-  const courses = $derived(!now.length ? 'None yet' : unpicked ? `${unpicked} ${unpicked === 1 ? 'section' : 'sections'} to pick` : '')
+  const courses = $derived(!now.length ? 'None yet' : unpicked ? `${unpicked} ${unpicked === 1 ? 'section' : 'sections'} to choose` : '')
 
   let push = $state<PushState | null>(null)
   let list = $state.raw<Appointed[] | null>(null)

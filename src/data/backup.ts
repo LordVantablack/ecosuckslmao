@@ -36,7 +36,7 @@ export function readBackup(text: string): Course[] {
     if (x.expected !== undefined && !(isGrade(x.expected) && isLetter(x.expected))) throw bad('expected grade')
     const marks = x.marks === undefined ? null : cleanMarks(x.marks)
     if (x.marks !== undefined && !marks) throw bad('set of marks')
-    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks), ...(marks && { marks }), ...(x.expected && { expected: x.expected }) }
+    return { id: x.id, code: x.code, title: x.title, units: x.units, sem: x.sem, grade: x.grade, order: Number.isFinite(x.order) ? x.order : i, ...readPicks(x.picks), ...(marks && { marks }), ...(x.expected && { expected: x.expected, ...(x.guess === true && { guess: true }) }) }
   })
 }
 

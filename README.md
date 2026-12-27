@@ -2,6 +2,8 @@
 
 Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline.
 
+**Working on it, or picking it up from someone?** Start with [AGENTS.md](AGENTS.md): how the app should be, what's been decided, and what's left. Claude Code and most other coding agents read it by themselves.
+
 ## Your grades are never saved by us
 - **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
 - The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes, classes you've moved and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
@@ -53,12 +55,13 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit. Going to a place closes whatever is open.
 
 ## Home
-`src/core/home.ts` works out what Home shows from the week, the evals and the time: what leads, the rest of the day, free hours, clashes and what's coming up. The next class leads, unless an eval comes first or shares its day. `src/core/sections.ts` does the same for "Set up timetable" (`src/screens/Sections.svelte`), which only asks about classes with more than one section. A timetable counts as out when its term matches the student's semester and its last compre hasn't passed.
+`src/core/home.ts` works out what Home shows from the week, the evals and the time: what leads, the rest of the day, free hours, clashes and what's coming up. The next class leads, unless an eval comes first or shares its day. `src/core/sections.ts` does the same for "Set up timetable" (`src/screens/Sections.svelte`), which only asks about classes with more than one section. A timetable counts as out when its term matches the student's semester and its last compre hasn't passed. Classes with one section show without asking, and Home and Calendar ask people to choose the rest.
 
 ## Rules it follows
 - A 10, A- 9, B 8, B- 7, C 6, C- 5, D 4, E 2 (Academic Regulations, April 2023, 4.11).
 - NC, W, RC, I, GA, GD, PR and CLR never affect SGPA or CGPA.
 - A repeat's new letter grade replaces the old one, even if lower. A later NC or W leaves the old one.
+- On first start, the usual courses of every finished semester are filled in (`usualBefore` in `src/data/usual.ts`), each with an expected A marked `guess`. They count in CGPA, which says it is a guess, until the real grades are in. Nothing already there is touched.
 - Dropping a course gives it a W. It leaves the schedule, course lists, Marks and Target and stays in CGPA (`src/core/taking.ts`). The account only sees that the course is gone.
 - A semester's SGPA keeps every letter grade earned in it, including ones repeated later. **Check against a real sheet.**
 
@@ -69,6 +72,8 @@ Put `timetable.csv` (and `midsem.csv`, `compre.csv` if you have them) in a folde
     python3 scripts/professors.py
 
 It lists any row it can't read. Columns: COURSE NO, COURSE TITLE, L P U, STAT, SEC, INSTRUCTOR IN CHARGE/Instructor, DAYS/HR, ROOM, COMPRE DATE, "MIDSEM DATE,DAY", MIDSEM TIME.
+
+When the timetable in the app has run out, `npm run server` and Docker show a made-up one instead (`src/data/sample.ts`), and Home and Calendar say so. `npm run build` and `npm run deploy` never include it.
 
 ## Evals and calendar
 Midsems and compres come from the timetable automatically. Anything added by hand is stored on the device (`src/core/evals.ts`, `src/screens/Calendar.svelte`). Adding details to a timetable exam replaces that row through its `exam` key; shared posts use the same shape.

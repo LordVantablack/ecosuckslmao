@@ -7,19 +7,23 @@
 
 <script lang="ts">
   import { flip as move } from 'svelte/animate'
+  import { nowParts } from '../core/evals'
+  import { isOut, waiting } from '../core/home'
   import { branchName, flip, nth, suggested, type Option } from '../core/setup'
   import { search, type Entry } from '../data/catalog'
+  import { term } from '../data/term.svelte'
   import Mark from '../ui/Mark.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
-  let { options = $bindable(), added = $bindable(), all, you, sem, onback, none = 'Skip for now', onnext }: {
-    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; onnext: () => Promise<void>
+  let { options = $bindable(), added = $bindable(), all, you, sem, onback, none = 'Skip, add courses later', done = 'Finish and go to Home', onnext }: {
+    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>
   } = $props()
   /** Courses of the 2026 curriculum count credit hours instead of units. */
   const isNew = (code: string) => / U\d/.test(code)
   let q = $state('')
   let busy = $state(false)
   let nudge = $state(false)
+  let error = $state('')
   const branch = $derived([you.msc, you.be].filter(Boolean).map(branchName).join(' + '))
   const known = $derived(new Set(options.map((o) => o.code)))
   /** One row for each usual course. The other half of a choice, like Management for Economics, waits with the electives. */
@@ -31,7 +35,9 @@
   const pattern = (code: string) => { const l = [...usual, ...found].map((o) => o.code); return (l.indexOf(code) % 8) + 1 }
   const chosen = $derived([...options, ...added].filter((o) => o.on))
   const unset = $derived(chosen.filter((o) => o.units === null))
-  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? none : 'Go to Home')
+  /** Once the timetable is out, their sections are the next thing the app needs. */
+  const choose = $derived(isOut(term.name, term.until, sem, nowParts().date) && !!waiting(chosen.flatMap((c) => { const o = term.find(c.code); return o ? [{ id: c.code, code: c.code, offering: o, picks: {} }] : [] })).length)
+  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? none : choose ? 'Next: choose your sections' : done)
 
   function tap(o: Option) {
     if (known.has(o.code)) options = flip(options, o.code)
@@ -49,8 +55,8 @@
       requestAnimationFrame(() => { nudge = true; document.querySelector('.ask')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) })
       return
     }
-    busy = true
-    try { await onnext() } finally { busy = false }
+    busy = true; error = ''
+    try { await onnext(choose) } catch { error = 'That didn’t save. Try again.' } finally { busy = false }
   }
 </script>
 
@@ -81,7 +87,7 @@
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
     <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:fade>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
-  <footer><button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button></footer>
+  <footer>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
 
 <style>
@@ -113,6 +119,7 @@
   li.none { padding-top: 16px; }
 
   footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  footer p { padding-bottom: 12px; }
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink); }
 

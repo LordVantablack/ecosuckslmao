@@ -44,8 +44,10 @@
   const at = $derived(stage(out, offered, store.seen.includes(`sections ${term.name}`)))
   const evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), offered))
   const todo = $derived(at === 'ready' ? waiting(offered) : [])
-  const blocks = $derived(at === 'ready' ? week(offered) : [])
-  const h = $derived(home(now, { blocks, moves: fit(store.moves, blocks, store.sem), evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7, open: todo.length > 0 }))
+  const blocks = $derived(at === 'none' ? [] : week(offered))
+  /** Classes with only one section show even before they've chosen the rest. */
+  const showing = $derived(at === 'ready' || blocks.length > 0)
+  const h = $derived(home(now, { blocks, moves: fit(store.moves, blocks, store.sem), evals, hidden: (d) => store.noClasses(d), until: term.until, within: showing ? undefined : 7, open: at !== 'none' && waiting(offered).length > 0 }))
   /** Once the last class ends, "Classes over" at the top says it. */
   const over = $derived(h.aside !== 'Classes over')
   const asked = $derived(new Set(choices(offered).map((c) => c.id)))
@@ -68,6 +70,9 @@
   const shortTime = (e: { start: string }) => (e.start ? clock(+e.start.slice(0, 2), +e.start.slice(3)) : '')
   const evalOf = (e: Eval) => evalName(e, e.code ? title(e.code) : '')
   const hhmm = (b: Block) => { const m = startMin(b); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+
+  // Setup ends by asking for this.
+  $effect(() => { if (open.sections && term.ready) { open.sections = false; if (choices(offered).length) sections = {} } })
 
   /** The class that's opened in the list. */
   let shown = $state('')
@@ -156,16 +161,16 @@
       <section class="block card class"><h2>Your classes will show here</h2><p>{term.name && now.date > term.until && isOut(term.name, '', store.sem, now.date) ? 'This semester is over. Classes come back once the next timetable is out.' : `The ${termName(store.sem, now.date)} timetable isn’t out yet. Set it up here once it is.`}</p></section>
     {:else if at === 'ask'}
       {@const n = waiting(offered).length}
-      <section class="block card class"><h2>See your classes here</h2><p>Optional. Pick your section for {n} {n === 1 ? 'class' : 'classes'}. The rest are filled in.</p><button class="btn main" onclick={() => (sections = {})}>Set up timetable</button></section>
+      <section class="block card class"><h2>Choose your sections</h2><p>{n} of your classes {n === 1 ? 'has' : 'have'} more than one section. Choose yours to see {n === 1 ? 'it' : 'them'} here.</p><button class="btn main" onclick={() => (sections = {})}>Choose sections</button></section>
     {:else if !h.lead && !h.rows.length && !h.hidden}
       <section class="block card"><h2>Nothing on today</h2><p>{offered.length ? 'No classes or evals are coming up.' : 'None of your courses are in this timetable.'}</p></section>
     {/if}
 
-    {#if at !== 'ready' && list.length}{@render courses()}{/if}
+    {#if !showing && list.length}{@render courses()}{/if}
 
     {#if h.rows.length || todo.length || (h.done.length && over)}
       <section aria-labelledby="h-list">
-        <h2 id="h-list">{h.title || (h.done.length ? 'Today' : 'Still to pick')}</h2>
+        <h2 id="h-list">{h.title || (h.done.length ? 'Today' : 'Still to choose')}</h2>
         <ul>
           {#each h.rows as r (r.type === 'class' ? key(r.block) : r.type === 'free' ? `free ${r.from}` : r.blocks.map(key).join())}
             <li animate:flip={shuffle()} transition:grow>
@@ -178,7 +183,7 @@
             </li>
           {/each}
           {#each todo as t (t.id + t.kind)}
-            <li animate:flip={shuffle()} transition:grow><button class="line flat todo" onclick={() => (sections = { only: t.id })}><Mark code={t.code} /><span class="name">{nameOf(t)}</span><span class="link">Pick section</span></button></li>
+            <li animate:flip={shuffle()} transition:grow><button class="line flat todo" onclick={() => (sections = { only: t.id })}><Mark code={t.code} /><span class="name">{nameOf(t)}</span><span class="link">Choose section</span></button></li>
           {/each}
           {#if h.done.length && over}
             <li transition:grow>
@@ -189,6 +194,7 @@
         </ul>
       </section>
     {/if}
+    {#if term.sample && showing}<p class="none sample">Sample classes, until the real timetable is out.</p>{/if}
   </div>
 
   <section class="coming" aria-labelledby="h-coming">
@@ -246,6 +252,7 @@
   .over { min-height: 44px; font-size: 0.9375rem; color: var(--ink-soft); } .tick { width: 36px; display: grid; place-items: center; }
 
   .none { margin-bottom: var(--s4); font-size: 1rem; line-height: 1.35; color: var(--ink-soft); }
+  .sample { margin-block: 6px 0; font-size: 0.875rem; }
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cards.one { grid-template-columns: minmax(0, 1fr); }
   .cards li { display: grid; } button.card { min-height: 104px; line-height: normal; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; font-size: 0.875rem; }
   .card s { margin-inline-end: 5px; }

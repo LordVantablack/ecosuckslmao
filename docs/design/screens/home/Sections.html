@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up timetable: pick, or skip</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#131313}a:hover{color:#131313}
+button{cursor:pointer}
+*{scrollbar-width:none}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:#ffffff;color:#131313;font-family:Gabarito,system-ui,sans-serif;font-weight:500;font-variant-numeric:tabular-nums">
+<header style="flex:none;padding:10px 20px 12px"><a href="FirstHomeOut.dc.html" style="width:72px;height:44px;display:flex;align-items:center;gap:6px;color:#131313;text-decoration:none;font-size:16px;font-weight:700"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M15 5l-7 7 7 7"/></svg>Home</a><h1 style="margin:8px 0 0;font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.015em">Choose your sections</h1><p style="margin:8px 0 0;font-size:16px;line-height:1.35;color:#5c5c5a">Skip any you don’t know yet.</p></header>
+<main style="flex:1;min-height:0;overflow-y:auto">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3"><div role="group" aria-label="{{ g.label }}" style="padding:0 20px 14px"><h2 style="margin:0;height:34px;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700">{{ g.t }}<span style="font-weight:500;color:#5c5c5a">{{ g.kind }}</span></h2>
+<sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="width:100%;height:50px;margin-top:4px;padding:0 14px;border:0;border-radius:10px;font:inherit;text-align:left;display:flex;align-items:center;gap:12px;background:{{ o.bg }};color:{{ o.fg }}"><b style="flex:none;width:30px;font-size:18px;font-weight:700">{{ o.n }}</b><span style="flex:1;font-size:16px">{{ o.when }}</span><span style="flex:none;font-size:16px;font-weight:700">{{ o.r }}</span></button></sc-for>
+<sc-if value="{{ g.clash }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:8px 0 0;padding:10px 14px;border:2px solid #131313;display:flex;gap:10px;font-size:15px;line-height:1.35"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.3v.1"/></svg><span>{{ g.clash }}</span></p></sc-if></div></sc-for>
+<p style="margin:0 20px 16px;font-size:15px;line-height:1.4;color:#5c5c5a">Microprocessors, Economics, Symbolic Logic, Mathematics III and the Databases lecture have one section each, so they’re already in.</p></main>
+<div style="flex:none;padding:12px 20px 20px;border-top:1px solid #dadad7"><a href="HomeReady.dc.html" style="height:46px;box-sizing:border-box;padding:0 14px;border:0;border-radius:10px;font:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#131313;color:#ffffff;height:54px;font-size:18px">{{ go }}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = {"dsL": "L1", "dsP": "P2", "dbP": ""};
+renderVals() {
+  const G = [{"key": "dsL", "t": "Data Structures", "kind": "Lecture", "o": [{"n": "L1", "d": [1, 3, 5], "h": 10, "l": 1, "r": "C302"}, {"n": "L2", "d": [2, 4, 5], "h": 11, "l": 1, "r": "C303"}]}, {"key": "dsP", "t": "Data Structures", "kind": "Lab", "o": [{"n": "P1", "d": [2], "h": 14, "l": 2, "r": "D101"}, {"n": "P2", "d": [4], "h": 14, "l": 2, "r": "D101"}]}, {"key": "dbP", "t": "Databases", "kind": "Lab", "o": [{"n": "P1", "d": [1], "h": 14, "l": 2, "r": "D101"}, {"n": "P2", "d": [3], "h": 14, "l": 2, "r": "D101"}, {"n": "P3", "d": [5], "h": 14, "l": 2, "r": "D101"}]}], FIX = [{"t": "Databases", "d": [2, 4, 5], "h": 9, "l": 1}, {"t": "Microprocessors", "d": [1, 3], "h": 11, "l": 1}, {"t": "Economics", "d": [1, 3, 5], "h": 12, "l": 1}, {"t": "Symbolic Logic", "d": [2, 4], "h": 10, "l": 1}, {"t": "Symbolic Logic", "d": [5], "h": 11, "l": 1}, {"t": "Mathematics III", "d": [1, 3, 5], "h": 17, "l": 1}], s = this.state, D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const at = (h) => ((h + 11) % 12) + 1 + (h < 12 ? ' AM' : ' PM');
+  const when = (o) => o.d.map((d) => D[d]).join(', ') + ', ' + at(o.h) + (o.l > 1 ? ' to ' + at(o.h + o.l) : '');
+  const mine = G.map((g) => ({ g, o: g.o.find((x) => x.n === s[g.key]) })).filter((x) => x.o);
+  const groups = G.map((g) => { const o = g.o.find((x) => x.n === s[g.key]); let clash = '';
+    if (o) [...FIX, ...mine.filter((x) => x.g !== g).map((x) => ({ ...x.o, t: x.g.t + ' ' + x.g.kind.toLowerCase() }))].forEach((f) => { const d = f.d.find((x) => o.d.includes(x)); if (!clash && d && f.h < o.h + o.l && o.h < f.h + f.l) clash = 'Clashes with ' + f.t + ' on ' + D[d] + ' at ' + at(Math.max(f.h, o.h)) + '. Check your ' + o.n + ' on ERP.'; });
+    return { t: g.t, kind: g.kind, when: o ? when(o) : 'Your number is on ERP', r: o ? o.r : '', label: g.t + ' ' + g.kind, clash, opts: g.o.map((x) => { const on = x === o; return { n: x.n, r: x.r, when: when(x), on, bg: on ? '#5ccae8' : '#f2f2f0', fg: on ? '#131313' : '#131313', pick: () => this.setState({ [g.key]: on ? '' : x.n }) }; }) }; });
+  const left = G.length - mine.length;
+  return { groups, go: left ? 'Show my classes, skip ' + left : 'Show my classes' };
+}
+}
+</script>
+</body>
+</html>

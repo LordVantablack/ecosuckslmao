@@ -4,17 +4,18 @@
 <script lang="ts">
   import { BE, MSC, branchCode, branchName, callName, isId, makeId, readId, type Mail } from '../core/setup'
   import { cover } from '../ui/motion'
-  let { you = $bindable(), mail, arriving, onarrived, onnext }: { you: You; mail: Mail | null; /** coming in over the sign-in page */ arriving: boolean; onarrived: () => void; onnext: () => Promise<void> } = $props()
+  let { you = $bindable(), mail, arriving, onarrived, last, onnext }: { you: You; mail: Mail | null; /** coming in over the sign-in page */ arriving: boolean; onarrived: () => void; /** their courses are here already, so this is all */ last: boolean; onnext: () => Promise<void> } = $props()
   const code = $derived(branchCode(you.be, you.msc))
   /** Masters and PhD students have no branch here. */
   const needsBranch = $derived(!mail || mail.first)
   const missing = $derived(!you.name.trim() ? 'name' : needsBranch && !code ? 'branch' : you.typing && !isId(you.id) && (you.id || !mail) ? 'id' : '')
-  const word = $derived({ name: 'Add your name', branch: 'Pick your branch', id: you.id ? 'Check your ID' : 'Add your BITS ID', '': 'That’s me' }[missing])
-  /** The sign-in page's dark half goes up to become the card, and the rest comes up from below. */
+  const word = $derived({ name: 'Add your name', branch: 'Choose your branch', id: you.id ? 'Check your ID' : 'Add your BITS ID', '': last ? 'Finish and go to Home' : 'Next: your courses' }[missing])
+  /** The sign-in page's yellow half goes up to become the card, and the rest comes up from below. */
   const up = (_: Element) => (arriving ? { ...cover(_), css: (_t: number, u: number) => `translate: 0 ${u * 320}px` } : { duration: 0 })
   const below = (el: Element) => (arriving ? cover(el) : { duration: 0 })
   let busy = $state(false)
   let nudge = $state('')
+  let error = $state('')
   let idEl = $state<HTMLInputElement>()
 
   function work() { if (!you.typing && mail) you.id = code ? makeId(mail.joined, mail.number, you.be, you.msc) : '' }
@@ -45,8 +46,8 @@
       return
     }
     work()
-    busy = true
-    try { await onnext() } finally { busy = false }
+    busy = true; error = ''
+    try { await onnext() } catch { error = 'That didn’t save. Try again.' } finally { busy = false }
   }
 </script>
 
@@ -64,7 +65,7 @@
       {#if you.typing}
         <input id="bid" class="id" bind:this={idEl} value={you.id} oninput={type} maxlength="13" placeholder="2025A7PS0123G" autocapitalize="characters" autocomplete="off" spellcheck="false" />
       {:else}
-        <p class="id" aria-live="polite" aria-label={you.id || 'Pick your branch to finish it'}>
+        <p class="id" aria-live="polite" aria-label={you.id || 'Choose your branch to finish it'}>
           <span>{mail!.joined}</span>{#if code}{#key code}<span class="code">{code}</span>{/key}{:else}<span class="hole"></span>{/if}<span>{mail!.number}</span><span>G</span>
         </p>
       {/if}
@@ -74,7 +75,7 @@
   <div class="form" in:below|global>
     {#if needsBranch}
       <div id="need-branch" class={[{ nudge: nudge === 'branch' }]}>
-        <fieldset><legend>B.E. <span class="opt">Dual degree? Pick one of each</span></legend>{@render chips('be', BE)}</fieldset>
+        <fieldset><legend>B.E. <span class="opt">Dual degree? Choose one of each</span></legend>{@render chips('be', BE)}</fieldset>
         <fieldset><legend>M.Sc.</legend>{@render chips('msc', MSC)}</fieldset>
       </div>
     {/if}
@@ -83,21 +84,21 @@
     </label>
   </div>
 
-  <footer in:below|global><button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
+  <footer in:below|global>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
 
 <style>
   .page { min-height: 100dvh; display: flex; flex-direction: column; }
-  .card { background: var(--ink); color: var(--bg); padding: calc(26px + env(safe-area-inset-top)) var(--s5) 18px; line-height: 1.2; }
-  /* Dark all the way down until the rest has covered it, so the sign-in page doesn't show through the gap. */
+  .card { background: var(--reminder); color: var(--on-reminder); padding: calc(26px + env(safe-area-inset-top)) var(--s5) 18px; line-height: 1.2; }
+  /* Yellow all the way down until the rest has covered it, so the sign-in page doesn't show through the gap. */
   .arriving { position: relative; }
-  .arriving::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100dvh; background: var(--ink); }
+  .arriving::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100dvh; background: var(--reminder); }
   h1 { font-size: var(--t-body); font-weight: 700; line-height: 1.2; outline: 0; }
   .card label { display: block; color: inherit; font-size: var(--t-note); font-weight: 500; line-height: 17px; }
   #need-name { margin-top: 14px; }
   .idrow { display: flex; justify-content: space-between; align-items: center; height: 28px; margin-top: 12px; }
   .link { height: 44px; padding: 0; border-radius: 0; font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-  .card :focus-visible { outline-color: var(--bg); }
+  .card :focus-visible { outline-color: var(--on-reminder); }
   /* the numbers are drawn to line up with what's typed, so both are the same size */
   p.id { display: flex; align-items: center; gap: 7px; height: 48px; font-size: clamp(1.75rem, 8.72vw, 2.125rem); line-height: 1; font-weight: 800; letter-spacing: -0.01em; }
   .card input { display: block; height: 46px; min-height: 0; padding: 0; border: 0; border-bottom: 2px solid currentColor; background: none; color: inherit; outline: 0; font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: normal; }
@@ -105,7 +106,7 @@
   .card input:focus { border-bottom-width: 4px; }
   .card input::placeholder { color: inherit; opacity: 0.7; }
   .code, .hole { height: 44px; display: grid; place-items: center; }
-  .code { padding: 0 8px; background: var(--bg); color: var(--ink); animation: stamp var(--slide) cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .code { padding: 0 8px; background: var(--class); color: var(--on-class); animation: stamp var(--slide) cubic-bezier(0.2, 0.9, 0.3, 1.2); }
   .hole { width: 100px; border: 2px dashed currentColor; }
   @keyframes stamp { from { transform: scale(1.35) rotate(-4deg); opacity: 0; } }
 
@@ -125,6 +126,7 @@
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
   footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  footer p { padding-bottom: 12px; }
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink-soft); }
 

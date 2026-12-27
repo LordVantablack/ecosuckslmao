@@ -17,7 +17,7 @@ import { call } from './remote'
  * course isn't sent: its W is a grade, so the account only sees that the course is gone.
  */
 const keyOf = (i: { kind: Kind; id: string }) => `${i.kind}:${i.id}`
-const hasPrivate = (c: Course) => c.grade !== null || !!c.marks || !!c.expected
+const hasPrivate = (c: Course) => c.grade !== null || !!c.marks || (!!c.expected && !c.guess)
 
 async function here(db: CgDb): Promise<Map<string, Item>> {
   const [courses, evals, me, breaks, ignored, moves] = await Promise.all([db.courses.toArray(), db.evals.toArray(), db.settings.get('profile'), db.ownBreaks.toArray(), db.ignoredBreaks.toArray(), db.moves.toArray()])
