@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cgpa, expectedCgpa, show } from '../../core/cgpa'
   import { LETTERS, OTHER, pretty } from '../../core/grades'
+  import { taking } from '../../core/taking'
   import type { Course, Grade, Letter as LetterGrade } from '../../core/types'
   import { store } from '../../data/store.svelte'
   import Letter from './Letter.svelte'
@@ -21,9 +22,19 @@
     const list = store.courses.map((c) => (c.id !== course.id ? c : kind === 'actual' ? { ...c, grade: g } : { ...c, grade: null, expected: g }))
     return show(kind === 'actual' ? cgpa(list) : expectedCgpa(list))
   }
+  /** A W on a course they're taking now is dropping it, the same as from My courses. */
+  const current = $derived(course.sem === store.sem)
+  const name = $derived(course.title || course.code)
   function pick(g: Grade | null) {
-    if (kind === 'actual') store.setGrade(course, g)
+    if (kind === 'actual' && g === 'W' && current && taking(course)) store.drop(course)
+    else if (kind === 'actual') store.setGrade(course, g)
     else store.setExpected(course, g as LetterGrade | null)
+    onclose()
+  }
+  function putBack() {
+    const was = course
+    store.setGrade(was, null)
+    store.say(`${name} is back in your schedule`, () => store.put(was))
     onclose()
   }
 </script>
@@ -44,7 +55,10 @@
     </div>
     {#if more}<div transition:grow class="rest">{#each OTHER.filter((o) => !FIRST.includes(o.grade)) as o}<button class="btn" aria-pressed={now === o.grade} onclick={() => pick(o.grade)}><b>{o.grade}</b>{o.label}</button>{/each}</div>{/if}
   {/if}
-  {#if now}<button class="btn clear" onclick={() => pick(null)}>{kind === 'actual' ? 'Clear this grade' : 'Leave it blank'}</button>{/if}
+  {#if kind === 'actual' && current && !taking(course)}
+    <button class="btn clear" onclick={putBack}>Put it back in my schedule</button>
+    <button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>Remove it from CGPA too</button>
+  {:else if now}<button class="btn clear" onclick={() => pick(null)}>{kind === 'actual' ? 'Clear this grade' : 'Leave it blank'}</button>{/if}
 </Sheet>
 
 <style>

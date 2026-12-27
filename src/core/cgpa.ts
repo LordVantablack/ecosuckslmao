@@ -1,5 +1,6 @@
 import { POINTS, isLetter } from './grades'
 import { SEMESTERS, semRank } from './semesters'
+import { taking } from './taking'
 import type { Course } from './types'
 
 /** Grade points earned (units x points) and the units they were earned over. */
@@ -41,7 +42,7 @@ export function countedAttempts(courses: Iterable<Course>): Course[] {
 
 export const sgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem))
 /** The SGPA your expected grades would give, over the courses that have one. */
-export const expectedSgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem && c.expected).map((c) => ({ ...c, grade: c.expected! })))
+export const expectedSgpa = (courses: Course[], sem: string) => tally(courses.filter((c) => c.sem === sem && c.expected && taking(c)).map((c) => ({ ...c, grade: c.expected! })))
 export const cgpa = (courses: Course[]) => tally(countedAttempts(courses))
 /** Real grades where they're in, and the student's own expected grades where they aren't. */
 export const withExpected = (courses: Course[]): Course[] => courses.map((c) => (c.grade === null && c.expected ? { ...c, grade: c.expected } : c))

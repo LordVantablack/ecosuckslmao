@@ -1,6 +1,7 @@
 import { cgpa, codeKey, countedAttempts, sgpa, show, tally, withExpected, type Tally } from './cgpa'
 import { isLetter } from './grades'
 import { SEMESTERS, semRank } from './semesters'
+import { taking } from './taking'
 import type { Course } from './types'
 
 export interface PlanInput {
@@ -96,7 +97,7 @@ export function guessLater(courses: Course[], sem: string): Later {
   const last = courses.some((c) => c.sem[0] === '5') ? '5-2' : '4-2'
   const regular = SEMESTERS.filter((s) => s[0] !== 'S')
   const sems = regular.filter((s) => semRank(s) > semRank(sem) && semRank(s) <= semRank(last)).length
-  const loads = regular.map((s) => courses.filter((c) => c.sem === s).reduce((n, c) => n + c.units, 0)).filter((n) => n > 0)
+  const loads = regular.map((s) => courses.filter((c) => c.sem === s && taking(c)).reduce((n, c) => n + c.units, 0)).filter((n) => n > 0)
   return { sems, units: loads.length ? Math.round(loads.reduce((a, b) => a + b) / loads.length) : 20 }
 }
 

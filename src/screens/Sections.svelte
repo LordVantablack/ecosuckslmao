@@ -35,22 +35,17 @@
   const fixed = $derived(only && taken.some((t) => t.id === only) ? chosen(mine(only).offering, {}) : [])
 
   function finish() { if (!only) store.see(`sections ${term.name}`); onclose() }
-  /** The evals they added for it go too, and Undo brings everything back. */
   function drop() {
     const c = me
     onclose()
-    if (!c) return
-    const evals = store.evals.filter((e) => e.code && codeKey(e.code) === codeKey(c.code))
-    store.remove(c)
-    for (const e of evals) store.dropEval(e.id)
-    store.say(`Dropped ${c.title || c.code}`, () => { store.put(c); store.addEvals(evals) })
+    if (c) store.drop(c)
   }
 </script>
 
 {#snippet line(s: Section)}<b class="n">{s[0]}{s[1]}</b><span class="t">{slotsText(s[3])}</span><b>{s[4]}</b>{/snippet}
 
 {#snippet foot()}
-  {#if only}<p class="note">Dropping it takes its classes and evals off Home and Calendar.</p>{/if}
+  {#if only}<p class="note">Dropping it takes its classes and evals off Home and Calendar. It stays in CGPA as a W, which doesn’t count.</p>{/if}
   <button class="btn main go" onclick={finish}>{only ? 'Save' : skipped ? `Show my classes, skip ${skipped}` : 'Show my classes'}</button>
   {#if only}<button class="btn drop" onclick={drop}>Drop this course</button>{/if}
 {/snippet}
