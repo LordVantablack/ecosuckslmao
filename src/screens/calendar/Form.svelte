@@ -31,7 +31,7 @@
   }
   .loose :global(fieldset) { padding-top: var(--s4); }
   .foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); }
-  .error { padding-bottom: 10px; } .soft { margin-bottom: 10px; font-size: 0.9375rem; line-height: 1.25; text-align: center; }
+  .error { padding-bottom: 10px; } .soft { margin-bottom: 10px; font-size: 0.9375rem; line-height: normal; text-align: center; }
   .gap { flex: none; height: var(--s4); }
   .main { min-height: 56px; font-size: 1.125rem; }
 </style>

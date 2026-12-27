@@ -100,8 +100,8 @@
 
 <style>
   .cal { height: calc(100dvh - var(--nav) - env(safe-area-inset-top)); margin-inline: calc(-1 * var(--s5)); display: flex; flex-direction: column; overflow: hidden; }
-  header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; }
-  header .btn { min-height: 44px; font-size: 1rem; } .plain { background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
+  header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; line-height: normal; }
+  header .btn { line-height: normal; min-height: 44px; font-size: 1rem; } .plain { padding-inline: 14px; background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
   .arrows { display: flex; } .arrows button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
   .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }

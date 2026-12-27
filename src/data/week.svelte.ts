@@ -3,6 +3,7 @@ import { codeKey } from '../core/cgpa'
 import { allEvals, nowParts } from '../core/evals'
 import { withShared } from '../core/shared'
 import { undecided, week, type Offering, type Taken } from '../core/timetable'
+import { taking } from '../core/taking'
 import { store } from './store.svelte'
 import { loadTimetable } from './timetable'
 
@@ -16,7 +17,7 @@ class Week {
   /** the timetable didn't load */
   failed = $state(false)
   #find = $state.raw<(c: string) => Offering | undefined>(() => undefined)
-  #offered = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC')
+  #offered = $derived(store.courses.filter((c) => c.sem === store.sem && taking(c))
     .flatMap((c): Taken[] => { const o = this.#find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }))
   taken = $derived(this.#offered.filter((t) => t.offering.s.length))
   /** Courses that still need a section picked. */

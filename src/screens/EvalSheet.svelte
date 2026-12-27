@@ -175,7 +175,7 @@
     {#if !over}<section><Alerts {personal} chosen={mine ? e.alerts : store.alerts} own={mine} onpick={alerts} note={mine || !picked ? '' : 'The same for every eval in your courses.'} /></section>{/if}
     {#if course && !bare}<div class="course">{@render row('book', course, `${e.code}, course page`, () => (open.course = codeKey(e.code)))}</div>{/if}
     {#if reports.length}<section><h2>Reported mistakes</h2>{#each reports as r}<p>{r.reason}</p>{/each}</section>{/if}
-    <p class="soft by">
+    <p class={['soft by', { plain: !shared && !e.official && !over }]}>
       {#if over && key}Seating plans {addDays(e.date, 1) < cal.now.date ? 'were' : 'are'} deleted a day after the {kindWord(e.kind).toLowerCase()}.
       {:else if shared}{shared.version > 1 ? `Posted by ${who}. Last changed ${ago(shared.at, true)}.` : `Posted by ${who} ${ago(shared.at, true)}.`}{:else if e.official}From the timetable.{:else}Only you can see this.{/if}
       {#if shared && !poster && store.me && reason === null && !said}<button onclick={() => (reason = '')}>Something wrong?</button>{/if}
@@ -192,7 +192,7 @@
 
 <style>
   .edit { min-height: var(--tap); margin-inline-end: -12px; padding: 0 var(--s3); font-size: 1.0625rem; font-weight: 700; }
-  .hero { padding-bottom: var(--s1); } .day { margin-top: 6px; line-height: 1.2; font-weight: 600; } h1 { margin-top: 4px; font-size: 2.25rem; line-height: 1.04; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  .hero { padding-bottom: var(--s1); } .day { margin-top: 6px; line-height: normal; font-weight: 600; } h1 { margin-top: 4px; font-size: 2.25rem; line-height: 1.04; letter-spacing: -0.015em; overflow-wrap: anywhere; }
   .big { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); font-size: 1.75rem; font-weight: 700; line-height: 1.1; } s { font-weight: 500; }
   .moved { margin-top: var(--s2); font-size: 0.9375rem; font-weight: 600; } .moved .changed { font-size: 0.9375rem; line-height: 1.2; background: #131313; color: #fff; }
   .body { display: flex; flex-direction: column; }
@@ -201,6 +201,7 @@
   .course { margin-top: var(--s4); border-top: 1px solid var(--line); }
   .stack { margin-top: var(--s4); gap: var(--s2); } .two { margin-top: var(--s5); display: flex; gap: var(--s2); } .two > * { flex: 1 1 0; padding-inline: var(--s2); display: grid; place-items: center; text-align: center; text-decoration: none; color: var(--ink); font-size: 1rem; }
   .by { margin-top: var(--s5); font-size: 0.9375rem; line-height: 1.4; } .by button { padding: 10px 0; margin: -10px 0; font-weight: 700; color: var(--ink); text-decoration: underline; }
+  .plain { line-height: normal; }
   .foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); } .foot .main { min-height: 56px; font-size: 1.125rem; }
   .peek { padding: 14px var(--s4) var(--s4); } .peek.quiet { background: var(--panel); }
   .top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; } .top button { flex: none; width: 32px; height: 32px; margin: -4px -6px -4px 0; padding: 0; display: grid; place-items: center; }

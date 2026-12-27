@@ -178,8 +178,8 @@
 <style>
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
-  .when { padding-top: 14px; } .when h2 { font-size: 0.9375rem; line-height: 1.2; }
+  .when { padding-top: var(--s4); } .when h2 { font-size: 0.9375rem; line-height: normal; }
   .extras { margin-top: 6px; } .when + .extras { margin-top: 0; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
-  .see { min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span span { display: block; font-size: var(--t-note); line-height: 1.24rem; }
+  .see { font-size: 1rem; min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span > b { display: block; } .see span span { font-size: var(--t-note); }
   .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 </style>

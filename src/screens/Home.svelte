@@ -11,6 +11,7 @@
   import { callName, newSem } from '../core/setup'
   import { withShared } from '../core/shared'
   import { KINDS, clock, endOf, startOf, week, type Block, type Taken } from '../core/timetable'
+  import { taking } from '../core/taking'
   import { nav } from '../data/nav.svelte'
   import { open } from '../data/open.svelte'
   import { pushState, turnOn, type PushState } from '../data/push'
@@ -35,7 +36,7 @@
   const hello = !store.seen.includes('hello')
   store.see('hello')
 
-  const list = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC'))
+  const list = $derived(store.courses.filter((c) => c.sem === store.sem && taking(c)))
   const out = $derived(isOut(term.name, term.until, store.sem, now.date))
   const offered = $derived(out ? list.flatMap((c): Taken[] => { const o = term.find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }) : [])
   const at = $derived(stage(out, offered, store.seen.includes(`sections ${term.name}`)))
