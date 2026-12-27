@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cgpa, show } from '../../core/cgpa'
+  import { cgpa, isGuess, show, withGuesses } from '../../core/cgpa'
   import { guessLater, laterSems, outlook, pathTo, plan, planBeyond, sgpaFor } from '../../core/planner'
   import { semName } from '../../core/semesters'
   import { taking } from '../../core/taking'
@@ -15,13 +15,16 @@
 
   const sem = $derived(academics.planned)
   const open = $derived(store.courses.filter((c) => c.sem === sem && c.grade === null && c.units > 0))
-  const now = $derived(cgpa(store.courses))
+  /** Starting grades for past courses count here as they do in CGPA. */
+  const counted = $derived(withGuesses(store.courses))
+  const guessing = $derived(store.courses.some(isGuess))
+  const now = $derived(cgpa(counted))
   const nowAt = $derived(now.units ? now.points / now.units : null)
   let grading = $state.raw<Course | null>(null)
 
   // What this semester can still do.
   const ends = $derived.by(() => {
-    const p = plan({ courses: store.courses, sem, target: 0 })
+    const p = plan({ courses: counted, sem, target: 0 })
     return p.kind === 'nothing' ? null : { min: Math.round(Number(show(p.worst)) * 100), max: Math.round(Number(show(p.best)) * 100) }
   })
   const names = $derived(laterSems(sem))
@@ -45,12 +48,12 @@
   const at = (n: number) => (range.max > range.min ? Math.min(1, Math.max(0, (n - range.min) / (range.max - range.min))) : 1)
   const up = (x: number) => (Math.ceil(x * 100 - 1e-7) / 100).toFixed(2)
 
-  const takes = $derived(sgpaFor({ courses: store.courses, sem, target: goal }))
-  const view = $derived(outlook({ courses: store.courses, sem, target: goal }))
+  const takes = $derived(sgpaFor({ courses: counted, sem, target: goal }))
+  const view = $derived(outlook({ courses: counted, sem, target: goal }))
   const picked = $derived(open.filter((c) => c.expected).length)
-  const long = $derived(planBeyond({ courses: store.courses, sem, target: goal }, later))
+  const long = $derived(planBeyond({ courses: counted, sem, target: goal }, later))
   const last = $derived(later.sems ? names[later.sems - 1]! : sem)
-  const path = $derived(long.kind === 'possible' ? pathTo({ courses: store.courses, sem, target: goal }, later) : [])
+  const path = $derived(long.kind === 'possible' ? pathTo({ courses: counted, sem, target: goal }, later) : [])
   const low = $derived(Math.min(...path.map((p) => p.cgpa), nowAt ?? 10))
   const high = $derived(Math.max(...path.map((p) => p.cgpa), nowAt ?? 0))
   const tall = (v: number) => Math.round(32.667 + (v - low) * Math.min(98, 72 / (high - low || 1)))
@@ -72,7 +75,7 @@
   {:else if !now.units && !open.length}
     <p class="none">Add your courses in CGPA first. Then pick a CGPA here and see what it takes.</p>
   {:else}
-    <div class="head"><div><h2 class="soft">CGPA you want{beyond ? '' : ` after ${semName(sem)}`}</h2><p class="huge">{goal.toFixed(2)}</p></div>{#if nowAt !== null}<p class="soft">Now <b>{show(now)}</b></p>{/if}</div>
+    <div class="head"><div><h2 class="soft">CGPA you want{beyond ? '' : ` after ${semName(sem)}`}</h2><p class="huge">{goal.toFixed(2)}</p></div>{#if nowAt !== null}<p class="soft">{guessing ? 'A guess, now' : 'Now'} <b>{show(now)}</b></p>{/if}</div>
     <div class="slide">
       <Step way={-1} label="Lower the target by 0.01" disabled={target <= range.min} onstep={(by) => set(target + by)} />
       <div class="bar" style:--at={at(target)} style:--reach={beyond && open.length && ends ? Math.min(at(target), at(ends.max)) : at(target)}>

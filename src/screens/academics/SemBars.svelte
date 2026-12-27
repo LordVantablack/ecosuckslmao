@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { expectedSgpa, sgpa, show } from '../../core/cgpa'
+  import { expectedSgpa, isGuess, sgpa, show, withGuesses } from '../../core/cgpa'
   import { SEMESTERS, semName, semRank } from '../../core/semesters'
   import { academics } from '../../data/academics.svelte'
   import { store } from '../../data/store.svelte'
   import Count from '../../ui/Count.svelte'
   /** One bar for each semester with courses. Tap one to look at it. A dashed one is only what the student expects. */
   const bars = $derived(SEMESTERS.filter((s) => s === academics.seen || s === store.sem || store.courses.some((c) => c.sem === s)).map((sem) => {
-    const real = sgpa(store.courses, sem)
+    const real = sgpa(withGuesses(store.courses), sem)
     const t = real.units ? real : semRank(sem) >= semRank(store.sem) ? expectedSgpa(store.courses, sem) : real
-    return { sem, value: t.units ? show(t) : '', guess: !real.units }
+    return { sem, value: t.units ? show(t) : '', guess: !real.units || store.courses.some((c) => c.sem === sem && isGuess(c)) }
   }))
   // The gap between semesters is what matters, so the lowest bar is always short and the highest is always tall.
   const values = $derived(bars.filter((b) => b.value).map((b) => Number(b.value)))
@@ -17,7 +17,7 @@
   const height = (v: string) => (v ? Math.round(27.74 + (Number(v) - low) * Math.min(38, 70 / (spread || 1))) : 8)
   let strip: HTMLElement
   $effect(() => {
-    academics.seen
+    academics.seen; bars.length
     const b = strip.querySelector<HTMLElement>('[aria-pressed=true]')
     if (b) strip.scrollLeft = b.offsetLeft - strip.clientWidth + b.offsetWidth + 24
   })

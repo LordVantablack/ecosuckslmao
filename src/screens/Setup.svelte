@@ -2,7 +2,7 @@
   import { tick } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { codeKey } from '../core/cgpa'
-  import { niceName, readId, readMail, setupSem, ticked, usualOptions, type Option } from '../core/setup'
+  import { niceName, readId, readMail, pastCourses, setupSem, ticked, usualOptions, type Option } from '../core/setup'
   import { loadCatalog, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
   import { cover, lift } from '../ui/motion'
@@ -49,8 +49,16 @@
     if (finished) return
     finished = true
     y = scrollY
-    await store.startSem(sem, have ? [] : ticked(options, added))
-    await store.setProfile({ name: you.name.trim() === niceName(store.me!.name) ? '' : you.name.trim(), nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
+    try {
+      await catalog
+      await store.startSem(sem, have ? [] : ticked(options, added))
+      const taken = new Set(store.courses.map((c) => codeKey(c.code)))
+      await store.fillPast(pastCourses(you.be, you.msc, readId(you.id).joined || you.joined, sem, all, (c) => taken.has(codeKey(c))))
+      await store.setProfile({ name: you.name.trim() === niceName(store.me!.name) ? '' : you.name.trim(), nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
+    } catch (e) {
+      finished = false
+      throw e
+    }
     await tick()
     scrollTo(0, 0)
   }
