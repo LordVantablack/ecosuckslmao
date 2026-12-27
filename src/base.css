@@ -44,6 +44,9 @@ button, .btn, .press { transition: scale var(--press-out) var(--ease), backgroun
 .eval { background: var(--eval); color: var(--on-eval); }
 .reminder { background: var(--reminder); color: var(--on-reminder); }
 .done { background: var(--panel); color: var(--ink-soft); }
+.class.done { background: var(--class-over); color: var(--on-class); }
+.eval.done { background: var(--eval-over); color: var(--on-eval-over); }
+.reminder.done { background: var(--reminder-over); color: var(--on-reminder); }
 
 /* what went wrong, beside an alert icon */
 .error { display: flex; gap: var(--s2); align-items: flex-start; font-weight: 700; }

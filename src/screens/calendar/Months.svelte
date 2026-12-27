@@ -40,7 +40,7 @@
               {#if off}{@const named = i % 7 === 0 || d.endsWith('01') || source.off(grid[i - 1]!)?.id !== off.id}<button class={['off flat', { named }]} tabindex={named ? 0 : -1} aria-label={breakLabel(off)} onclick={() => onbreak(off)}>{named ? off.name || (wide ? 'No classes' : 'No class') : ''}</button>{/if}
               {#if c.group}<button in:fade class={['chip eval', d < cal.now.date && 'done']} onclick={() => onday(d)}><b class="two">{c.group}</b></button>{/if}
               {#each c.items.slice(0, c.n) as item (item.id)}
-                <button in:fade class={['chip', item.type, item.type !== 'class' && isOver(item, d, cal.now) && 'done']} onclick={() => onopen(item, d)}>
+                <button in:fade class={['chip', item.type, isOver(item, d, cal.now) && 'done']} onclick={() => onopen(item, d)}>
                   {#if item.type === 'class'}<span class="one">{cal.titleOf(item.block.code)}</span>
                   {:else if wide || !item.e.code || item.type === 'reminder'}<b class={wide || !c.alone ? 'one' : 'two'}>{wide ? fullName(item.e, cal.titleOf(item.e.code)) : briefTask(shortName(item.e))}</b>
                   {:else}<b>{#each item.e.code.split(' ') as part}{part}<br />{/each}</b>{#if c.alone}<span class="one">{item.e.kind === 'Assignment' && !item.e.title ? 'Due' : shortName(item.e)}</span>{/if}{/if}
