@@ -106,8 +106,8 @@ it('lets anyone take on what nobody looks after, with no approval', async () => 
   const take = async (who: typeof prez, role: string, value: string) => (await who('POST', 'roles/volunteer', { role, value })).status
   const open = async () => (await student('GET', 'roles/open?courses=CSF213,MATHF211,HSSF236&branches=CS,EEE')).data.open.map((r: any) => `${r.role} ${r.value}`)
   // CS has a president, who covers its courses and both its years.
-  expect(await open()).toEqual(['rep2 EEE', 'rep1 EEE', 'course MATHF211', 'course HSSF236'])
-  expect([await take(student, 'course', 'CS F213'), await take(student, 'rep2', 'CS'), await take(student, 'president', 'EEE'), await take(student, 'rep1', 'ZZZ')]).toEqual([409, 409, 403, 403])
+  expect(await open()).toEqual(['rep2 EEE', 'course MATHF211', 'course HSSF236'])
+  expect([await take(student, 'course', 'CS F213'), await take(student, 'rep2', 'CS'), await take(student, 'president', 'EEE'), await take(student, 'rep1', 'ZZZ'), await take(student, 'rep1', 'EEE')]).toEqual([409, 409, 403, 403, 409])
   expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(403)
   expect([await take(student, 'course', 'MATH F211'), await take(prez, 'course', 'MATH F211'), await take(student, 'rep2', 'EEE')]).toEqual([200, 409, 200])
   expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(200)
@@ -119,6 +119,14 @@ it('lets anyone take on what nobody looks after, with no approval', async () => 
   await vanta('DELETE', 'roles', { email: me, role: 'course', value: 'MATH F211' })
   expect(await take(student, 'course', 'MATH F211')).toBe(403)
   expect((await vanta('POST', 'roles', { email: me, role: 'course', value: 'MATH F211' })).status).toBe(200)
+})
+it('first year is every branch’s, so one volunteer has it for all of them, and only while nobody is picked', async () => {
+  const [vanta, a, b] = [await user('vanta'), await user('a'), await user('b')]
+  const take = async (who: typeof a, value: string) => (await who('POST', 'roles/volunteer', { role: 'rep1', value })).status
+  expect([await take(a, 'EEE'), await take(b, 'CS')]).toEqual([200, 409])
+  await a('DELETE', 'roles', { email: `a@${DOMAIN}`, role: 'rep1', value: 'EEE' })
+  await vanta('POST', 'roles', { email: `p@${DOMAIN}`, role: 'president', value: 'CS' })
+  expect(await take(b, 'EEE')).toBe(409)
 })
 it('a president picks one rep for each of the first two years, and nothing more', async () => {
   const { vanta, prez, student } = await cast()

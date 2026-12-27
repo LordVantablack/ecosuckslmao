@@ -5,7 +5,7 @@
   import { codeKey } from '../core/cgpa'
   import { branchName } from '../core/people'
   import { spaced } from '../core/resources'
-  import type { HeldRole } from '../core/roles'
+  import { isShared, type HeldRole } from '../core/roles'
   import { loadCatalog, search, type Entry } from '../data/catalog'
   import { openRoles, unappoint, volunteer } from '../data/remote'
   import { store } from '../data/store.svelte'
@@ -22,7 +22,7 @@
   const titles = $derived(new Map(all.map((e) => [codeKey(e[0]), e[1]])))
   const courseName = (key: string) => store.courses.find((c) => codeKey(c.code) === key)?.title || titles.get(key) || spaced(key)
   const nameOf = (r: HeldRole) => (r.role === 'course' ? courseName(r.value) : `${r.role === 'rep1' ? 'First' : 'Second'}-year ${branchName(r.value)}`)
-  const subOf = (r: HeldRole) => (r.role === 'course' ? (courseName(r.value) === spaced(r.value) ? '' : spaced(r.value)) : 'Every course that year')
+  const subOf = (r: HeldRole) => (r.role === 'course' ? (courseName(r.value) === spaced(r.value) ? '' : spaced(r.value)) : isShared(r.role) ? 'First-year courses, for every branch' : 'Every course that year')
   const id = (r: HeldRole) => `${r.role} ${r.value}`
 
   const mine = $derived(store.me!.roles.filter((r) => !r.cover))

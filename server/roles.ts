@@ -1,6 +1,6 @@
 import { BRANCHES } from '../src/core/branches'
 import { codeKey } from '../src/core/cgpa'
-import { ROLES, branchOf, canManage, canVolunteer, isOpen, managed, type HeldRole, type Role } from '../src/core/roles'
+import { ROLES, branchOf, canManage, canVolunteer, isOpen, isShared, managed, type HeldRole, type Role } from '../src/core/roles'
 import type { Profile } from '../src/core/account'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
@@ -45,7 +45,7 @@ export async function volunteer(env: Env, u: User, x: any, now: number) {
   if (await env.DB.prepare("SELECT 1 FROM log WHERE action = 'role.remove' AND target = ?1 AND email != ?1 AND detail = ?2").bind(email, done.detail).first()) throw new Fail(403, 'You were removed from this before, so someone has to add you back.')
   const [r] = await env.DB.batch([
     // Checked again here, so of two people tapping at once only the first gets it.
-    env.DB.prepare('INSERT INTO roles SELECT ?1, ?2, ?3, ?1, ?4 WHERE NOT EXISTS (SELECT 1 FROM roles WHERE role = ?2 AND value = ?3)').bind(email, role, value, now),
+    env.DB.prepare('INSERT INTO roles SELECT ?1, ?2, ?3, ?1, ?4 WHERE NOT EXISTS (SELECT 1 FROM roles WHERE role = ?2 AND (value = ?3 OR ?5))').bind(email, role, value, now, isShared(role) ? 1 : 0),
     logged(env, u, { action: 'role.volunteer', ...done }, now),
   ])
   if (!r!.meta.changes) throw new Fail(409, 'Someone just took this on.')
