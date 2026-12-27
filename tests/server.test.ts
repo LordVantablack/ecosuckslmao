@@ -120,6 +120,25 @@ it('lets anyone take on what nobody looks after, with no approval', async () => 
   expect(await take(student, 'course', 'MATH F211')).toBe(403)
   expect((await vanta('POST', 'roles', { email: me, role: 'course', value: 'MATH F211' })).status).toBe(200)
 })
+it('volunteers have three things at most, all real, and none once someone has removed them', async () => {
+  const [vanta, a, b] = [await user('vanta'), await user('a'), await user('b')]
+  const take = async (who: typeof a, role: string, value: string) => (await who('POST', 'roles/volunteer', { role, value })).status
+  const drop = (role: string, value: string) => vanta('DELETE', 'roles', { email: `a@${DOMAIN}`, role, value })
+  expect([await take(a, 'course', 'CS F999'), await take(a, 'rep1', 'EEE'), await take(a, 'rep2', 'EEE'), await take(a, 'course', 'MATH F211'), await take(a, 'rep2', 'ME')]).toEqual([403, 200, 200, 200, 409])
+  // Being picked for something doesn't count towards the three.
+  expect((await vanta('POST', 'roles', { email: `b@${DOMAIN}`, role: 'rep2', value: 'CS' })).status).toBe(200)
+  expect([await take(b, 'rep2', 'ME'), await take(b, 'rep2', 'CHE'), await take(b, 'rep2', 'ECE'), await take(b, 'rep2', 'MATH')]).toEqual([200, 200, 200, 409])
+  // Not a course of the year they lost, nor first year through another branch.
+  await drop('rep1', 'EEE'); await drop('rep2', 'EEE')
+  expect([await take(a, 'course', 'EEE F211'), await take(a, 'rep1', 'MATH')]).toEqual([403, 403])
+  await vanta('POST', 'roles', { email: `a@${DOMAIN}`, role: 'course', value: 'EEE F211' })
+  expect(await take(a, 'rep1', 'MATH')).toBe(200)
+  // Deleting the account frees every place, and the log says so.
+  expect((await a('DELETE', 'account')).status).toBe(200)
+  expect((await vanta('GET', 'roles')).data.filter((r: any) => r.email === `a@${DOMAIN}`)).toEqual([])
+  expect((await vanta('GET', 'log')).data.log.filter((l: any) => l.action === 'role.leave' && l.email === `a@${DOMAIN}`)).toHaveLength(3)
+  expect(await take(b, 'course', 'MATH F211')).toBe(409)
+})
 it('first year is every branch’s, so one volunteer has it for all of them, and only while nobody is picked', async () => {
   const [vanta, a, b] = [await user('vanta'), await user('a'), await user('b')]
   const take = async (who: typeof a, value: string) => (await who('POST', 'roles/volunteer', { role: 'rep1', value })).status

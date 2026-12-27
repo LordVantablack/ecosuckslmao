@@ -2,6 +2,7 @@ import { cleanItem, type Item } from '../src/core/account'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { forgetUploads } from './resources'
+import { leaveRoles } from './roles'
 import { forgetSeating } from './seating'
 
 const PAGE = 200
@@ -26,9 +27,10 @@ export async function saveItems(env: Env, u: User, x: any) {
     ON CONFLICT (user_id, kind, id) DO UPDATE SET seq = excluded.seq, body = excluded.body WHERE body != excluded.body`).bind(u.id, JSON.stringify(items)).run()
 }
 
-/** Everything we hold about them goes, and every device is signed out. Reviews with their name go too. What else they posted for others stays, under their name, including uploads,
+/** Everything we hold about them goes, and every device is signed out. Their roles are free for someone else, and reviews with their name go too. What else they posted for others stays, under their name, including uploads,
  * and so does review_passes, or deleting and rejoining would allow a second review. */
-export async function deleteAccount(env: Env, u: User) {
+export async function deleteAccount(env: Env, u: User, now: number) {
+  await leaveRoles(env, u, now)
   await forgetUploads(env, u)
   await forgetSeating(env, u)
   await env.DB.batch([

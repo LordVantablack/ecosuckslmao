@@ -64,6 +64,8 @@ export function canApproveReviews(p: Person, course: string, presided: string[])
 export const canManage = (p: Person, role: Role, value: string) => p.admin || (ROLES[role].by === 'president' && has(p, 'president', value))
 /** What someone can take on without being asked: one course, or a year of a branch. Presidents are always picked by the owner. */
 export const canVolunteer = (role: Role) => role !== 'president'
+/** How many things someone can have taken on themselves at once. What they were picked for doesn't count. */
+export const MOST_TAKEN = 3
 /** Whether nobody looks after this yet: no president, rep or helper, among everyone who has a role. */
 export function isOpen(held: HeldRole[], role: Role, value: string): boolean {
   if (!canVolunteer(role)) return false
