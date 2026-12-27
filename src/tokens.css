@@ -4,7 +4,7 @@
 
   /* ink and paper: everything that isn't a class, an eval or a reminder */
   --bg: light-dark(#ffffff, #0f0f0f);
-  --panel: light-dark(#f2f2f0, #1d1d1c);        /* quiet surface, trays, quiet buttons, finished classes */
+  --panel: light-dark(#f2f2f0, #1d1d1c);        /* quiet surface, trays, quiet buttons */
   --panel-strong: light-dark(#dadad7, #3d3d3a); /* empty tracks, past bars, a quiet button while pressed */
   --ink: light-dark(#131313, #f4f4f0);          /* text, main buttons, selected, today */
   --ink-soft: light-dark(#5c5c5a, #a8a8a3);     /* second text */
@@ -19,6 +19,10 @@
   --class: #5ccae8;    --on-class: #131313;
   --eval: #cf2027;     --on-eval: #ffffff;
   --reminder: #ffe275; --on-reminder: #131313;
+  /* the same once it's over: softer, but still its colour */
+  --class-over: light-dark(color-mix(in srgb, var(--class) 40%, var(--bg)), color-mix(in srgb, var(--class) 70%, var(--bg)));
+  --eval-over: light-dark(color-mix(in srgb, var(--eval) 40%, var(--bg)), color-mix(in srgb, var(--eval) 70%, var(--bg)));   --on-eval-over: var(--ink);
+  --reminder-over: light-dark(color-mix(in srgb, var(--reminder) 40%, var(--bg)), color-mix(in srgb, var(--reminder) 70%, var(--bg)));
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 32px;
   --gap: 5px;       /* between stacked blocks */

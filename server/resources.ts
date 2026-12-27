@@ -15,7 +15,7 @@ const DAY = 24 * HOUR
 const EACH = 300_000_000
 /** A file that was taken down can be put back for this long. Then it's deleted for good. */
 const KEEP = 30 * DAY
-const PAGE = 500
+const PAGE = 250
 
 interface Row { id: string; seq: number | null; version: number; state: State | 'sending'; body: string; same: string; sha: string | null; terms: string; url: string | null; size: number; pages: number | null; created_by: string; created_at: number; updated_at: number; reason: string; by: string; flags: number }
 const SELECT = `SELECT r.*, u.name AS by, (SELECT COUNT(*) FROM resource_flags f WHERE f.resource = r.id) AS flags FROM resources r JOIN users u ON u.id = r.created_by`
@@ -50,7 +50,7 @@ export async function listHandled(env: Env, u: User) {
   const manages = u.admin || u.roles.length > 0
   const [mine, reported, gone] = await env.DB.batch<Row>([
     env.DB.prepare(`${SELECT} WHERE r.created_by = ? AND r.state != 'sending' AND (r.size > 0 OR r.url IS NOT NULL OR r.reason != '') ORDER BY r.created_at DESC LIMIT 200`).bind(u.id),
-    env.DB.prepare(`${SELECT} WHERE ? AND r.state = 'live' AND r.id IN (SELECT resource FROM resource_flags) LIMIT 300`).bind(+manages),
+    env.DB.prepare(`${SELECT} WHERE ? AND +r.state = 'live' AND r.id IN (SELECT resource FROM resource_flags) LIMIT 300`).bind(+manages),
     env.DB.prepare(`${SELECT} WHERE ? AND r.state = 'removed' AND (r.size > 0 OR r.url IS NOT NULL) ORDER BY r.updated_at DESC LIMIT 100`).bind(+manages),
   ])
   const yours = (l: typeof mine) => l!.results.filter((r) => canManage(u, details(r))).map((r) => handled(r, u))

@@ -14,7 +14,7 @@
   import { refresh } from '../data/push'
   import { flag, flags, seatingOf } from '../data/remote'
   import { saveText } from '../data/save'
-  import { store } from '../data/store.svelte'
+  import { db, store } from '../data/store.svelte'
   import { cal } from '../data/week.svelte'
   import type { IconName } from '../ui/Icon.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -104,7 +104,7 @@
     picked = true
     if (mine) return void store.putEval({ ...e, alerts: l })
     void store.setAlerts(l)
-    if (store.me) refresh(store.me.pushKey, store.codes, l).catch(() => {})
+    if (store.me) refresh(db, store.me.pushKey, store.codes, l).catch(() => {})
   }
   function score() { store.link = { marks: e.code }; onclose(); nav.go('academics') }
   function done() {

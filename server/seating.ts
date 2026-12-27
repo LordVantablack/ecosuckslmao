@@ -104,9 +104,10 @@ async function drop(env: Env, ids: string[]) {
   await env.DB.batch(['DELETE FROM seating_flags WHERE seating IN', 'DELETE FROM seating WHERE id IN'].map((q) => env.DB.prepare(`${q} (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids))))
 }
 /** Runs with the reminders. An exam that was moved keeps its plans until the new date. One whose post was removed loses them. */
+// Two joins, because one with OR reads every post for every plan.
 export async function tidySeating(env: Env, now: number) {
-  const { results } = await env.DB.prepare(`SELECT s.id FROM seating s LEFT JOIN posts p ON (p.id = s.eval OR p.exam = s.eval) AND p.deleted = 0
-    WHERE COALESCE(p.starts, s.starts) < ? OR (p.id IS NULL AND s.eval NOT LIKE '%:%') LIMIT 100`).bind(now - DAY).all<{ id: string }>()
+  const { results } = await env.DB.prepare(`SELECT s.id FROM seating s LEFT JOIN posts p ON p.id = s.eval AND p.deleted = 0 LEFT JOIN posts x ON x.exam = s.eval AND x.deleted = 0
+    WHERE COALESCE(p.starts, x.starts, s.starts) < ? OR (p.id IS NULL AND s.eval NOT LIKE '%:%') LIMIT 100`).bind(now - DAY).all<{ id: string }>()
   await drop(env, results.map((r) => r.id))
 }
 export async function forgetSeating(env: Env, u: User) {

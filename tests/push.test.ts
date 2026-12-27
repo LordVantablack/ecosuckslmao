@@ -178,7 +178,7 @@ it('reminds people about what they added themselves, on their own phones, at the
   const own = (id: string, x: object) => ({ kind: 'eval', id, body: { kind: 'Reminder', code: '', title: id, date: '2027-02-14', start: '', end: '', place: '', note: '', link: '', seatLink: '', alerts: [0], ...x } })
   await saveItems(env, user, { items: [
     own('SOP', {}), own('Record', { start: '15:00', alerts: [0, 60] }), own('Done', { done: true }), own('Draft', { alerts: [1440, 60] }),
-    own('Mine', { kind: 'Quiz', code: 'CS F213', exam: 'CSF213:Midsem:2027-02-14' }), own('Later', { date: '2027-03-14' }) ] })
+    own('Mine', { kind: 'Quiz', code: 'CS F213', exam: 'CSF213:Midsem:2027-02-14' }), own('Later', { date: '2027-03-14' }) ] }, now)
   await env.DB.prepare("INSERT INTO users VALUES ('v', 'v@x', 'Other', 0)").run()
   await env.DB.prepare("INSERT INTO sessions VALUES ('s2', 'v', 0)").run()
   await env.DB.prepare("INSERT INTO devices (endpoint, p256dh, auth, session, user_id, alerts, seen_at) VALUES ('https://fcm.googleapis.com/9', 'x', 'y', 's2', 'v', '[]', 0)").run()
@@ -196,7 +196,7 @@ it('splits a big class so each run stays within the free plan', async () => {
     env.DB.prepare("INSERT INTO device_courses VALUES ('CSF213', ?)").bind(i + 1)])
   await P.addPost(env, user, quiz, now)
   await N.run(env, jobs.shift(), now)
-  expect(jobs.map((j) => j.devices.length)).toEqual([45, 45, 10])
+  expect(jobs.map((j) => j.devices.length)).toEqual([15, 15, 15, 15, 15, 15, 10])
 })
 it('forgets phones that are gone, and retries ones that were busy', async () => {
   await device(1); await device(2); await device(3)

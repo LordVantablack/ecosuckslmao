@@ -37,7 +37,7 @@ const courseOf = (x: unknown) => {
 }
 
 /** At most this many in one request, to stay inside the free plan's processor time. */
-export const PASSES_AT_ONCE = 5
+export const PASSES_AT_ONCE = 3
 /** One pass per person per course. Asking again with the same blinded secret repeats the answer, in case the first was lost. */
 export async function givePasses(env: Env, u: User, x: any) {
   const l = x?.passes
@@ -129,7 +129,7 @@ export async function listReviews(env: Env, code: string) {
 
 /** For the list of courses: how many approved reviews each has, and the average only where there are enough. */
 export async function listRatings(env: Env): Promise<Record<string, Rating>> {
-  const { results } = await env.DB.prepare("SELECT course, COUNT(*) AS n, AVG(json_extract(body, '$.stars')) AS stars FROM reviews WHERE state = 'shown' GROUP BY course").all<{ course: string; n: number; stars: number }>()
+  const { results } = await env.DB.prepare('SELECT course, n, stars * 1.0 / n AS stars FROM ratings WHERE n > 0').all<{ course: string; n: number; stars: number }>()
   return Object.fromEntries(results.map((r) => [r.course, { count: r.n, stars: r.n >= ENOUGH ? r.stars.toFixed(1) : '' }]))
 }
 

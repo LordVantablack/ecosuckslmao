@@ -37,8 +37,8 @@ export async function fetchPasses(db: CgDb, email: string, codes: string[]): Pro
   const need = courses.flatMap((course, i) => (have[i]?.pass || have[i]?.elsewhere ? [] : [{ course, was: have[i] }]))
   if (!need.length) return
   const { ristretto255_oprf: { oprf } } = await import('@noble/curves/ed25519.js')
-  for (let i = 0; i < need.length; i += 5) {
-    const batch = need.slice(i, i + 5).map(({ course, was }): Pass => {
+  for (let i = 0; i < need.length; i += 3) {
+    const batch = need.slice(i, i + 3).map(({ course, was }): Pass => {
       if (was) return was
       const secret = crypto.getRandomValues(new Uint8Array(32))
       const b = oprf.blind(secret)

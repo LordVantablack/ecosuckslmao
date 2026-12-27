@@ -7,6 +7,7 @@
   import { store } from '../data/store.svelte'
   import { loadTimetable } from '../data/timetable'
   import type { Timetable } from '../core/timetable'
+  import Mark from '../ui/Mark.svelte'
   import Page from '../ui/Page.svelte'
   import Row from './Row.svelte'
   /** No rating here, on purpose: people review courses, not professors. */
@@ -33,7 +34,7 @@
     <section><h2>Teaches this semester</h2>
       {#each courses as c (c.codes.join())}
         <button class="block class" onclick={() => go(c.codes)}>
-          <span class="name">{c.title}</span><span class="codes">{spaced(c.codes[0]!)}{c.codes.length > 1 ? `, also listed as ${list(c.codes.slice(1).map(spaced))}` : ''}</span>
+          <span class="name">{c.title}<Mark code={c.codes.find((x) => browse.mine.has(x)) ?? c.codes[0]!} size={44} bare /></span><span class="codes">{spaced(c.codes[0]!)}{c.codes.length > 1 ? `, also listed as ${list(c.codes.slice(1).map(spaced))}` : ''}</span>
           {#each c.classes as s}<span class="slot"><b>{KINDS[s.kind]} {s.section}</b><b>{s.room}</b><span>{slotText(s.slots) || 'No time listed'}</span></span>{/each}
         </button>
       {:else}<p class="soft">Nothing in this timetable.</p>{/each}
@@ -58,6 +59,6 @@
   section { display: grid; gap: var(--gap); } h2 { margin-bottom: calc(-1 * var(--gap)); } div:has(> dl) + section { padding-top: var(--s4); } .rows { gap: 0; padding-top: var(--s5); } .rows h2 { margin: 0; }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
   .block { display: grid; padding: var(--s4); font-weight: 500; line-height: 1.2; } .codes { margin-top: var(--s1); font-size: 0.9375rem; }
-  .name { font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
+  .name { display: flex; justify-content: space-between; gap: var(--s3); font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
   .slot { display: grid; grid-template-columns: 1fr auto; margin-top: 22px; } .slot + .slot { margin-top: var(--s3); } .slot > span { grid-column: 1 / -1; margin-top: 2px; font-size: 0.9375rem; }
 </style>

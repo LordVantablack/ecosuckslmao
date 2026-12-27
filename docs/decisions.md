@@ -90,6 +90,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V, 27 Dec** More has a switch for the look: Same as phone, Light or Dark. It starts on Same as phone and is remembered on that device only.
 - **V** Buttons have 10px corners.
 - **V** The relaxed speed: a sheet opens in about half a second. Vanta tried three.
+- **V, 27 Dec** The setup panel's movement is used elsewhere too: a tapped thing opens into its page. **Ours:** it's only for pages with a coloured top, coming out of a tile or block of the same colour. Everything else moves as before.
+- **Ours, 27 Dec** In Professors, those who teach your courses come first, with the course's pattern, the way Courses lists yours first. Professors get no colour of their own, because blue means a course ([pictures](design/colour/professors.webp)).
 - **V, 27 Dec** More and People use the calmer look: no lines between rows, a second line only when it says something, quiet group headings, grey for repeated buttons. To check keeps its boxed cards and black main buttons. **Ours:** the change log, My courses, Account, Notifications, Import from ERP and Move grades follow the calmer look too.
 - **V** The animals wear small, round brass nametags with small lettering. Pull to refresh shows Chonks's collar and tag.
 - **V** No BITS crest or logo, since its rules on use aren't known.

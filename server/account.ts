@@ -1,30 +1,38 @@
 import { cleanItem, type Item } from '../src/core/account'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
+import { ownTimes } from './notify'
 import { forgetUploads } from './resources'
 import { leaveRoles } from './roles'
 import { forgetSeating } from './seating'
 
 const PAGE = 200
 const MOST = 3000
+interface Saved { kind: Item['kind']; id: string; body: string; times: [number, string][] }
 
 export async function listItems(env: Env, u: User, since: number) {
   const { results } = await env.DB.prepare('SELECT kind, id, seq, body FROM items WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?').bind(u.id, since, PAGE).all<{ kind: Item['kind']; id: string; seq: number; body: string }>()
   return { items: results.map((r) => ({ kind: r.kind, id: r.id, body: r.body ? JSON.parse(r.body) : null })), next: results.at(-1)?.seq ?? since, more: results.length === PAGE }
 }
 
-export async function saveItems(env: Env, u: User, x: any) {
+export async function saveItems(env: Env, u: User, x: any, now: number) {
   if (!Array.isArray(x?.items) || !x.items.length || x.items.length > PAGE) throw new Fail(400, 'That request wasn’t understood.')
   const items = x.items.map((raw: unknown) => {
     const i = cleanItem(raw)
     if (!i) throw new Fail(400, 'Something in your courses or evals doesn’t look right, so it wasn’t saved to your account.')
-    return { kind: i.kind, id: i.id, body: i.body ? JSON.stringify(i.body) : '' }
+    return { kind: i.kind, id: i.id, body: i.body ? JSON.stringify(i.body) : '', times: i.kind === 'eval' && i.body ? ownTimes({ ...i.body, id: i.id }, now) : [] }
   })
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM items WHERE user_id = ?').bind(u.id).first<number>('n')
   if (n! + items.length > MOST) throw new Fail(413, 'Your account is full. Remove some old evals first.')
-  await env.DB.prepare(`INSERT INTO items (user_id, kind, id, seq, body)
+  const evals = items.filter((i: Saved) => i.kind === 'eval')
+  const times = evals.flatMap((i: Saved) => i.times.map(([at, text]) => ({ id: i.id, at, text })))
+  const save = env.DB.prepare(`INSERT INTO items (user_id, kind, id, seq, body)
     SELECT ?1, value ->> 'kind', value ->> 'id', (SELECT COALESCE(MAX(seq), 0) FROM items WHERE user_id = ?1) + key + 1, value ->> 'body' FROM json_each(?2) WHERE true
-    ON CONFLICT (user_id, kind, id) DO UPDATE SET seq = excluded.seq, body = excluded.body WHERE body != excluded.body`).bind(u.id, JSON.stringify(items)).run()
+    ON CONFLICT (user_id, kind, id) DO UPDATE SET seq = excluded.seq, body = excluded.body WHERE body != excluded.body`).bind(u.id, JSON.stringify(items.map(({ times: _, ...i }: Saved) => i)))
+  await env.DB.batch([save,
+    ...(evals.length ? [env.DB.prepare('DELETE FROM own_alerts WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').bind(u.id, JSON.stringify(evals.map((i: Saved) => i.id)))] : []),
+    ...(times.length ? [env.DB.prepare("INSERT OR REPLACE INTO own_alerts SELECT ?, value ->> 'id', value ->> 'at', value ->> 'text' FROM json_each(?)").bind(u.id, JSON.stringify(times))] : []),
+  ])
 }
 
 /** Everything we hold about them goes, and every device is signed out. Their roles are free for someone else, and reviews with their name go too. What else they posted for others stays, under their name, including uploads,
@@ -35,6 +43,7 @@ export async function deleteAccount(env: Env, u: User, now: number) {
   await forgetSeating(env, u)
   await env.DB.batch([
     env.DB.prepare('DELETE FROM items WHERE user_id = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM own_alerts WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM flags WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM review_reports WHERE user_id = ?').bind(u.id),
     // Only named ones: nothing says which anonymous reviews are theirs.

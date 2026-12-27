@@ -55,7 +55,7 @@
     <div class="cols">
       {#each groups as g (g.course)}
         <section animate:flip={shuffle()}>
-          <div class="head"><Mark code={g.course} size={30} /><h2><button onclick={() => (open.course = g.course)}>{nameOf(g.course)}</button></h2>{#if g.next && soon(g.next)}<span class="tag">{g.next.kind} {whenText(g.next).toLowerCase()}</span>{/if}
+          <div class="head" data-opens><Mark code={g.course} size={30} /><h2><button onclick={() => (open.course = g.course)}>{nameOf(g.course)}</button></h2>{#if g.next && soon(g.next)}<span class="tag">{g.next.kind} {whenText(g.next).toLowerCase()}</span>{/if}
             {#if g.files.length > FEW}<button class="all" aria-label="All {g.files.length} files for {nameOf(g.course)}" onclick={() => browse.files(g.course)}>All {g.files.length}</button>{/if}</div>
           <ul>{#each g.files.slice(0, FEW) as r (r.id)}<ResourceRow {r} />{/each}</ul>
         </section>

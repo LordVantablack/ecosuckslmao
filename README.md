@@ -41,7 +41,7 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 
 ## Look and motion
 Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else should hold its own. `src/base.css` styles buttons, fields and the coloured blocks.
-- **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links, buttons or errors.
+- **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and adding `.done` softens each one once it's over. Never colour text, links, buttons or errors.
   - Blue is classes and courses: a course's pattern sits on blue (`<Mark code>`), and so does the top of its page. Patterns tell courses apart, not colours.
   - Red is evals and nothing else.
   - Yellow is the student's own things: reminders, their name, CGPA and target. Use `.mine` for a yellow area, and what's inside keeps using the same tokens.
@@ -51,7 +51,8 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - **Buttons:** `btn`, `btn main`, `btn chip` for one of a few, `icon` for a bare icon.
 - **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
 - **Shared pieces** in `src/ui`: `Page` (a whole screen on top; its options are listed in the file, like `nav` to keep the bottom bar and `foot` for a pinned button), `Sheet` (one quick choice), `Tray` (pick one of a few), `Switch`, `Key` (show or hide a kind), `Mark`, `Icon`, `Toast`, `Count` (a number that moves to its new value).
-- **Motion:** `src/ui/motion.ts` has `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
+- **Motion:** `src/ui/motion.ts` has `open`, `page`, `sheet`, `place`, `grow` (something opening in the page), `fade`, `turn` (next or previous day), `rise` and `shuffle` (for `animate:flip`). Each becomes a short fade, or nothing, for people who ask for less motion.
+- **Pages open out of what was tapped:** a `Page` with a coloured `kind` grows out of the tile or block of the same colour that was tapped, and goes back into it when closed. It finds it by itself: the button, or the `.block` it's in. If the tile is beside the button and not inside it, put `data-opens` on what holds both. With nothing of its colour to come from, it slides in like any other page.
 - **Getting around:** `nav.go('calendar')` changes place (`src/data/nav.svelte.ts`). `Page` and `Sheet` add themselves to the phone's back button, so don't touch `history` in a screen. Show them with `{#if}` and take them away in `onclose`; they play their own exit. Going to a place closes whatever is open.
 
 ## Home

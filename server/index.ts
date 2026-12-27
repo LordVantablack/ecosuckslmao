@@ -36,7 +36,7 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       const since = Math.max(0, Math.trunc(Number(url.searchParams.get('since')) || 0))
       if (route === 'GET /api/me') return { email: user.email, name: user.name, admin: user.admin, roles: user.roles, pushKey: env.VAPID_PUBLIC_KEY }
       if (route === 'GET /api/account') return listItems(env, user, since)
-      if (route === 'PUT /api/account') return (await saveItems(env, user, await readJson(req)), {})
+      if (route === 'PUT /api/account') return (await saveItems(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/account') return (await deleteAccount(env, user, now), {})
       if (route === 'GET /api/posts') return listPosts(env, user, since)
       if (route === 'POST /api/posts') return addPost(env, user, await readJson(req), now)

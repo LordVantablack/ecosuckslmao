@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Eval } from '../src/core/evals'
-import { evalGroups, examsOf, fileGroups, findEvals, findProfessors, nextEvals, professors, slotText, teaches, type People } from '../src/core/materials'
+import { evalGroups, examsOf, fileGroups, findEvals, findProfessors, nextEvals, professors, slotText, teaches, yourCourse, type People } from '../src/core/materials'
 import type { Resource } from '../src/core/resources'
 import type { Timetable } from '../src/core/timetable'
 import data from '../src/data/timetable.json'
@@ -33,6 +33,8 @@ it('finds professors by name first, then by what they teach', () => {
   expect(findProfessors(all, 'zzzz')).toEqual([])
   expect(findProfessors(all, '', (c) => c === 'CSF213').length).toBe(oop.length)
   expect(teaches(all.find((p) => p.name === 'Swaroop Joshi')!)).toContain('Object Oriented Programming')
+  expect(yourCourse(all.find((p) => p.name === 'Swaroop Joshi')!, new Set(['CSF111', 'CSF213']))).toBe('CSF213')
+  expect(yourCourse(all.find((p) => p.name === 'Swaroop Joshi')!, new Set(['ECONF211']))).toBeUndefined()
 })
 it('writes class times the way people say them', () => {
   expect(slotText([[0, 10], [1, 5], [3, 5]])).toBe('Monday 5 PM, Tuesday and Thursday 12 PM')
