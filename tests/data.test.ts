@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Marks } from '../src/core/marks'
 import { makeBackup, readBackup } from '../src/data/backup'
-import { carryOver } from '../src/data/carry'
+import { carryOver, imported } from '../src/data/carry'
 import { shareScheme } from '../src/data/remote'
 import { CgDb } from '../src/data/db'
 import { c } from './helpers'
@@ -30,6 +30,12 @@ describe('backup', () => {
 it('importing an ERP sheet keeps what you expected', () => {
   const [now] = carryOver([{ ...c('1-1', 'CS F111', 4, null), expected: 'B' }], [c('1-1', 'CS F111', 4, 'A')])
   expect(now).toMatchObject({ grade: 'A', expected: 'B' })
+})
+it('an ERP import removes the A’s the app filled in, and nothing anyone typed', () => {
+  const start = { expected: 'A' as const, guess: true as const }
+  const scored = { parts: [{ id: 'p', kind: 'Quiz' as const, name: 'Quiz', weight: 10, best: 1, items: [{ id: 'i', name: 'Quiz', out: 10, got: 7, guess: false, average: null }] }], goal: null }
+  const old = [{ ...c('1-1', 'CS F111', 4, null), ...start }, { ...c('2-1', 'CS F211', 4, null), ...start }, { ...c('2-1', 'CS F214', 3, null), expected: 'B' as const }, { ...c('2-2', 'CS F212', 4, null), ...start, marks: scored }, c('3-1', 'CS F303', 4, null)]
+  expect(imported(old, [c('1-1', 'CS F111', 4, 'B')]).map((x) => [x.code, x.grade])).toEqual([['CS F214', null], ['CS F212', null], ['CS F303', null], ['CS F111', 'B']])
 })
 it('keeps what a course counts as on a new import, unless the sheet says otherwise', () => {
   const old = [{ ...c('1-1', 'CS F111', 4, null), counts: 'open' as const }, { ...c('1-1', 'CS F211', 4, null), counts: 'open' as const }]

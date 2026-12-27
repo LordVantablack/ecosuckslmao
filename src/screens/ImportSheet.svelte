@@ -7,7 +7,7 @@
   import type { Partial, Sheet as Read } from '../core/sheet'
   import type { Course, Grade } from '../core/types'
   import { validUnits } from '../data/backup'
-  import { carryOver } from '../data/carry'
+  import { imported, untouched } from '../data/carry'
   import { loadCatalog, type Entry } from '../data/catalog'
   import { openSheet } from '../data/pdf'
   import { store } from '../data/store.svelte'
@@ -29,6 +29,9 @@
   const sems = $derived(SEMESTERS.filter((s) => found.some((c) => c.sem === s)))
   const replaced = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem)).length)
 
+  /** Filled in by the app, in semesters the sheet doesn't have. */
+  const extra = $derived(untouched(store.courses, found).length)
+
   async function open(f: File | undefined) {
     if (!f) return
     busy = true; error = ''; read = null
@@ -41,9 +44,7 @@
     busy = false
   }
   function save() {
-    const keep = store.courses.filter((c) => !(sems as string[]).includes(c.sem))
-    const base = Math.max(0, ...keep.map((c) => c.order))
-    store.replaceAll([...keep, ...carryOver(store.courses, found).map((c) => ({ ...c, order: base + c.order }))], `Imported ${found.length} courses`)
+    store.replaceAll(imported(store.courses, found), `Imported ${found.length} courses`)
     // Past semesters leave them on the one they're in now.
     if (semRank(sems.at(-1)!) > semRank(store.sem)) store.setSem(sems.at(-1)!)
     onclose()
@@ -92,6 +93,7 @@
       <div>{#each sems as s}{@const n = found.filter((c) => c.sem === s).length}<MoreRow title={semText(s)} h={54}>{#snippet end()}<span class="n">{n} {n === 1 ? 'course' : 'courses'}</span><b class="sg num">{semGpa(s)}</b>{/snippet}</MoreRow>{/each}</div>
       <div class="end">
         {#if same && replaced}<p class="note">{graded ? `This replaces ${graded} ${graded === 1 ? 'grade' : 'grades'} you typed in for these semesters.` : `This replaces the ${replaced} ${replaced === 1 ? 'course' : 'courses'} you have in these semesters.`} You can undo it.</p>{/if}
+        {#if extra}<p class="note">It also removes {extra} {extra === 1 ? 'course' : 'courses'} we filled in with an A that {extra === 1 ? 'isn’t' : 'aren’t'} on your sheet.{same && replaced ? '' : ' You can undo it.'}</p>{/if}
         <button class={['btn', { main: same || !read.unread.length }]} disabled={!found.length} onclick={save}>{read.unread.length ? `Import the ${found.length} we read` : `Import ${found.length} ${found.length === 1 ? 'course' : 'courses'}`}</button>
       </div>
 

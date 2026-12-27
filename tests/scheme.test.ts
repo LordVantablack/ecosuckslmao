@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cleanMarks, type Item, type Marks } from '../src/core/marks'
+import { addScore, hasScores, cleanMarks, type Item, type Marks } from '../src/core/marks'
 import { applyScheme, cleanScheme, fillMarks, follow, offer, sameScheme, termOf, toScheme, type Scheme } from '../src/core/scheme'
 import { c } from './helpers'
 
@@ -65,6 +65,9 @@ it('fills only this semester’s courses, and settles after one go', () => {
   const filled = fillMarks(courses, '2-1', [s])
   expect(filled.map((x) => x.id)).toEqual([courses[0]!.id])
   expect(fillMarks(filled, '2-1', [s])).toEqual([])
+  // Filled in for them, so there's nothing of theirs in it until they type a score.
+  expect(hasScores(filled[0]!.marks)).toBe(false)
+  expect(hasScores(addScore(filled[0]!.marks!, { kind: 'Midsem', got: 0, out: 60, average: null }, () => 'x')!.marks)).toBe(true)
 })
 it('knows the semester, even before it starts', () => {
   expect(['2026-12-26', '2027-01-07', '2027-05-18', '2027-05-24', '2027-08-01', '2026-12-18'].map(termOf)).toEqual(['2026-2', '2026-2', '2026-2', '2026-S', '2027-1', '2026-1'])
