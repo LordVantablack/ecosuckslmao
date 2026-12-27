@@ -1,6 +1,6 @@
 <script lang="ts">
   import { device } from '../core/device'
-  import { cgpa, show } from '../core/cgpa'
+  import { cgpa, isGuess, show, withGuesses } from '../core/cgpa'
   import { hasScores } from '../core/marks'
   import type { Course } from '../core/types'
   import { aboutBackup, readBackup, readEvals } from '../data/backup'
@@ -78,7 +78,7 @@
     <Sheet title="Put these grades on this {here}?" onclose={() => (got = null)}>
       <div>
         {#if g.savedAt}<MoreRow title="Saved on" h={48}>{#snippet end()}<b>{g.savedAt!.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, {g.savedAt!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()}</b>{/snippet}</MoreRow>{/if}
-        <MoreRow title="Courses" h={48}>{#snippet end()}<b>{graded(g.courses)}, CGPA {show(cgpa(g.courses))}</b>{/snippet}</MoreRow>
+        <MoreRow title="Courses" h={48}>{#snippet end()}<b>{graded(g.courses)}, CGPA {show(cgpa(withGuesses(g.courses)))}{g.courses.some(isGuess) ? ', a guess so far' : ''}</b>{/snippet}</MoreRow>
         {#if g.marks}<MoreRow title="Marks" h={48}>{#snippet end()}<b>{many(g.marks)}</b>{/snippet}</MoreRow>{/if}
       </div>
       <p class="note">{store.courses.some((c) => c.grade || hasScores(c.marks)) ? `This replaces the ${many(graded(store.courses))} here. You can undo it.` : `This ${here} has no grades yet, so nothing gets replaced.`}</p>

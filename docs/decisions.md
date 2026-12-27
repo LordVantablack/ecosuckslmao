@@ -59,7 +59,7 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V** Marks has a type (or your own), your score, an optional class average, a recheck you've applied for, and how far above average you are out of the course's total.
 - **V, our idea** Target plans this semester first, then says what later ones would need. The goal is never quietly lowered.
 - **V, 27 Dec** Target gives the SGPA needed and adds up the student's own picks. It gives no example grades, because what's possible depends on their marks.
-- **V** Importing from ERP is an option, never something the app depends on. It checks its answer against the CGPA on the sheet and lists what it couldn't read.
+- **V** Importing from ERP is an option, never something the app depends on. It checks its answer against the CGPA on the sheet and lists what it couldn't read. **Ours, 27 Dec:** an import also removes every course that still has only the starting A, in any semester, because the sheet is the whole history. Anything typed stays, and Undo brings them back.
 - **V, 27 Dec** More has a short reminder at the top to save a copy of the grades. It goes away once they do.
 
 ## Materials, courses, professors and reviews
