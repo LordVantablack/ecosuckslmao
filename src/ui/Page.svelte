@@ -86,4 +86,6 @@
   .foot { flex: none; padding-block: var(--s3) calc(var(--s5) + env(safe-area-inset-bottom)); }
   .line { border-top: 1px solid var(--line); }
   .nav > .panel > :is(.foot, .body > .in) { padding-bottom: var(--s5); }
+  /* on a laptop, on the same left edge as the place behind it (App.svelte's main) */
+  @media (min-width: 900px) { .nav .wide { margin-inline-start: max(40px - var(--s5), (100% - 1080px) / 2 - var(--s5)); } }
 </style>
