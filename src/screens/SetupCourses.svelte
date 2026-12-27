@@ -1,10 +1,16 @@
+<script module lang="ts">
+  import { loadTimetable } from '../data/timetable'
+  /** What's on the timetable. Loaded before this screen opens, so its suggestions are there from the start. */
+  let offered = $state.raw<string[]>([])
+  loadTimetable().then((t) => (offered = Object.keys(t.all.courses)), () => {})
+</script>
+
 <script lang="ts">
   import { flip as move } from 'svelte/animate'
   import { branchName, flip, nth, suggested, type Option } from '../core/setup'
   import { search, type Entry } from '../data/catalog'
-  import { loadTimetable } from '../data/timetable'
   import Mark from '../ui/Mark.svelte'
-  import { grow, shuffle } from '../ui/motion'
+  import { fade, grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
   let { options = $bindable(), added = $bindable(), all, you, sem, onback, none = 'Skip for now', onnext }: {
     options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; onnext: () => Promise<void>
@@ -18,8 +24,6 @@
   const known = $derived(new Set(options.map((o) => o.code)))
   /** One row for each usual course. The other half of a choice, like Management for Economics, waits with the electives. */
   const usual = $derived(options.filter((o) => !o.or.length || !options.some((x) => o.or.includes(x.code) && options.indexOf(x) < options.indexOf(o))))
-  let offered = $state.raw<string[]>([])
-  loadTimetable().then((t) => (offered = Object.keys(t.all.courses)), () => {})
   const hints = $derived([...options.filter((o) => !usual.includes(o)), ...added, ...suggested(offered, new Set([...known, ...added.map((a) => a.code)]), all).slice(0, 4)])
   /** What they searched for. Before that, what they've added and a few they might want. */
   const found = $derived(q.trim() ? search(all, q, 12).filter((e) => !usual.some((o) => o.code === e[0])).map(([code, title, units]): Option => [...options, ...added].find((a) => a.code === code) ?? { code, title, units, on: false, or: [] }) : hints)
@@ -69,13 +73,13 @@
   <main>
     {#if sem === '1-2' && options.length}<p class="none">First year has new courses, and the second-semester list isn’t out yet. Tap the ones you’re taking.</p>{/if}
     {#if options.length}
-      <ul>{#each usual as o, i (o.code)}<li class="in" style:--i={i}>{@render row(o)}</li>{/each}</ul>
+      <ul>{#each usual as o (o.code)}<li>{@render row(o)}</li>{/each}</ul>
     {:else}
       <p class="none">{Number(sem[0]) > 3 ? 'These are mostly electives by now, so add yours here.' : 'We don’t have the usual courses for your branch yet. Add yours here, it only takes a minute.'}</p>
     {/if}
     <div class="find"><label for="find">{options.length ? 'Add electives' : 'Add your courses'}</label>
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
-    <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:grow>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
+    <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:fade>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
   <footer><button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
@@ -90,8 +94,6 @@
   main { flex: 1; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { border-top: 1px solid var(--line); }
-  .in { animation: in var(--move) calc(120ms + var(--i) * 40ms) backwards; }
-  @keyframes in { from { opacity: 0; transform: translateY(10px); } }
   .course { width: 100%; min-height: 61px; padding: 8px var(--s5); display: flex; align-items: center; gap: 12px; text-align: start; }
   .course:focus-visible { outline-offset: -3px; }
   .what { flex: 1; }

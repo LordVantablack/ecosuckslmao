@@ -3,12 +3,16 @@
 </script>
 <script lang="ts">
   import { BE, MSC, branchCode, branchName, callName, isId, makeId, readId, type Mail } from '../core/setup'
-  let { you = $bindable(), mail, onnext }: { you: You; mail: Mail | null; onnext: () => Promise<void> } = $props()
+  import { cover } from '../ui/motion'
+  let { you = $bindable(), mail, arriving, onarrived, onnext }: { you: You; mail: Mail | null; /** coming in over the sign-in page */ arriving: boolean; onarrived: () => void; onnext: () => Promise<void> } = $props()
   const code = $derived(branchCode(you.be, you.msc))
   /** Masters and PhD students have no branch here. */
   const needsBranch = $derived(!mail || mail.first)
   const missing = $derived(!you.name.trim() ? 'name' : needsBranch && !code ? 'branch' : you.typing && !isId(you.id) && (you.id || !mail) ? 'id' : '')
   const word = $derived({ name: 'Add your name', branch: 'Pick your branch', id: you.id ? 'Check your ID' : 'Add your BITS ID', '': 'That’s me' }[missing])
+  /** The sign-in page's dark half goes up to become the card, and the rest comes up from below. */
+  const up = (_: Element) => (arriving ? { ...cover(_), css: (_t: number, u: number) => `translate: 0 ${u * 320}px` } : { duration: 0 })
+  const below = (el: Element) => (arriving ? cover(el) : { duration: 0 })
   let busy = $state(false)
   let nudge = $state('')
   let idEl = $state<HTMLInputElement>()
@@ -51,7 +55,7 @@
 {/snippet}
 
 <div class="page">
-  <section class="card">
+  <section class={['card', { arriving }]} in:up|global onintroend={onarrived}>
     <h1 tabindex="-1">{mail ? 'Is this you?' : 'Your mail didn’t tell us, so fill these in'}</h1>
     <div id="need-name" class={{ nudge: nudge === 'name' }}><label for="name">Name</label>
       <input id="name" bind:value={you.name} maxlength="80" placeholder="Your name" autocomplete="name" spellcheck="false" enterkeyhint="done" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
@@ -67,7 +71,7 @@
     </div>
   </section>
 
-  <div class="form">
+  <div class="form" in:below|global>
     {#if needsBranch}
       <div id="need-branch" class={[{ nudge: nudge === 'branch' }]}>
         <fieldset><legend>B.E. <span class="opt">Dual degree? Pick one of each</span></legend>{@render chips('be', BE)}</fieldset>
@@ -79,12 +83,15 @@
     </label>
   </div>
 
-  <footer><button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
+  <footer in:below|global><button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
 </div>
 
 <style>
   .page { min-height: 100dvh; display: flex; flex-direction: column; }
   .card { background: var(--ink); color: var(--bg); padding: calc(26px + env(safe-area-inset-top)) var(--s5) 18px; line-height: 1.2; }
+  /* Dark all the way down until the rest has covered it, so the sign-in page doesn't show through the gap. */
+  .arriving { position: relative; }
+  .arriving::after { content: ''; position: absolute; inset: 100% 0 auto; height: 100dvh; background: var(--ink); }
   h1 { font-size: var(--t-body); font-weight: 700; line-height: 1.2; outline: 0; }
   .card label { display: block; color: inherit; font-size: var(--t-note); font-weight: 500; line-height: 17px; }
   #need-name { margin-top: 14px; }
@@ -102,7 +109,7 @@
   .hole { width: 100px; border: 2px dashed currentColor; }
   @keyframes stamp { from { transform: scale(1.35) rotate(-4deg); opacity: 0; } }
 
-  .form { flex: 1; padding: 20px var(--s5) 0; }
+  .form { position: relative; background: var(--bg); flex: 1; padding: 20px var(--s5) 0; }
   fieldset { margin: 0; padding: 0; border: 0; }
   fieldset + fieldset { margin-top: 16px; }
   legend { width: 100%; height: 28px; padding: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
