@@ -27,10 +27,16 @@ function make(what, args, help = '') {
   if (!r.ok && !/already (exists|taken|own)/i.test(r.all)) stop(`Couldn't make the ${what}.\n${r.all.trim()}${help && `\n\n${help}`}`)
   console.log(`  ${what}: ${r.ok ? 'made' : 'already there'}`)
 }
-const rl = createInterface({ input: process.stdin, output: process.stdout })
-rl.on('close', () => process.exit(1))
+/** Opened only while asking, so it doesn't get in the way when Wrangler asks things itself. */
 async function ask(question, ok, wrong) {
-  for (;;) { const a = (await rl.question(`\n${question}\n> `)).trim(); if (ok.test(a)) return a; console.log(wrong) }
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  const quit = () => process.exit(1)
+  rl.on('close', quit)
+  for (;;) {
+    const a = (await rl.question(`\n${question}\n> `)).trim()
+    if (ok.test(a)) { rl.off('close', quit); rl.close(); return a }
+    console.log(wrong)
+  }
 }
 
 if (Number(process.versions.node.split('.')[0]) < 22) stop('This needs Node.js 22 or newer: https://nodejs.org')
@@ -114,7 +120,6 @@ say(first ? '5 of 5. Finishing' : '5 of 5. Updating the app')
 deploy()
 if (existsSync('private/professors.sql') && !quiet(['d1', 'execute', 'cg', '--remote', '--yes', '--file', 'private/professors.sql']).ok) console.log('  Professors’ mails didn’t load. The app works without them.')
 
-rl.removeAllListeners('close'); rl.close()
 console.log(`
 Done. The app is at ${site}
 ${names.includes('REVIEW_KEY') ? `Keep a copy of ${KEYS} somewhere safe, and never share it.\n` : ''}${first ? `Commit ${FILE}, so the next update goes to the same place. Nothing in it is secret.\n` : ''}`)
