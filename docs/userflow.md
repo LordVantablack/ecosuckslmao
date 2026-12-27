@@ -30,7 +30,7 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 - **Professors:** what they teach, and mail and room if BITS lists them.
 - **Evals:** every course, soonest first.
 
-**More:** name, mail and sign out. A reminder to save your grades. My courses and sections. Look after a course. Import from ERP. Notifications. Move grades to a new phone. Links. "Something wrong?" opens the report form on GitHub. About has the credits and Privacy. For people with a role: To check (reviews waiting, reported uploads), People, and the change log.
+**More:** name, mail and sign out. A reminder to save your grades. My courses and sections. Look after a course. Import from ERP. Notifications. Move grades to a new phone. Links. "Something wrong?" opens the report form on GitHub. Credits says who made the app and whose data it uses, with the licences and Privacy. For people with a role: To check (reviews waiting, reported uploads), People, and the change log.
 
 ## A course page
 Opens from any class, eval or search. Professor, section and room, its evals, its reviews, and a way to its notes and papers in Materials. Reviews cover grading, workload and teaching.

@@ -9,6 +9,7 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V** Phone first, and a proper laptop layout. It's a website people can install, not a store app.
 - **V** Noncommercial, under PolyForm Noncommercial 1.0.0. Public on GitHub.
 - **V** The name is ecosuckslmao. (Early files say CG.)
+- **V, 27 Dec** A credits page in More says the app was made by LordVantablack, 2024B3A71053G. Vanta asked for their own ID to be there. **V:** Pointer is credited for the course data only.
 - **V** The feature list is closed. Two things were added on 27 Dec after comparing with Pointer: degree progress with minors, and moving your own classes. Small extras Pointer has are left out on purpose, because rarely used things are what made it clunky.
 - **V** The comparison with Pointer is about Goa students only. Grades not syncing between phones is an accepted choice, not a gap.
 - **V** Course lists come fresh every semester from Vanta. Until then, the lists and the timetable are placeholders.
