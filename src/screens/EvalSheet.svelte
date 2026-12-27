@@ -41,9 +41,15 @@
   const name = $derived(fullName(e, course))
 
   // Opening it counts as seeing the change, but it stays on show until they leave.
-  const was = untrack(() => (isShared(e) ? (e as SharedEval).was : undefined))
-  const change = untrack(() => moved(e))
-  if (was) void store.sawChange(untrack(() => e.id))
+  // Opened from a notification, the change can arrive just after the page does.
+  let was = $state.raw<SharedEval['was']>()
+  let change = $state<ReturnType<typeof moved>>(null)
+  $effect.pre(() => {
+    if (!isShared(e) || !e.was) return
+    was = e.was
+    change = moved(e)
+    void store.sawChange(e.id)
+  })
 
   /** Not much is out yet, so the page asks for the rest. */
   const bare = $derived(!over && !personal && !e.start && !e.place)

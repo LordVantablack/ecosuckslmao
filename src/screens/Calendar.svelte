@@ -107,6 +107,7 @@
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }
   /* Messages sit above the switches. */
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }
+  @media (max-width: 350px) { footer { padding-inline: var(--s3); gap: var(--s2); } footer :global(button) { font-size: var(--t-tiny); } }
   @media not (min-width: 900px) { .laptop { display: none; } /* swiping does this, and these are for anyone who can't */ .arrows:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (min-width: 900px) {
     :global(body main:has(.cal)) { padding: 0; } :global(body main:has(.cal) > div) { max-width: none; }
