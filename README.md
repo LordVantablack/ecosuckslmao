@@ -21,7 +21,7 @@ With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
 
     docker compose up --build
 
-Then open http://localhost:8787. Sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
+Then open http://127.0.0.1:8787. Sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
 
 To try it on a phone, run `docker compose --profile phone up --build` and open the `trycloudflare.com` address it prints. Anyone with that address can sign in as anyone, so stop it when you're done.
 

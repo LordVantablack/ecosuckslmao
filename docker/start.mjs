@@ -23,8 +23,8 @@ execFileSync('node', wrangler('d1', 'migrations', 'apply', 'cg', '--local'), { s
 // Professors' mails and rooms, if scripts/professors.py has been run on this computer.
 if (existsSync('private/professors.sql')) execFileSync('node', wrangler('d1', 'execute', 'cg', '--local', '--file', 'private/professors.sql'), { stdio: ['ignore', 'ignore', 'inherit'] })
 const server = spawn('node', wrangler('dev', 'server/local.ts', '--ip', '0.0.0.0', '--port', String(PORT), '--show-interactive-dev-session=false'), { stdio: ['ignore', 'pipe', 'inherit'] })
-// Wrangler says 0.0.0.0, which browsers don't treat as this computer. Notifications, offline use and sign-in need localhost.
-server.stdout.on('data', (d) => process.stdout.write(String(d).replaceAll('0.0.0.0', 'localhost')))
+// Wrangler says 0.0.0.0, which browsers don't treat as this computer, so uploads, notifications and offline use don't work there.
+server.stdout.on('data', (d) => process.stdout.write(String(d).replaceAll('0.0.0.0', '127.0.0.1')))
 server.on('exit', (code) => process.exit(code ?? 0))
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => server.kill(s))
 
@@ -33,5 +33,5 @@ setInterval(() => fetch(`http://127.0.0.1:${PORT}/cdn-cgi/handler/scheduled`).ca
 const ready = setInterval(async () => {
   if (!(await fetch(`http://127.0.0.1:${PORT}/`).catch(() => null))?.ok) return
   clearInterval(ready)
-  console.log('\n  Ready. Open http://localhost:8787\n  Ignore the warning about scheduled Workers: eval reminders are checked here once a minute.\n')
+  console.log('\n  Ready. Open http://127.0.0.1:8787\n  Ignore the warning about scheduled Workers: eval reminders are checked here once a minute.\n')
 }, 500)
