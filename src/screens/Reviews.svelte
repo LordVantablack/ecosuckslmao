@@ -1,5 +1,6 @@
 <script lang="ts">
   import { WHY_MAX, termName, type Review } from '../core/reviews'
+  import { niceName } from '../core/setup'
   import { store } from '../data/store.svelte'
   import type { CourseReviews } from '../data/reviews.svelte'
   import { flip } from 'svelte/animate'
@@ -49,7 +50,7 @@
   <div>
     {#each shown as x (x.id)}
       <article animate:flip={shuffle()}>
-        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${x.by.name}, ${x.by.id}` : 'Anonymous'}</b></p><p class="soft meta">{[x.prof, x.term && termName(x.term).split(',')[0]].filter(Boolean).join(', ') || 'Didn’t say who or when'}</p></div></div>
+        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${niceName(x.by.name)}, ${x.by.id}` : 'Anonymous'}</b></p><p class="soft meta">{[x.prof, x.term && termName(x.term).split(',')[0]].filter(Boolean).join(', ') || 'Didn’t say who or when'}</p></div></div>
         {#if x.text}<p class="text">{x.text}</p>{/if}
         <button class="report soft" onclick={() => { reporting = x; reason = error = '' }}>Report</button>
       </article>
