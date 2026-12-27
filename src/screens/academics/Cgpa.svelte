@@ -84,7 +84,7 @@
     <SemBars />
   </div>
 
-  <div class="head"><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2><span class="soft">{right}</span></div>
+  <div class="head"><div><h2>{sem[0] === 'S' ? semName(sem) : `Semester ${sem}`}</h2>{#if right}<p class="soft">{right}</p>{/if}</div><button class="btn" onclick={() => (editing = 'new')}>Add or remove courses</button></div>
   {#key sem}
     <div in:place>
       {#each list as c (c.id)}
@@ -97,7 +97,7 @@
     </div>
   {/key}
   {#if here}
-    <div class="note start"><p>These are the usual courses for your branch, each starting at an A. Tap a grade to change it, or to take off a course you didn’t take. Add your electives below.</p>
+    <div class="note start"><p>These are the usual courses for your branch, each starting at an A. Tap a grade to change it, or to take off a course you didn’t take. Add your electives above.</p>
       <button class="btn main" onclick={keep}>{here === kept.length ? 'These are all right' : 'The rest are right'}</button><button class="btn" onclick={() => (importing = true)}>Import from ERP instead</button></div>
   {/if}
   {#if mixesUnitsAndHours(store.courses)}
@@ -106,8 +106,7 @@
   <div class="add">
     {#if next && !here}<button class="btn main both" onclick={() => { go(next); scrollTo(0, 0) }}>Set my past grades</button>{/if}
     {#if empty}<button class="btn main both" onclick={fill}>Fill in my earlier semesters</button>{/if}
-    <button class="btn" onclick={() => (editing = 'new')}>Add or remove</button>
-    <button class="btn" onclick={() => (choosing = true)}>Another semester</button>
+    <button class="btn both" onclick={() => (choosing = true)}>Another semester</button>
     {#if semRank(sem) > semRank(store.sem)}<button class="btn both" onclick={() => { store.setSem(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
   </div>
 </section>
@@ -125,7 +124,7 @@
   h2 { font-size: var(--t-body); line-height: normal; } .hero h2 { font-weight: 500; }
   .big { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
   .line { margin-top: var(--s3); min-height: 2.6em; font-size: 0.9375rem; line-height: 1.3; } .line b { color: var(--ink); }
-  .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; text-align: end; }
+  .head { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding-block: var(--s2); font-size: 0.9375rem; } .head .btn { flex: none; min-height: 44px; padding-inline: 14px; font-size: 0.9375rem; }
   .none { display: grid; justify-items: start; gap: var(--s3); padding-block: var(--s5); border-top: 1px solid var(--line); }
   .note { margin-top: var(--s3); padding: var(--s3); background: var(--panel); font-size: var(--t-note); }
   .start { display: grid; gap: var(--s2); line-height: 1.35; } .start .btn { min-height: 48px; } .start .btn:last-child { background: none; box-shadow: inset 0 0 0 1px var(--edge); }

@@ -7,7 +7,6 @@
   import { validUnits } from '../data/backup'
   import { loadCatalog, search, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
-  import Icon from '../ui/Icon.svelte'
   import Sheet from '../ui/Sheet.svelte'
   let { course, into = store.sem, onclose }: { course: Course | null; /** the semester a new course goes in */ into?: string; onclose: () => void } = $props()
 
@@ -76,9 +75,9 @@
       onkeydown={(e) => e.key === 'Enter' && q.trim() && hits[0] && !here.has(codeKey(hits[0][0])) && choose(hits[0])} />
     <div class="hits">
       {#each hits as h (h[0])}
-        <button class="hit flat" aria-pressed={here.has(codeKey(h[0]))} onclick={() => choose(h)}>
-          <span><b>{h[0]}</b><br /><span class="soft">{h[1]}</span></span>
-          {#if here.has(codeKey(h[0]))}<span class="small in">Added<Icon name="close" size={16} weight={2.4} /></span>{:else}<span class="small soft num">{h[2] === null ? 'Set units' : `${h[2]} units`}</span>{/if}
+        <button class="hit flat" onclick={() => choose(h)}>
+          <span><b>{h[0]}</b>{#if h[2] !== null}<span class="soft">, {h[2]} {h[2] === 1 ? 'unit' : 'units'}</span>{/if}<br /><span class="soft">{h[1]}</span></span>
+          <span class="do">{here.has(codeKey(h[0])) ? 'Remove' : h[2] === null ? 'Set units' : 'Add'}</span>
         </button>
       {:else}
         <p class="soft">{q.trim() ? 'No course like that in the list.' : 'Search for a course to add it.'}</p>
@@ -106,7 +105,7 @@
   .hits { height: min(44dvh, 420px); overflow-y: auto; overscroll-behavior: contain; }
   .hit { width: 100%; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: start; padding: var(--s2) var(--s1); border-bottom: 1px solid var(--line); }
   .hit > :last-child { flex: none; }
-  .in { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+  .do { min-width: 76px; padding: 9px 12px; border-radius: var(--r-button); background: var(--panel); font-size: 0.9375rem; line-height: 1.2; font-weight: 700; text-align: center; }
   .pair { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s3); }
   .err { color: var(--bad); }
 </style>
