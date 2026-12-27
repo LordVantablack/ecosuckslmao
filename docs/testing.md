@@ -26,7 +26,9 @@ In `scripts/checks`. **Only run them against your own computer: they create, cha
 - `node m2.cjs`: a room change reaching a student, and seating plans. "home marks other change" can fail once many test evals have piled up.
 - `node mv.cjs`: moving a class and dropping a course, on two devices. Its "gone from" lines can fail because the message still names the course.
 - `node race.cjs`: setup finishing on two devices at the same moment.
-- `node wipe.mjs student rep1`: clears those pretend accounts first.
+- `node wipe.mjs student rep1`: clears those pretend accounts first. It takes a rep's role away too. Run it on `student` before `mv.cjs` and `m2.cjs`.
+
+To start from an empty database, stop the server and delete `.wrangler/state`. One person can review a course only once, even after deleting their account, so review checks need that.
 
 The `.cjs` ones need Playwright with Chromium, which isn't in `package.json`.
 
@@ -34,15 +36,20 @@ The `.cjs` ones need Playwright with Chromium, which isn't in `package.json`.
 `npm run load` puts a campus-sized day through the real server code and compares it with Cloudflare's free limits. It uses a throwaway database. It shows counts, not Cloudflare's real speed or how strictly it applies its processor limit.
 
 ## Passed on 27 December 2026
-On a0f0d2b:
+The whole app at 93cb60e, from an empty database:
+- 395 tests, types and build.
 - 345 direct calls to the server as every role, with hostile files, bad links and junk, and 20 attempts to get round the volunteering limits.
+- The journeys above, with moving a class once and every week, dropping and Undo, changed rooms, and seating plans.
+- Setup as a second and third year, putting it off, finishing it later, and finishing it on two devices at once.
+- Degree and minors. The core and discipline elective units match the 2025-26 bulletin for all 15 branches.
+- Grades, marks, expected grades, the minor and what a course counts as never appeared in a request.
+- Every main screen at 320 and 390 wide and on a laptop, light and dark.
+- `npm run load`: 2,500 students opening the app four times a day fits Cloudflare's free plan. About 700 people can join in one day, because a first visit writes about 140 rows. After a limit is reached, people already signed in keep using the app, and nobody new can sign in until 5:30 AM.
+
+Earlier that day, on a0f0d2b:
 - CGPA for 30,000 made-up students and 20,000 marks cases, against a separate calculation and [the BITS regulations](https://www.bits-pilani.ac.in/wp-content/uploads/AR_28_04_2023.pdf).
-- The journeys above, on phone and laptop sizes, light and dark, including dark at 320 wide.
-- The new opening, setup as a second and third year, choosing sections, and earlier semesters starting at an A.
-- Moving a class once and every week, dropping a course and Undo, the volunteering screens, the grades file reminder, and the light and dark switch.
-- 400 new students joining, 100 at a time, 60 uploads at once, 40 saves at once from one account, and 20 people sending the same file. Nothing was lost.
-- 1,500 files and 1,100 evals on a slowed-down phone: every screen opened in under 0.2 seconds.
-- A connection dropped partway through loading, and the server refusing everything, as it would once Cloudflare's free limit is used up. People already signed in keep using the app.
+- 400 new students joining, 100 at a time, 60 uploads at once, 40 saves at once from one account, and 20 people sending the same file.
+- 1,500 files and 1,100 evals on a slowed-down phone, and a connection dropped partway through loading.
 
 ## Not checked yet
 - The timetable changing after someone has moved a class in it.
