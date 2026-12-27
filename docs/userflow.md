@@ -8,11 +8,11 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 3. **Sign in:** the library, "Sign in to use the app", and Continue with BITS mail. With another mail, it says which one was used and asks for the Goa one.
 4. **Google's own account screen.** Only Goa and Pilani mails get in, Pilani for now.
 5. **Is this you?** Optional nickname, branch (or both for a dual degree), ID worked out from the mail. It asks only for what the mail didn't tell us. **Set up later**, here and on the next step, goes straight to Home and keeps what was filled in. Home, Calendar, Academics and More then have **Finish setup**, which opens it again.
-6. **Your courses:** the usual ones for that branch and year, ticked. Untick what you're not taking, search to add electives.
+6. **Your courses:** the usual ones for that branch and year, ticked. Untick what you're not taking, search to add electives. It shows the units so far and stops at 25.
 7. **Home.** Someone who signed in before skips 5 and 6. On a new phone, grades start empty.
 
 ## The five places
-**Home:** the next class or exam, highlighted. Today's classes with time, course and room. Next evals, with days left. Your reminders. Before the timetable is out, a line saying so; after that, a button to choose your sections.
+**Home:** the next class or exam, highlighted. Today's classes with time, course and room. Next evals, with days left. Your reminders. Before the timetable is out, a line saying so; after that, a button to choose your sections. Under the classes, **Add or remove courses**.
 
 **Academics,** four parts across the top, with "Your grades aren't saved by us" in sight:
 - **CGPA:** CGPA and this semester's SGPA, courses by semester, the expected grade with the actual one.
@@ -23,7 +23,7 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 **Calendar:** schedule, day, 3 days, week or month. Classes, evals and reminders in their own colours, each can be hidden. A line for the time now. A round + to add.
 - **An eval** opens over the calendar: course, date, time, room, seating plans, syllabus, reminders, who posted it and the last change.
 - **Add an eval or reminder:** course, type, date, time and room. Only you see it, unless you're posting for everyone with a role.
-- **A class** opens to its course page, to move it, or to drop the course.
+- **A class** opens to its course page, to move it, or to drop or remove the course.
 - **Days with no classes,** for you, or for everyone if you're the owner.
 
 **Materials,** with one search and filters: Files, Courses, Professors, Evals.

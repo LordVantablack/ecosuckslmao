@@ -3,7 +3,7 @@
 Last updated 27 December 2026, 3 PM India time. Update this in every pull request: move lines, don't pile them up.
 
 ## On main
-The whole app runs, with its server: opening, sign-in, setup (which can be put off), Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, a privacy page, credits, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
+The whole app runs, with its server: opening, sign-in, setup (which can be put off), Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping or removing a course, a 25 unit limit each semester, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, a privacy page, credits, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
 
 It's online at https://ecosuckslmao.ecosuckslmao.workers.dev, on Vanta's free Cloudflare account, since 27 December. Vanta signed in there with a BITS mail. `wrangler.jsonc` on Vanta's Mac holds the IDs of the live database and storage, and **isn't in the repo yet**. Until it is, only that folder can update the app.
 
@@ -39,6 +39,7 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 - On Vanta's Mac, `http://localhost:8787` showed nothing while `http://0.0.0.0:8787` worked. Nobody knows why yet. Try `http://127.0.0.1:8787`. The app and its messages now point there.
 - A class whose room changed is drawn for Home but not built, because nothing tells the app about class rooms changing. Evals that change are marked.
 - Earlier semesters aren't filled in for electives, 1-2 for people who joined in 2026, thesis, PS-II, and later years of branches with no chart.
+- The usual lists for some dual degrees with ECom or MnC in 3-2 come to 26 to 29 units, so setup asks those students to take something off. Someone should check them against the real charts.
 - 699 courses in the list have no units, so people type them in.
 - Someone who drops a course on one device keeps it on another if that one has marks or an expected grade for it. That's on purpose, so nothing typed is lost, but nothing tells them.
 

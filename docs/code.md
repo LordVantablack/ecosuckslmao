@@ -35,6 +35,8 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - A repeat's new letter grade replaces the old one, even if lower. A later NC or W leaves the old one.
 - On first start, the usual courses of every finished semester are filled in (`usualBefore` in `src/data/usual.ts`), each with an expected A marked `guess`. They count in CGPA, which says it is a guess, until the real grades are in. Nothing already there is touched.
 - Dropping a course gives it a W. It leaves the schedule, course lists, Marks and Target and stays in CGPA (`src/core/taking.ts`). The account only sees that the course is gone.
+- Removing one (`store.remove`) takes it off everywhere, with its own evals, and leaves no W. `CourseSheet` adds and removes, and opens from Home, CGPA and My courses.
+- The 25 unit limit is in `src/core/load.ts`. Screens ask `store.full(course)` before adding, and show what it says. Undo, sync and ERP imports skip it, so nothing already there is lost.
 - A semester's SGPA keeps every letter grade earned in it, including ones repeated later. **Check against a real sheet.**
 
 ## Swapping in a new timetable

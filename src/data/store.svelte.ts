@@ -12,6 +12,7 @@ import { codeKey, isGuess, unlettered } from '../core/cgpa'
 import { semName, semRank } from '../core/semesters'
 import { cleanPlan, type Needs, type Plan } from '../core/degree'
 import { taking } from '../core/taking'
+import { hasLimit, takenIn, tooMany } from '../core/load'
 import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
@@ -392,20 +393,35 @@ class Store {
     const c = this.courses.find((x) => x.id === id)
     return c && this.put({ ...c, marks })
   }
-  remove(c: Course) {
-    this.say(`Removed ${c.code || c.title}`, () => this.put(c))
+  /** Why this course can't go in its semester, or '' if it can: past 25 units, BITS turns it away. An edited one is compared with how it was. */
+  full(c: Pick<Course, 'code' | 'title' | 'units' | 'sem'> & { id?: string }) {
+    if (!hasLimit(c.sem, this.sem)) return ''
+    const before = takenIn(this.courses, c.sem)
+    return tooMany(before, [...before.filter((x) => x.id !== c.id), c], c.title || c.code)
+  }
+  /** Gone everywhere, CGPA too, as if it was never added. Dropping is for a course they withdrew from. Undo brings all of it back. */
+  async remove(c: Course) {
+    // Its evals go too, unless they're for another go at the same course.
+    const rest = this.courses.filter((x) => x.id !== c.id)
+    const back = c.sem === this.sem && !rest.some((x) => x.sem === c.sem && c.code && codeKey(x.code) === codeKey(c.code)) ? await this.#takeEvals(c) : () => {}
+    this.say(`Removed ${c.title || c.code}`, () => { this.put(c); back() })
     return this.#write(this.courses.filter((x) => x.id !== c.id), () => db.courses.delete(c.id))
+  }
+  /** Removes their own evals for a course. Returns what puts them back. */
+  async #takeEvals(c: Course) {
+    const evals = this.evals.filter((e) => e.code && codeKey(e.code) === codeKey(c.code))
+    const files = (await Promise.all(evals.map((e) => this.filesOf(e.id)))).flat()
+    for (const e of evals) this.dropEval(e.id)
+    if (this.saving && files.length) db.files.bulkDelete(files.map((f) => f.id)).catch(() => (this.saving = false))
+    return () => this.addEvals(evals, files)
   }
   /**
    * Off the schedule and every course list, with its own evals. It stays in CGPA as a W, which counts for nothing.
    * Undo brings all of it back.
    */
   async drop(c: Course) {
-    const evals = this.evals.filter((e) => e.code && codeKey(e.code) === codeKey(c.code))
-    const files = (await Promise.all(evals.map((e) => this.filesOf(e.id)))).flat()
-    this.say(`Dropped ${c.title || c.code}. It’s a W in CGPA`, () => { this.put(c); this.addEvals(evals, files) })
-    for (const e of evals) this.dropEval(e.id)
-    if (this.saving && files.length) db.files.bulkDelete(files.map((f) => f.id)).catch(() => (this.saving = false))
+    const back = await this.#takeEvals(c)
+    this.say(`Dropped ${c.title || c.code}. It’s a W in CGPA`, () => { this.put(c); back() })
     return this.put({ ...c, grade: 'W' })
   }
   replaceAll(list: Course[], text: string, plan: Plan = {}) {

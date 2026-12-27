@@ -10,7 +10,7 @@ import { startsAt } from './notify'
 import { STORED } from './resources'
 
 const DAY = 86400000
-interface Row { id: string; eval: string; course: string; name: string; type: string; user_id: string; created_at: number; by: string; roles: string; reports: string }
+interface Row { id: string; eval: string; course: string; name: string; type: string; size: number; user_id: string; created_at: number; by: string; roles: string; reports: string }
 const SELECT = `SELECT s.*, u.name AS by, (SELECT json_group_array(json_object('role', r.role, 'value', r.value)) FROM roles r WHERE r.email = u.email) AS roles, (SELECT json_group_array(f.reason) FROM seating_flags f WHERE f.seating = s.id) AS reports FROM seating s JOIN users u ON u.id = s.user_id`
 const path = (id: string) => `seating/${id}`
 /** Only people who can take a plan down see whose it is. */

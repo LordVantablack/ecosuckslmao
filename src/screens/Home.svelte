@@ -24,6 +24,7 @@
   import Sheet from '../ui/Sheet.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import EvalForm from './EvalForm.svelte'
+  import CourseSheet from './CourseSheet.svelte'
   import BreakSheet from './BreakSheet.svelte'
   import EvalSheet from './EvalSheet.svelte'
   import HomeLead from './HomeLead.svelte'
@@ -82,6 +83,7 @@
   let days = $state.raw<ReturnType<typeof store.noClasses>>(null)
   let seats = $state.raw<Eval | null>(null)
   let form = $state.raw<{ e: Eval | null; course?: string } | null>(null)
+  let courseList = $state(false)
   let sections = $state.raw<{ only?: string } | null>(null)
 
   // Asked once, after the first eval they add. On an iPhone it waits until the app is on the Home Screen, where it can work.
@@ -196,6 +198,7 @@
         </ul>
       </section>
     {/if}
+    {#if list.length && !next}<button class="link" onclick={() => (courseList = true)}>Add or remove courses</button>{/if}
     {#if term.sample && showing && list.length}<p class="none sample">Sample classes, until the real timetable is out.</p>{/if}
   </div>
 
@@ -222,6 +225,7 @@
 {#if current}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(x) => { form = { e: x }; looking = null }} />{/if}
 {#if form}<EvalForm e={form.e} course={form.course} onclose={() => (form = null)} />{/if}
 {#if seats}<Sheet title={evalOf(seats)} onclose={() => (seats = null)}><Seating of={seatingKey(seats)!} />{#if seats.seatLink}<a href={seats.seatLink} target="_blank" rel="noopener noreferrer">Open the seating link</a>{/if}</Sheet>{/if}
+{#if courseList}<CourseSheet course={null} onclose={() => (courseList = false)} />{/if}
 {#if days}<BreakSheet b={days} onclose={() => (days = null)} />{/if}
 {#if sections}<Sections only={sections.only} onclose={() => (sections = null)} />{/if}
 
