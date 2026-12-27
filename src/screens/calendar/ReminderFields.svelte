@@ -55,7 +55,7 @@
   <div class="extras">
     {#if codes.length}<Extra icon="book" title="Course" sub={f.code ? cal.titleOf(f.code) : 'Optional'} filled={!!f.code}><div class="chips">{#each codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} onclick={() => (f.code = f.code === c ? '' : c)}>{cal.titleOf(c)}</button>{/each}</div></Extra>{/if}
     <Extra icon="doc" title="Notes" sub={f.note.trim() || 'Optional'} filled={!!f.note.trim()}><textarea id="rm-note" aria-label="Notes" rows="3" maxlength="4000" bind:value={f.note}></textarea></Extra>
-    <Extra icon="clock" title="Remind me" sub={words} filled><Alerts plain personal chosen={alerts} onpick={(l) => (alerts = l)} note={f.start ? '' : 'With no time set, “at the time” is 8 AM and “before” is 8 PM the evening before.'} /></Extra>
+    <Extra icon="clock" title="Remind me" sub={!f.start && words === 'At the time' ? 'At 8 AM that day' : words} filled><Alerts plain personal chosen={alerts} onpick={(l) => (alerts = l)} note={f.start ? '' : 'With no time set, “at the time” is 8 AM and “before” is 8 PM the evening before.'} /></Extra>
   </div>
   {#if start}<button type="button" class="btn gone" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
 </Form>

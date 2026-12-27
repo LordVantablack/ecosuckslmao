@@ -9,7 +9,7 @@
   import AddSeating from './AddSeating.svelte'
   import SeatTop from './SeatTop.svelte'
   /** Seating plans for one exam, by the key from seatingKey. Anyone signed in can add one. */
-  let { of, name, course, what, list = $bindable(), onclose }: { of: string; name: string; course: string; /** a quiz, a midsem */ what: string; list: Seating[]; /** what the seats are for, like quiz */ what: string; onclose: () => void } = $props()
+  let { of, name, course, what, list = $bindable(), onclose }: { of: string; name: string; course: string; list: Seating[]; /** what the seats are for, like quiz */ what: string; onclose: () => void } = $props()
 
   let error = $state('')
   let busy = $state(false)

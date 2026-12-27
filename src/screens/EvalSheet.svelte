@@ -92,7 +92,7 @@
   /** Only an eval of your own has its own times. The rest go out to the whole course by one choice. */
   const mine = $derived(!shared && !e.exam)
   let picked = $state(false)
-  const remind = $derived.by(() => { const l = OWN_ALERTS.filter(([m]) => (mine ? e.alerts : store.alerts).includes(m)); return l.length ? `Reminders ${l.map(([m, t]) => (m ? t : t.toLowerCase())).join(' and ')}${l.at(-1)![0] ? ' before' : ''}` : 'No reminders' })
+  const remind = $derived.by(() => { const l = OWN_ALERTS.filter(([m]) => (mine ? e.alerts : store.alerts).includes(m)); return l.length ? `${l.length > 1 ? 'Reminders' : 'Reminder'} ${l.map(([m, t]) => (m ? t : e.start ? 'at the time' : 'at 8 AM that day')).join(' and ')}${l.at(-1)![0] ? ' before' : ''}` : 'No reminders' })
   function alerts(l: number[]) {
     picked = true
     if (mine) return void store.putEval({ ...e, alerts: l })
