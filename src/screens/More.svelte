@@ -13,6 +13,8 @@
   import { saved } from '../data/saved.svelte'
   import { store } from '../data/store.svelte'
   import { loadTimetable } from '../data/timetable'
+  import { look as theme } from '../data/look.svelte'
+  import Tray from '../ui/Tray.svelte'
   import Icon from '../ui/Icon.svelte'
   import { grow } from '../ui/motion'
   import './more.css'
@@ -79,7 +81,7 @@
 <section class="wrap m">
   <h1>More</h1>
   {#if !__PREVIEW__ && store.me}
-    <button class="who flat" onclick={() => (at = 'account')}><span><b>{name}</b><span class="line">{line || 'Account'}</span></span><Icon name="next" size={20} weight={2.2} /></button>
+    <button class="who mine" onclick={() => (at = 'account')}><span><b>{name}</b><span class="line">{line || 'Account'}</span></span><Icon name="next" size={20} weight={2.2} /></button>
   {/if}
   {#if saved.needed}
     <section class="keep" aria-label="Save your grades" transition:grow>
@@ -100,6 +102,10 @@
     <MoreRow title="Import from ERP" h={52} onclick={() => (at = 'erp')} />
     <MoreRow title="Move grades to a new {device()}" h={52} onclick={() => (at = 'move')} />
     {#if !__PREVIEW__ && store.me && !store.me.admin}<MoreRow title="Look after a course" h={52} onclick={() => (at = 'after')} />{/if}
+  </div>
+  <div class="names look">
+    <h2>Light or dark</h2>
+    <Tray label="Light or dark" fit options={[['auto', `Same as ${device()}`], ['light', 'Light'], ['dark', 'Dark']] as const} value={theme.value} onpick={theme.set} />
   </div>
   <div class="names">
     <h2>Outside the app</h2>
@@ -130,13 +136,14 @@
   /* Groups are held apart by space alone. */
   .wrap { display: grid; gap: 24px; padding-bottom: 16px; max-width: 620px; }
   h1 { height: 60px; margin-bottom: -20px; display: flex; align-items: center; font-size: 1.25rem; line-height: 1.4; }
-  .who { width: 100%; min-height: 64px; margin-bottom: -8px; padding: 0; display: flex; align-items: center; gap: 12px; text-align: start; }
+  .who { width: 100%; min-height: 84px; padding: var(--s3) var(--s4); border-radius: 0; display: flex; align-items: center; gap: 12px; text-align: start; }
   .who > span { flex: 1; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .who b { font-size: var(--t-main); line-height: 1.1; }
   .line { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
   .keep > div { padding: 14px; display: flex; align-items: center; gap: 12px; background: var(--panel); }
   .keep p { flex: 1; display: grid; gap: 2px; line-height: 1.25; }
   .keep p span { font-size: 0.9375rem; color: var(--ink-soft); }
+  .look > :global([role='group']) { margin-top: 6px; }
   .links { padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .links a { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--r-button); background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
   .about { justify-self: start; height: 44px; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }

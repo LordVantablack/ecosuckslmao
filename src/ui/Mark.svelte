@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import { patternOf } from '../core/pattern'
   // quarters, petals, diamond, pinwheel, rings, star, arches, steps
-  const SHAPES = [
+  export const SHAPES = [
     'M0 0h14a14 14 0 0 1-14 14zM40 0v14a14 14 0 0 1-14-14zM40 40H26a14 14 0 0 1 14-14zM0 40V26a14 14 0 0 1 14 14zM20 9l11 11-11 11L9 20z',
     'M20 20C6 20 2 12 2 2c10 0 18 4 18 18zM20 20C20 6 28 2 38 2c0 10-4 18-18 18zM20 20c14 0 18 8 18 18-10 0-18-4-18-18zM20 20c0 14-8 18-18 18 0-10 4-18 18-18z',
     'M20 0l20 20-20 20L0 20zM20 8L8 20l12 12 12-12zM20 15l5 5-5 5-5-5z',
@@ -23,6 +23,6 @@
 {#if n}<svg class={{ bare }} aria-hidden="true" width={size} height={size} viewBox="0 0 40 40"><path fill-rule="evenodd" d={SHAPES[n - 1]} /></svg>{/if}
 
 <style>
-  svg { flex: none; display: block; background: var(--panel); fill: currentColor; }
-  .bare { background: none; }
+  svg { flex: none; display: block; background: var(--class); color: var(--on-class); fill: currentColor; }
+  .bare { background: none; color: inherit; }
 </style>

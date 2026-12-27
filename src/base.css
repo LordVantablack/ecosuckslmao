@@ -38,7 +38,7 @@ button, .btn, .press { transition: scale var(--press-out) var(--ease), backgroun
 .btn:disabled { background: var(--panel); color: var(--ink-soft); cursor: default; }
 .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 
-/* The only coloured things. A block says what it is with .class, .eval or .reminder */
+/* A block says what it is with .class, .eval or .reminder */
 .block { display: block; width: 100%; padding: var(--s3) var(--s5); border: 0; border-radius: 0; text-align: start; line-height: 1.25; background: var(--panel); color: var(--ink); --press: 0.985; }
 .class { background: var(--class); color: var(--on-class); }
 .eval { background: var(--eval); color: var(--on-eval); }
@@ -52,3 +52,6 @@ button, .btn, .press { transition: scale var(--press-out) var(--ease), backgroun
 .changed { display: inline-block; padding: 6px 10px; background: var(--ink); color: var(--bg); font-size: var(--t-small); font-weight: 700; line-height: 1; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* the student's own numbers and name, on yellow. What's inside keeps using the same tokens */
+.mine { --ink: var(--on-reminder); --ink-soft: rgb(19 19 19 / 0.78); --edge: rgb(19 19 19 / 0.6); --panel: rgb(19 19 19 / 0.1); --panel-strong: rgb(19 19 19 / 0.2); --line: rgb(19 19 19 / 0.2); --bg: #ffffff; background: var(--reminder); color: var(--on-reminder); }

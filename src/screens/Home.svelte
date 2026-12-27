@@ -154,14 +154,14 @@
     {#if next}
       <section class="block card"><h2>New semester? Check your courses</h2><p>The usual ones for {next} are ticked already. {store.sem} stays in Academics with its grades.</p><button class="btn main" onclick={moveOn}>Check courses</button></section>
     {:else if !list.length}
-      <section class="block card"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
+      <section class="block card class"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
     {:else if term.failed}
       <section class="block card"><p class="error"><Icon name="alert" />The timetable didn’t load. Close the app and open it again.</p></section>
     {:else if at === 'none'}
-      <section class="block card"><h2>Your classes will show here</h2><p>{term.name && now.date > term.until && isOut(term.name, '', store.sem, now.date) ? 'This semester is over. Classes come back once the next timetable is out.' : `The ${termName(store.sem, now.date)} timetable isn’t out yet. Set it up here once it is.`}</p></section>
+      <section class="block card class"><h2>Your classes will show here</h2><p>{term.name && now.date > term.until && isOut(term.name, '', store.sem, now.date) ? 'This semester is over. Classes come back once the next timetable is out.' : `The ${termName(store.sem, now.date)} timetable isn’t out yet. Set it up here once it is.`}</p></section>
     {:else if at === 'ask'}
       {@const n = waiting(offered).length}
-      <section class="block card"><h2>Choose your sections</h2><p>{n} of your classes {n === 1 ? 'has' : 'have'} more than one section. Choose yours to see {n === 1 ? 'it' : 'them'} here.</p><button class="btn main" onclick={() => (sections = {})}>Choose sections</button></section>
+      <section class="block card class"><h2>Choose your sections</h2><p>{n} of your classes {n === 1 ? 'has' : 'have'} more than one section. Choose yours to see {n === 1 ? 'it' : 'them'} here.</p><button class="btn main" onclick={() => (sections = {})}>Choose sections</button></section>
     {:else if !h.lead && !h.rows.length && !h.hidden}
       <section class="block card"><h2>Nothing on today</h2><p>{offered.length ? 'No classes or evals are coming up.' : 'None of your courses are in this timetable.'}</p></section>
     {/if}
@@ -233,7 +233,7 @@
   .day > section.card:first-child { margin-top: 0; }
   .strip { line-height: normal; margin-block: 10px var(--s1); min-height: 44px; padding: 0 14px; width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: start; background: var(--panel-strong); color: var(--ink); font-size: 1rem; font-weight: 700; }
 
-  section.card > h2 { min-height: 0; font-size: 1.375rem; line-height: 1.15; } section.card { margin-block: 10px 0; line-height: 1.35; padding: var(--s4); display: grid; } section.card p:not(.error) { margin-top: 6px; font-size: 1rem; color: var(--ink-soft); } section.card .btn { min-height: 46px; margin-top: 14px; font-size: 1rem; }
+  section.card > h2 { min-height: 0; font-size: 1.375rem; line-height: 1.15; } section.card { margin-block: 10px 0; line-height: 1.35; padding: var(--s4); display: grid; } section.card p:not(.error) { margin-top: 6px; font-size: 1rem; } section.card:not(.class) p { color: var(--ink-soft); } section.card .btn { min-height: 46px; margin-top: 14px; font-size: 1rem; }
 
   .line { width: 100%; min-height: 48px; padding: 6px 0; display: flex; align-items: center; gap: var(--s3); text-align: start; }
   .course { min-height: 46px; }

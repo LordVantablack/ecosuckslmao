@@ -11,6 +11,7 @@
   import { shuffle } from '../ui/motion'
   import Icon from '../ui/Icon.svelte'
   import Mark from '../ui/Mark.svelte'
+  import Quilt from '../ui/Quilt.svelte'
   import FileFilters from './FileFilters.svelte'
   import ResourceRow from './ResourceRow.svelte'
   let { found, evals, titleOf, years }: { found: Resource[]; evals: Eval[]; titleOf: (key: string) => string; years: number[] } = $props()
@@ -44,7 +45,7 @@
 
   {#if !found.length}
     <div class={['empty', one && 'marked']}>
-      {#if one}<Mark code={one} size={88} />{/if}
+      {#if one}<Mark code={one} size={88} />{:else if !browse.q && !narrowed}<Quilt rows={3} />{/if}
       {#if browse.q || narrowed}<h2>Nothing matches that</h2><p class="soft">Try fewer words, or look through every course.</p>
         <button class="btn main" onclick={() => { browse.clear(); browse.whose = 'all'; browse.q = '' }}>See all files</button>
       {:else}<h2>Nobody has added anything {one ? `for ${nameOf(one)}` : browse.reach === 'mine' ? 'for your courses' : 'here'}</h2><p class="soft">A handout or last year’s paper is the most useful thing to start with.</p>

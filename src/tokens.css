@@ -45,5 +45,6 @@
   --sheet-in: 544ms; --sheet-out: 352ms;
 }
 @media (min-width: 900px) { :root { --nav: 0px; --side: 224px; } }
+/* What someone picks in More (data/look.svelte.ts). Without it, the phone decides. */
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
