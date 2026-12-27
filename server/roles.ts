@@ -1,5 +1,6 @@
 import { codeKey } from '../src/core/cgpa'
 import { ROLES, branchOf, canManage, managed, type Role } from '../src/core/roles'
+import type { Profile } from '../src/core/account'
 import type { User } from './auth'
 import { Fail, type Env } from './http'
 import { logged } from './log'
@@ -24,9 +25,13 @@ export async function listRoles(env: Env, u: User) {
 }
 
 /** Whose address this is, to check before giving them a role. Null if they haven't signed in yet. */
-export async function nameFor(env: Env, u: User, email: string): Promise<{ name: string | null }> {
+export async function nameFor(env: Env, u: User, email: string): Promise<{ name: string | null; be?: string; msc?: string; joined?: number }> {
   if (managed(u)?.length === 0) throw new Fail(403, 'Only the owner and presidents can see this.')
-  return { name: (await env.DB.prepare('SELECT name FROM users WHERE email = ?').bind(email.trim().toLowerCase()).first<{ name: string }>())?.name ?? null }
+  const r = await env.DB.prepare("SELECT u.name, i.body FROM users u LEFT JOIN items i ON i.user_id = u.id AND i.kind = 'me' WHERE u.email = ?").bind(email.trim().toLowerCase()).first<{ name: string; body: string | null }>()
+  if (!r) return { name: null }
+  // Branch and year only, so it's clear this is the right person. Their ID and reminders are nobody else's business.
+  const { be, msc, joined } = r.body ? (JSON.parse(r.body) as Profile) : ({} as Partial<Profile>)
+  return { name: r.name, be, msc, joined }
 }
 
 export async function addRole(env: Env, u: User, x: any, now: number) {

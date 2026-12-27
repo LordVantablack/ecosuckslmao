@@ -63,7 +63,7 @@ export const canManage = (p: Person, role: Role, value: string) => p.admin || (R
 /** Branches whose people and log they can see. Null means all of them. */
 export const managed = (p: Person): string[] | null => (p.admin ? null : (p.roles ?? []).filter((r) => r.role === 'president').map((r) => r.value))
 
-export interface LogEntry { id: number; at: number; email: string; name: string; action: string; branch: string; course: string; target: string; detail: string }
+export interface LogEntry { id: number; at: number; email: string; name: string; action: string; branch: string; course: string; target: string; detail: string; /** the name behind a role's address, once they've signed in */ who?: string | null }
 /** What each entry in the change log reads as. Add new kinds here. */
 export const ACTIONS: Record<string, string> = {
   'role.add': 'added', 'role.remove': 'removed',
@@ -71,8 +71,8 @@ export const ACTIONS: Record<string, string> = {
   'break.add': 'added days with no classes:', 'break.edit': 'changed days with no classes:', 'break.remove': 'removed days with no classes:',
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
   // approve, reject and publish are only in older entries: uploads used to need approval
-  'resource.approve': 'approved the upload', 'resource.reject': 'turned down the upload', 'resource.edit': 'changed the details of', 'resource.remove': 'took down the upload',
-  'resource.publish': 'added', 'resource.keep': 'kept the reported upload', 'resource.restore': 'put back',
+  'resource.approve': 'approved', 'resource.reject': 'turned down', 'resource.edit': 'changed the details of', 'resource.remove': 'took down',
+  'resource.publish': 'added', 'resource.keep': 'kept', 'resource.restore': 'put back',
   'seating.remove': 'removed a seating plan for', 'seating.keep': 'kept a reported seating plan for',
   'review.approve': 'approved a review of', 'review.reject': 'turned down a review of', 'review.hide': 'hid a review of', 'review.keep': 'kept a reported review of',
 }

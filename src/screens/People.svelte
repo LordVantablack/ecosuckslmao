@@ -1,15 +1,15 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
-  import { branchesOf, byDay, teams, type Seat, type Team as TeamOf } from '../core/people'
-  import { ACTIONS, type LogEntry } from '../core/roles'
-  import { spaced } from '../core/resources'
+  import { branchesOf, byDay, teams, told, type Seat, type Team as TeamOf } from '../core/people'
+  import type { LogEntry } from '../core/roles'
   import { niceName } from '../core/setup'
+  import { loadTitles } from '../data/catalog'
   import { log, people, type Appointed } from '../data/remote'
   import { store } from '../data/store.svelte'
-  import Page from '../ui/Page.svelte'
   import Tray from '../ui/Tray.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import AddPerson from './AddPerson.svelte'
+  import MorePage from './MorePage.svelte'
   import MoreRow from './MoreRow.svelte'
   import Notice from './Notice.svelte'
   import Team from './Team.svelte'
@@ -40,6 +40,8 @@
     busy = false
   }
   go(load)
+  let titles = $state.raw(new Map<string, string>())
+  loadTitles().then((t) => (titles = t), () => {})
   const older = () => go(async () => { const l = await log(entries!.at(-1)!.id, branch); entries = [...entries!, ...l.log]; more = l.more })
 
   const about = (t: TeamOf<Appointed>) => {
@@ -50,37 +52,42 @@
   const time = (at: number) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()
 </script>
 
-<Page title="People and change log" {onclose}>
-  <Tray label="Show" options={[['people', single ? 'Branch' : 'People'], ['log', 'Change log']]} value={part} onpick={(v) => (part = v)} />
+<MorePage title="People and change log" gap={part === 'log' ? 14 : single ? 16 : 18} {onclose}>
+  <Tray label="Show" options={[['people', 'People'], ['log', 'Change log']]} value={part} onpick={(v) => (part = v)} />
   {#if error}<Notice>{error}</Notice>{/if}
 
-  {#key part}<div class="part" in:fade>
+  {#key part}<div class="part" style:gap="{part === 'log' ? 14 : single ? 16 : 18}px" in:fade>
     {#if part === 'people'}
-      {#if single}<h2 class="name">{single.name}</h2><Team team={single} onadd={(role) => (adding = { role, value: single.value })} onchange={load} />
+      {#if single}<div class="one"><h2>{single.name}</h2><Team team={single} onadd={(role) => (adding = { role, value: single.value })} onchange={load} /></div>
       {:else if list}
-        {#if empty.length}<div><h2>Need a president</h2><ul>{#each empty as t (t.value)}<li animate:flip={shuffle()} transition:grow><MoreRow title={t.name} sub={about(t)}>{#snippet end()}<button class="btn" aria-label="Add a president for {t.name}" onclick={() => (adding = { role: 'president', value: t.value })}>Add</button>{/snippet}</MoreRow></li>{/each}</ul></div>{/if}
-        {#if all.length > empty.length}<div><h2>Set up</h2><ul>{#each all.filter((t) => t.seats.president) as t (t.value)}<li animate:flip={shuffle()} transition:grow><MoreRow title={t.name} sub={about(t)} onclick={() => (picked = t.value)} /></li>{/each}</ul></div>{/if}
-      {:else if !error}<p class="soft" role="status">Loading…</p>{/if}
+        {#if empty.length}<div class="names"><h2>Need a president</h2><ul>{#each empty as t (t.value)}<li animate:flip={shuffle()} transition:grow><MoreRow title={t.name} sub={about(t)}>{#snippet end()}<button class="btn main low" aria-label="Add a president for {t.name}" onclick={() => (adding = { role: 'president', value: t.value })}>Add</button>{/snippet}</MoreRow></li>{/each}</ul></div>{/if}
+        {#if all.length > empty.length}<div class="names"><h2>Set up</h2><ul>{#each all.filter((t) => t.seats.president) as t (t.value)}<li animate:flip={shuffle()} transition:grow><MoreRow title={t.name} sub={about(t)} onclick={() => (picked = t.value)} /></li>{/each}</ul></div>{/if}
+      {/if}
     {:else}
-      {#if admin}<label>Branch<select id="log-branch" bind:value={branch} onchange={() => go(fresh)}><option value="">All branches</option>{#each all as t}<option value={t.value}>{t.name}</option>{/each}</select></label>{/if}
-      {#if entries?.length}
-        {#each byDay(entries) as d (d.day)}
-          <div><h2>{d.day}</h2><ul>{#each d.entries as l (l.id)}<li class="entry"><time class="small soft num" datetime={new Date(l.at).toISOString()}>{time(l.at)}</time><span><b>{niceName(l.name)}</b> {ACTIONS[l.action] ?? l.action} {spaced(l.target)}{#if l.detail}<br /><span class="small soft">{l.detail}</span>{/if}</span></li>{/each}</ul></div>
-        {/each}
-        {#if more}<button class="btn" disabled={busy} onclick={older}>Show older</button>{/if}
-      {:else if entries}<p class="soft">Nothing yet.</p>{/if}
-      <p class="small soft">Everything done by people with a role{admin ? '' : ' in your branch'}. Nobody can edit or delete this.</p>
+      {#if admin}<div class="chips" role="group" aria-label="Whose changes">
+        <button class="btn" aria-pressed={!branch} onclick={() => { branch = ''; go(fresh) }}>All branches</button>
+        <span class="btn choose" aria-pressed={!!branch}>{all.find((t) => t.value === branch)?.name ?? 'Choose a branch'}<select id="log-branch" aria-label="Choose a branch" bind:value={branch} onchange={() => go(fresh)}><option value="">All branches</option>{#each all as t}<option value={t.value}>{t.name}</option>{/each}</select></span>
+      </div>{/if}
+      {#each byDay(entries ?? []) as d (d.day)}
+        <div class="names"><h2>{d.day}</h2><ul>{#each d.entries as l (l.id)}{@const x = told(l, titles)}<li class="entry"><time class="num" datetime={new Date(l.at).toISOString()}>{time(l.at)}</time><div><span><b>{niceName(l.name)}</b> {x.what}</span>{#if x.why}<span class="small soft">{x.why}</span>{/if}</div></li>{/each}</ul></div>
+      {:else}{#if entries}<p>Nothing yet.</p>{/if}{/each}
+      {#if more}<button class="btn" disabled={busy} onclick={older}>Show older</button>{/if}
+      <p class="note end">Nobody can edit or delete this.</p>
     {/if}
   </div>{/key}
 
-  {#if team}<Page title={team.name} onclose={() => (picked = '')}><Team {team} onadd={(role) => (adding = { role, value: team.value })} onchange={load} /></Page>{/if}
+  {#if team}<MorePage title={team.name} onclose={() => (picked = '')}><Team {team} onadd={(role) => (adding = { role, value: team.value })} onchange={load} /></MorePage>{/if}
   {#if adding}<AddPerson {...adding} onadded={load} onclose={() => (adding = null)} />{/if}
-</Page>
+</MorePage>
 
 <style>
-  .part { display: grid; gap: var(--s5); }
-  .name { font-size: var(--t-main); }
-  ul { margin: 0; padding: 0; list-style: none; }
-  .entry { display: flex; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); line-height: 1.3; overflow-wrap: anywhere; }
-  time { flex: none; width: 66px; line-height: 1.5; }
+  .part { flex: 1; display: flex; flex-direction: column; }
+  .one { display: grid; gap: 16px; }
+  .one h2 { margin-bottom: -4px; font-size: 1.5rem; }
+  .choose { position: relative; display: grid; place-items: center; }
+  .choose select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+  .choose:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .entry { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .entry div { display: grid; gap: 2px; line-height: 1.3; }
+  time { flex: none; width: 66px; font-size: 0.875rem; line-height: 1.5; color: var(--ink-soft); }
 </style>

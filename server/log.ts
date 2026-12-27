@@ -22,7 +22,7 @@ const PAGE = 50
 export async function listLog(env: Env, u: User, before: number, branch = ''): Promise<{ log: LogEntry[]; more: boolean }> {
   const branches = managed(u) ?? (branch ? [branch] : null)
   if (branches && !branches.length) throw new Fail(403, 'Only the owner and presidents can see the change log.')
-  const { results } = await env.DB.prepare(`SELECT * FROM log WHERE id < ?1 ${branches ? `AND (branch IN (SELECT value FROM json_each(?2)) OR email IN (SELECT email FROM roles WHERE role != 'course' AND value IN (SELECT value FROM json_each(?2))))` : ''} ORDER BY id DESC LIMIT ${PAGE}`)
+  const { results } = await env.DB.prepare(`SELECT log.*, CASE WHEN action LIKE 'role.%' THEN (SELECT name FROM users u WHERE u.email = log.target) END AS who FROM log WHERE id < ?1 ${branches ? `AND (branch IN (SELECT value FROM json_each(?2)) OR email IN (SELECT email FROM roles WHERE role != 'course' AND value IN (SELECT value FROM json_each(?2))))` : ''} ORDER BY id DESC LIMIT ${PAGE}`)
     .bind(before || Number.MAX_SAFE_INTEGER, ...(branches ? [JSON.stringify(branches)] : [])).all<LogEntry>()
   return { log: results, more: results.length === PAGE }
 }

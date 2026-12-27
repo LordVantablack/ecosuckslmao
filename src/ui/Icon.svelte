@@ -41,6 +41,6 @@
   let { name, size = 24, weight = 2 }: { name: IconName; size?: number; weight?: number } = $props()
 </script>
 
-<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' || name === 'dots' ? weight * 2 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={name === 'more' ? 4 : name === 'dots' ? weight * 2 : weight} stroke-linecap="round" stroke-linejoin="round"><path d={ICONS[name]} /></svg>
 
 <style>svg { flex: none; display: block; }</style>

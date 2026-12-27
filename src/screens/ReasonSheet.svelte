@@ -19,9 +19,9 @@
 
 <Sheet {title} {onclose}>
   <form onsubmit={go}>
-    <div class="row" role="group" aria-label="Reason">{#each reasons as r}<button type="button" class="btn" aria-pressed={picked === r} onclick={() => { picked = picked === r ? '' : r; error = '' }}>{r}</button>{/each}</div>
-    <label>Add a line, if it helps<input id="why" bind:value={line} maxlength={max - 2 - Math.max(...reasons.map((r) => r.length))} autocomplete="off" enterkeyhint="done" /></label>
-    <p class="small soft">{note}</p>
+    <div class="chips" role="group" aria-label="Reason">{#each reasons as r}<button type="button" class="btn" aria-pressed={picked === r} onclick={() => { picked = picked === r ? '' : r; error = '' }}>{r}</button>{/each}</div>
+    <label class="field">Add a line, if it helps<input id="why" bind:value={line} maxlength={max - 2 - Math.max(...reasons.map((r) => r.length))} autocomplete="off" enterkeyhint="done" /></label>
+    <p class="note">{note}</p>
     {#if error}<Notice>{error}</Notice>{/if}
     <div class="two"><button type="button" class="btn" onclick={onclose}>Cancel</button><button class="btn main" disabled={busy}>{yes}</button></div>
   </form>
@@ -29,5 +29,4 @@
 
 <style>
   form { display: grid; gap: var(--s4); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 </style>
