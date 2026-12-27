@@ -33,12 +33,14 @@ const two={db:[T.db[0],['P',1,'',[[0,7],[0,8]],'D101'],T.db[2],T.db[3]]};S.Secti
 S.SectionsMany={at:'2027-01-11T09:48',e:[],picks:{},many:1,go:async p=>{await click('Choose sections')(p);const g=p.locator('dialog .grid');await g.nth(0).locator('button').nth(3).click();await g.nth(1).locator('button').nth(8).click();await p.waitForTimeout(500);await p.evaluate(()=>document.querySelector('dialog').scrollTo(0,0))}};
 const mv=(e,w)=>({...e,was:{date:e.date,start:e.start,end:e.end,place:e.place,...w}});
 S.Moved={at:M+'09:48',e:[mv(quiz(),{place:'LT4'}),mv(lab(),{start:'16:00',date:'2027-03-17'})]};S.MovedLead={at:S.DayDone.at,e:[mv(quiz(),{place:'LT4'}),rec()]};S.MovedLeadTime={at:S.DayDone.at,e:[mv(quiz(),{place:'LT4',start:'15:00'}),rec()]};
+S.FinishSetup={at:'2027-01-04T10:00',term:'2026-27, first semester',hello:1,e:[],picks:{},none:1};
 S.NewSemester={at:'2026-12-28T10:00',e:[],picks:{},old:1};
 module.exports={S,async open(b,name,opt={}){const s=S[name];
 const ctx=await b.newContext({viewport:s.wide?{width:1280,height:800}:{width:390,height:844},timezoneId:'Asia/Kolkata',locale:'en-IN',deviceScaleFactor:2,reducedMotion:'reduce',colorScheme:s.dark?'dark':'light',serviceWorkers:'block',...opt});
 const p=await ctx.newPage();p.on('pageerror',e=>console.log(name,'ERR',e.message));
 let codes=K.map(k=>[...NAME[k],{...T,...s.t}[k],k]);
 if(s.old)codes=[['MATH F211','Mathematics III',[],'a'],['CS F213','Object Oriented Programming',[],'b'],['CS F214','Logic in Computer Science',[],'c'],['CS F215','Digital Design',[],'d'],['CS F222','Discrete Structures',[],'e'],['BITS F225','Environmental Studies',[],'f']];
+if(s.none)codes=[];
 if(s.many){const r=(n,f)=>Array.from({length:n},(_,i)=>f(i));codes=[['MATH U101','Mathematics I',[['L',1,'',[[0,3]],'LT1'],...r(14,i=>['T',i+1,'',[[i%5,[1,2,10][Math.floor(i/5)]]],'C40'+(i%9+1)])],'a'],['PHY U110','Physics lab',r(13,i=>['P',i+1,'',i<12?[[i%6,i<6?2:7],[i%6,i<6?3:8]]:[[5,4],[5,5]],'D31'+i%9]),'b'],['CHEM U101','Chemistry',[['L',1,'',[[1,3]],'LT1'],...r(10,i=>['T',i+1,'',[[i%5,i<5?1:10]],'C40'+(i%9+1)])],'c']]}
 const tt={term:s.term??'2026-27, second semester',courses:Object.fromEntries(codes.map(c=>[c[0],{t:c[1],u:3,m:null,c:null,s:c[2]}]))};tt.courses['ZZ F999']={t:'',u:0,m:null,c:[s.term?'2026-12-14':'2027-05-20'],s:[]};
 await p.route('**/assets/timetable-*.js',r=>r.fulfill({contentType:'text/javascript',body:'export default '+JSON.stringify(tt)}));
@@ -49,7 +51,7 @@ await p.goto('http://localhost:4173/');await p.waitForTimeout(700);
 const picks=s.picks??ALL;const me={email:'f20250001@goa.bits-pilani.ac.in',name:'ARJUN MEHTA',admin:false,roles:[],pushKey:''};
 const data={courses:codes.map((c,i)=>({id:c[3],code:c[0],title:c[1],units:3,sem:s.old?'2-1':'2-2',grade:null,order:i,picks:picks[c[3]]??{}})),
  [s.own?'evals':'shared']:s.own?s.e.map(({version,by,at,...e})=>e):s.e,breaks:s.b??[],
- settings:[['sem',s.old?'2-1':'2-2'],['me',me],['owner',me.email],['profile',{nick:'',be:'A7',msc:'',bitsId:'',joined:2025,done:true,alerts:[1440,60]}],['seen',s.hello?[]:['hello','x']],...(s.off?[['fetched',Date.parse(s.off+':00+05:30')]]:[])].map(([key,value])=>({key,value}))};
+ settings:[['sem',s.old?'2-1':'2-2'],['me',me],['owner',me.email],['profile',{nick:'',be:s.none?'':'A7',msc:'',bitsId:'',joined:2025,done:true,alerts:[1440,60]}],['seen',s.hello?[]:['hello','x']],...(s.off?[['fetched',Date.parse(s.off+':00+05:30')]]:[])].map(([key,value])=>({key,value}))};
 if(!s.own)for(const e of [...s.e])if(e.kind=='Reminder'){data.shared=data.shared.filter(x=>x!==e);const{version,by,at,...o}=e;(data.evals??=[]).push(o)}
 await p.evaluate(d=>new Promise((r,j)=>{const q=indexedDB.open('cg');q.onsuccess=()=>{const t=q.result.transaction(Object.keys(d),'readwrite');for(const[k,l]of Object.entries(d))for(const v of l)t.objectStore(k).put(v);t.oncomplete=()=>{q.result.close();r()};t.onerror=()=>j(t.error)}}),data);
 await p.reload();await p.locator('.day').waitFor({timeout:8000});await p.waitForTimeout(600);
