@@ -12,7 +12,7 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 7. **Home.** Someone who signed in before skips 5 and 6. On a new phone, grades start empty.
 
 ## The five places
-**Home:** the next class or exam, highlighted. Today's classes with time, course and room. Next evals, with days left. Your reminders. Before the timetable is out, a line saying so; after that, a button to choose your sections. Under the classes, the units so far and **Add or remove courses**. Calendar has the same line above the days, and CGPA has it beside the semester.
+**Home:** the next class or exam, highlighted. Today's classes with time, course and room. Next evals, with days left. Your reminders. Before the timetable is out, a line saying so; after that, a button to choose your sections. Above the classes, the units so far and **Add or remove courses**, between semesters too. Calendar has the same line above the days, and CGPA has it beside the semester.
 
 **Academics,** four parts across the top, with "Your grades aren't saved by us" in sight:
 - **CGPA:** CGPA and this semester's SGPA, courses by semester, the expected grade with the actual one.
