@@ -54,7 +54,7 @@
       {@const dates = datesOf(date)}
       {@const days = dates.map((d) => itemsOn(d, source))}
       <div class="head">
-        <div style:--n={dates.length} {@attach (el) => { if (!current) return; const o = new ResizeObserver(() => (tall = el.offsetHeight)); o.observe(el); return () => o.disconnect() }}>
+        <div style:--n={dates.length} {@attach (el) => { if (!current) return; const o = new ResizeObserver(() => (tall = el.getBoundingClientRect().height)); o.observe(el); return () => o.disconnect() }}>
           {#if view !== 'day'}{#each dates as d, i}<button class={['date', d === cal.now.date && 'today']} style:grid-column={i + 1} onclick={() => onday(d)} aria-label="Open {say(d, { weekday: 'long', day: 'numeric', month: 'long' })}">{say(d, { weekday: 'short' })}<b>{Number(d.slice(8))}</b></button>{/each}{/if}
           {#each strips(dates, source.off) as s (s.b.id + s.from)}<button class={['off flat', view !== 'day' && s.to - s.from < (view === 'week' ? 2 : 1) && 'thin']} style:grid-column="{s.from + 1} / {s.to + 2}" aria-label={breakLabel(s.b)} onclick={() => onbreak(s.b)}><span class="long">{breakLabel(s.b)}</span><span class="short">{s.b.name || 'No classes'}</span><Icon name="next" size={18} weight={2.4} /></button>{/each}
           {#each days as items, i}{#if items.some((x) => x.from === null)}<div class="any" style:grid-column={i + 1}>
@@ -92,7 +92,7 @@
   .date { grid-row: 1; height: 48px; padding: 0; display: flex; align-items: center; gap: var(--s2); font-size: 0.9375rem; color: var(--ink-soft); }
   .date b { min-width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.125rem; color: var(--ink); } .today b { background: var(--ink); color: var(--bg); }
   .week .date b { font-size: 1.0625rem; } .week .date { height: 56px; flex-direction: column; justify-content: center; gap: 1px; font-size: 0.8125rem; line-height: 1.1; }
-  .off { min-height: 36px; margin: 0 4px 6px 0; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: var(--s1); background: var(--panel-strong); color: var(--ink); font-size: 0.9375rem; font-weight: 700; line-height: 1.15; text-align: start; }
+  .off { min-height: 36px; margin: 0 4px 6px 0; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: var(--s1); background: var(--panel-strong); color: var(--ink); font-size: 0.9375rem; font-weight: 700; line-height: normal; text-align: start; }
   .short { display: none; } .any { display: grid; align-content: start; gap: 3px; padding: 0 4px 6px 0; } .week .any { padding: 0 3px 4px 0; } .week .off { margin-inline-end: 3px; }
 
   .days { position: relative; display: flex; height: calc(var(--hour) * 24); background: repeating-linear-gradient(var(--bg) 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour)); }
@@ -102,7 +102,7 @@
   .day .event { position: absolute; top: calc(var(--top) * var(--m1) + 2px); height: calc(var(--tall) * var(--m1) - 3px); left: calc(100% * var(--c) / var(--of)); width: calc(100% / var(--of) - 4px); transition: left var(--move), width var(--move), scale var(--press-out) var(--ease), background-color var(--quick); }
   /* Side by side would be too thin to read here, so they overlap like cards, with evals in front. */
   .hours:not(.day) .day .event { --step: 26%; left: calc(var(--step) * var(--c)); width: calc(100% - 4px - var(--step) * (var(--of) - 1)); z-index: var(--c); box-shadow: 0 0 0 1px var(--bg); } .hours:not(.day) .day .event.eval { z-index: 9; }
-  @media not (min-width: 900px) { .hours.week .day .event { --step: 9px; padding-inline: 3px; } }
+  @media not (min-width: 900px) { .hours.week .day .event { --step: 9px; } }
   .hours.day .event { flex-direction: row; gap: 10px; padding: var(--s2) var(--s3); } .hours.day .any .event { min-height: var(--tap); align-items: center; }
   /* The line for now starts a little before its day. */
   .gutter .now { left: auto; width: 5px; top: calc(var(--head) + var(--top) * var(--m1)); z-index: 0; }

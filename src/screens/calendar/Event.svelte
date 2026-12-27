@@ -36,7 +36,7 @@
 
 <style>
   .main, .sub { display: block; } .main { flex: 1; }
-  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-note); line-height: 1.24rem; } .line .sub, .tight .sub { line-height: 1.35rem; } .tight { margin-inline-end: -8px; }
+  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-note); line-height: 1.24rem; } .main.row { font-size: 1rem; line-height: 1.2; } .row .sub { display: inline; line-height: inherit; } .line .sub, .tight .sub { line-height: 1.35rem; } .tight { margin-inline-end: -8px; } .sub + b { margin-top: -2px; }
   .room { flex: none; max-width: 45%; font-size: 1.0625rem; text-align: end; }
   .line b, .tight b, .room.line { font-size: 1.125rem; }
   s { font-weight: 500; }

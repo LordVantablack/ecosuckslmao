@@ -5,6 +5,7 @@
   import { findResources, looksLikeCode } from '../core/resources'
   import { withShared } from '../core/shared'
   import type { Taken, Timetable } from '../core/timetable'
+  import { taking } from '../core/taking'
   import { browse, type Tab } from '../data/browse.svelte'
   import { loadCatalog, loadTitles, search, type Entry } from '../data/catalog'
   import { open } from '../data/open.svelte'
@@ -31,7 +32,7 @@
   const taken = $derived.by((): Taken[] => {
     if (!table) return []
     const by = new Map(Object.entries(table.courses).map(([k, o]) => [codeKey(k), o]))
-    return store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC').flatMap((c) => { const offering = by.get(codeKey(c.code)); return offering ? [{ id: c.id, code: c.code, offering, picks: c.picks ?? {} }] : [] })
+    return store.courses.filter((c) => c.sem === store.sem && taking(c)).flatMap((c) => { const offering = by.get(codeKey(c.code)); return offering ? [{ id: c.id, code: c.code, offering, picks: c.picks ?? {} }] : [] })
   })
   const known = $derived(withShared(store.evals, store.shared, store.codes).filter((e) => e.kind !== 'Reminder'))
   const mine = $derived(allEvals(known, taken))

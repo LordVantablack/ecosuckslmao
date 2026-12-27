@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import type { Course, Grade, Letter } from '../core/types'
 import { niceName } from '../core/setup'
 import { NEW_PROFILE, type Profile } from '../core/account'
+import type { OwnMove } from '../core/moves'
 import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBreak, type SharedBreak } from '../core/breaks'
 import { NEW_PREFS, cleanPrefs, type Prefs } from '../core/calendar'
 import type { Eval } from '../core/evals'
@@ -30,6 +31,8 @@ class Store {
   shared = $state.raw<SharedEval[]>([])
   /** Days with no classes: for everyone, your own, and the ones for everyone you've turned off. Screens ask noClasses() instead. */
   breaks = $state.raw<SharedBreak[]>([])
+  /** classes they moved, only for themselves */
+  moves = $state.raw<OwnMove[]>([])
   ownBreaks = $state.raw<OwnBreak[]>([])
   ignored = $state.raw<Ignored[]>([])
   schemes = $state.raw<SharedScheme[]>([])
@@ -87,9 +90,10 @@ class Store {
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])
-      ;[this.breaks, this.ownBreaks, this.ignored] = await Promise.all([db.breaks.toArray(), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])
+      ;[this.breaks, this.ownBreaks, this.ignored, this.moves] = await Promise.all([db.breaks.toArray(), db.ownBreaks.toArray(), db.ignoredBreaks.toArray(), db.moves.toArray()])
       this.#whose(owner?.value)
       liveQuery(() => Promise.all([db.breaks.toArray(), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])).subscribe({ next: ([all, own, off]) => { this.breaks = all; this.ownBreaks = own; this.ignored = off; this.#later() }, error: () => (this.saving = false) })
+      liveQuery(() => db.moves.toArray()).subscribe({ next: (l) => { this.moves = l; this.#later() }, error: () => (this.saving = false) })
       liveQuery(() => db.evals.toArray()).subscribe({ next: (l) => { this.evals = l; this.#later() }, error: () => (this.saving = false) })
       // Keeps two open tabs in step.
       liveQuery(() => db.courses.toArray()).subscribe({ next: (l) => { this.courses = sort(l); this.#later() }, error: () => (this.saving = false) })
@@ -170,6 +174,18 @@ class Store {
     if (!this.saving) return
     const saved: Promise<unknown> = on ? db.ignoredBreaks.put({ id }) : db.ignoredBreaks.delete(id)
     saved.catch(() => (this.saving = false))
+  }
+  /** Moves classes, or puts them back: `gone` are the ids to forget. Says so, with Undo. */
+  move(text: string, add: OwnMove[], gone: string[] = []) {
+    const swap = (add: OwnMove[], gone: string[]) => {
+      const ids = new Set([...gone, ...add.map((m) => m.id)])
+      const before = this.moves.filter((m) => ids.has(m.id))
+      this.moves = [...this.moves.filter((m) => !ids.has(m.id)), ...add]
+      if (this.saving) db.transaction('rw', db.moves, async () => { await db.moves.bulkDelete([...ids]); await db.moves.bulkPut(add) }).catch(() => (this.saving = false))
+      return before
+    }
+    const before = swap(add, gone)
+    this.say(text, () => swap(before, add.map((m) => m.id)))
   }
   /** The owner sets days with no classes for everyone. Throws a RemoteError fit to show. */
   async shareBreak(d: Days, old?: SharedBreak): Promise<SharedBreak> {

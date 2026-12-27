@@ -1,3 +1,4 @@
+import { moveId } from '../src/core/moves'
 import 'fake-indexeddb/auto'
 import { createLocalJWKSet } from 'jose'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -173,4 +174,18 @@ it('carries your own days off, and the shared ones you turned off, to your other
   expect(await put({ kind: 'break', id: 'x', body: { ...trip, grade: 'A' } })).toBe(400)
   expect(await put({ kind: 'ignore', id: 'x', body: { got: 5 } })).toBe(400)
   expect(await put({ kind: 'ignore', id: 'x', body: 'A' })).toBe(400)
+})
+it('carries a moved class to your other devices, and putting it back too', async () => {
+  const [phone, laptop] = [device(), device()]
+  const body = { code: 'CS F212', sem: '2-2', kind: 'L' as const, section: 1, day: 3, from: 2, to: 3, room: 'C304', rest: [], date: '', toDate: '', toDay: 5, start: 630, place: 'D101' }
+  const move = { ...body, id: moveId(body) }
+  await phone.moves.put(move); await laptop.moves.put({ ...move, start: 600 })
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.moves.count()).toBe(1)
+  await syncAccount(phone)
+  expect(await phone.moves.toArray()).toEqual(await laptop.moves.toArray())
+  expect(await laptop.courses.count()).toBe(0)
+  await laptop.moves.clear()
+  await syncAccount(laptop); await syncAccount(phone)
+  expect([await phone.moves.count(), await hasChanges(phone)]).toEqual([0, false])
 })

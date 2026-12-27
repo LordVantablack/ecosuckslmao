@@ -1,6 +1,9 @@
+import type { OwnMove } from './moves'
+
 export type Kind = 'L' | 'T' | 'P'
 export const KINDS: Record<Kind, string> = { L: 'Lecture', T: 'Tutorial', P: 'Practical' }
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+export const DAYNAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 /** [day (0 = Mon), hour (1 = 8 AM)] */
 export type Slot = [day: number, hour: number]
@@ -13,7 +16,11 @@ export interface Timetable { term: string; courses: Record<string, Offering> }
 export type Picks = Partial<Record<Kind, number>>
 
 export interface Taken { id: string; code: string; offering: Offering; picks: Picks }
-export interface Block { id: string; code: string; kind: Kind; section: number; day: number; from: number; to: number; room: string; teacher: string; clash: boolean }
+export interface Block { id: string; code: string; kind: Kind; section: number; day: number; from: number; to: number; room: string; teacher: string; clash: boolean
+  /** set when they moved this class: `from`, `to` and `room` are theirs, and `day` is where it is now */
+  move?: OwnMove
+  /** the date the timetable has a moved class on */
+  origin?: string }
 
 export const kindsOf = (o: Offering) => (['L', 'T', 'P'] as Kind[]).filter((k) => o.s.some((s) => s[0] === k))
 /** A kind with one section picks itself. */
@@ -89,8 +96,14 @@ export function exams(taken: Taken[]): ExamRow[] {
 }
 
 /** Hour 1 starts at 8:00, and each class runs 50 minutes. */
-export const startOf = (hour: number) => clock(hour + 7, 0)
-export const endOf = (to: number) => clock(to + 6, 50)
+/** Hour 1 starts at 8:00, and classes end 10 minutes before the hour. In minutes since midnight. A moved class can start partway through an hour. */
+export const startMin = (b: Pick<Block, 'from'>) => Math.round((b.from + 7) * 60)
+export const endMin = (b: Pick<Block, 'to'>) => Math.round((b.to + 7) * 60) - 10
+const inWords = (m: number) => clock(Math.floor(m / 60) % 24, m % 60)
+export const startOf = (from: number) => inWords(startMin({ from }))
+export const endOf = (to: number) => inWords(endMin({ to }))
+/** The same class can come twice in a day once one is moved, so this says where it came from too. */
+export const blockKey = (b: Block) => `${b.id} ${b.kind} ${b.day} ${b.from}${b.move ? ` ${b.move.id}` : ''}`
 export function clock(h: number, m: number) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }

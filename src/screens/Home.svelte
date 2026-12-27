@@ -6,12 +6,14 @@
   import { say } from '../core/dates'
   import { allEvals, nowParts, timeText, type Eval } from '../core/evals'
   import { className, dayName, evalName, home, inDays, isOut, stage, termName, waiting } from '../core/home'
+  import { fit } from '../core/moves'
   import { spaced } from '../core/resources'
   import { seatingKey } from '../core/seating'
   import { choices } from '../core/sections'
   import { callName, newSem } from '../core/setup'
   import { withShared, type SharedEval } from '../core/shared'
-  import { KINDS, clock, endOf, startOf, week, type Block, type Taken } from '../core/timetable'
+  import { KINDS, blockKey as key, clock, endOf, startMin, startOf, week, type Block, type Taken } from '../core/timetable'
+  import { taking } from '../core/taking'
   import { nav } from '../data/nav.svelte'
   import { open } from '../data/open.svelte'
   import { pushState, turnOn, type PushState } from '../data/push'
@@ -36,13 +38,14 @@
   const hello = !store.seen.includes('hello')
   store.see('hello')
 
-  const list = $derived(store.courses.filter((c) => c.sem === store.sem && c.grade !== 'W' && c.grade !== 'RC'))
+  const list = $derived(store.courses.filter((c) => c.sem === store.sem && taking(c)))
   const out = $derived(isOut(term.name, term.until, store.sem, now.date))
   const offered = $derived(out ? list.flatMap((c): Taken[] => { const o = term.find(c.code); return o ? [{ id: c.id, code: c.code, offering: o, picks: c.picks ?? {} }] : [] }) : [])
   const at = $derived(stage(out, offered, store.seen.includes(`sections ${term.name}`)))
   const evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), offered))
   const todo = $derived(at === 'ready' ? waiting(offered) : [])
-  const h = $derived(home(now, { blocks: at === 'ready' ? week(offered) : [], evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7, open: todo.length > 0 }))
+  const blocks = $derived(at === 'ready' ? week(offered) : [])
+  const h = $derived(home(now, { blocks, moves: fit(store.moves, blocks, store.sem), evals, hidden: (d) => store.noClasses(d), until: term.until, within: at === 'ready' ? undefined : 7, open: todo.length > 0 }))
   /** Once the last class ends, "Classes over" at the top says it. */
   const over = $derived(h.aside !== 'Classes over')
   const asked = $derived(new Set(choices(offered).map((c) => c.id)))
@@ -64,8 +67,7 @@
   }
   const shortTime = (e: { start: string }) => (e.start ? clock(+e.start.slice(0, 2), +e.start.slice(3)) : '')
   const evalOf = (e: Eval) => evalName(e, e.code ? title(e.code) : '')
-  const key = (b: Block) => `${b.id} ${b.kind} ${b.day} ${b.from}`
-  const hhmm = (hour: number) => `${String(hour + 7).padStart(2, '0')}:00`
+  const hhmm = (b: Block) => { const m = startMin(b); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 
   /** The class that's opened in the list. */
   let shown = $state('')
@@ -131,7 +133,7 @@
         <div in:fade>
           {#if h.lead.type === 'class'}
             {@const b = h.lead.block}
-            <HomeLead kind="class" code={b.code} status={h.lead.status} name={nameOf(b)} time={hhmm(b.from)} place={b.room} over={h.lead.over}>{#snippet actions()}{@render acts(b.code)}{/snippet}</HomeLead>
+            <HomeLead kind="class" code={b.code} status={h.lead.status} name={nameOf(b)} time={hhmm(b)} place={b.room} over={h.lead.over}>{#snippet actions()}{@render acts(b.code)}{/snippet}</HomeLead>
           {:else}
             {@const e = h.lead.e}
             <HomeLead kind="eval" code={e.code} status={h.lead.status} name={evalOf(e)} time={e.start} place={e.place} change={moved(e) ?? ''} was={wasOf(e)}>
@@ -168,7 +170,7 @@
           {#each h.rows as r (r.type === 'class' ? key(r.block) : r.type === 'free' ? `free ${r.from}` : r.blocks.map(key).join())}
             <li animate:flip={shuffle()} transition:grow>
               {#if r.type === 'class'}{@render lesson(r.block)}
-              {:else if r.type === 'free'}<p class="free">Free {clock(r.from + 7, 0).replace(/ .M$/, r.from < 5 === r.to < 5 ? '' : '$&')} to {clock(r.to + 7, 0)}<i></i></p>
+              {:else if r.type === 'free'}<p class="free">Free {startOf(r.from).replace(/ .M$/, r.from < 5 === r.to < 5 ? '' : '$&')} to {startOf(r.to)}<i></i></p>
               {:else}<div class="clash">
                 <div class="head"><Icon name="warn" size={22} /><b>{r.blocks.length === 2 ? 'These two clash' : `These ${r.blocks.length} clash`}</b>{#if r.blocks.some((b) => asked.has(b.id))}<button class="link" onclick={() => (sections = {})}>Change section</button>{/if}</div>
                 {#each r.blocks as b (key(b))}{@render lesson(b)}{/each}
