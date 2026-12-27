@@ -64,3 +64,5 @@ If a drawing can't use CSS variables, copy these:
 - **Opening:** the library drawing itself in pen (`src/opening.html`, `src/assets/library.svg`).
 - **App icon:** the library alone, `public/icon-512.png`.
 - **Animals:** each has a small rounded brass nametag. They're for small moments: refreshing, slow loading, errors. Never on the first page or sign-in.
+
+Home's drawings can be made again from code and compared with the app automatically: see [home/README.md](home/README.md).
