@@ -3,7 +3,7 @@
   import { cgpa, isGuess, show, withGuesses } from '../core/cgpa'
   import { hasScores } from '../core/marks'
   import type { Course } from '../core/types'
-  import { aboutBackup, readBackup, readEvals } from '../data/backup'
+  import { aboutBackup, readBackup, readEvals, readPlan } from '../data/backup'
   import { readPasses } from '../data/passes'
   import { saved } from '../data/saved.svelte'
   import { store } from '../data/store.svelte'
@@ -38,7 +38,7 @@
     const g = got!
     store.addEvals(readEvals(g.text))
     store.addPasses(readPasses(g.text))
-    store.replaceAll(g.courses, `${many(g.courses.length)} put on this ${here}`)
+    store.replaceAll(g.courses, `${many(g.courses.length)} put on this ${here}`, readPlan(g.text))
     saved.mark()
     got = null; pasting = false; pasted = ''
   }

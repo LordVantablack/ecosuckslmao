@@ -179,7 +179,7 @@ These were drawn on 26 and 27 December 2026 with made-up people and courses. The
 | [Move grades, dark](more-and-admin/DarkMove.webp) ([markup](more-and-admin/DarkMove.html)) | Restyled after this was drawn to match the calmer More and People that Vanta approved: fewer lines, second lines and black buttons. |
 | [Change log, dark](more-and-admin/DarkLog.webp) ([markup](more-and-admin/DarkLog.html)) | Restyled after this was drawn to match the calmer More and People that Vanta approved: fewer lines, second lines and black buttons. |
 
-## Degree progress and minors: drawn, waiting for a yes
+## Degree progress and minors
 
 | Screen |
 |---|

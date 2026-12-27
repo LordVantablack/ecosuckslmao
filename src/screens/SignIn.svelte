@@ -38,7 +38,7 @@
     busy = false
   }
   /** Someone whose BITS mail has stopped working must still be able to get their grades out. */
-  const save = () => saveText(makeBackup(store.courses, store.evals, undefined, store.passes), `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json')
+  const save = () => saveText(makeBackup(store.courses, store.evals, undefined, store.passes, store.plan), `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json')
 </script>
 
 <div class="page">

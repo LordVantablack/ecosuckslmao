@@ -88,7 +88,7 @@ Sign-in on your computer is pretend. Pick Admin (the owner), CS president, a rep
 |---|---|---|
 | Opening, sign-in, setup | `src/opening.*`, `SignIn`, `Setup*` | `src/core/setup.ts`, `src/data/usual.json` |
 | Home, choosing sections | `Home`, `HomeLead`, `Sections`, `NewSemester` | `src/core/home.ts`, `sections.ts` |
-| Academics (CGPA, Marks, Target) | `src/screens/academics` | `cgpa.ts`, `marks.ts`, `planner.ts`, `taking.ts` |
+| Academics (CGPA, Marks, Target, Degree) | `src/screens/academics` | `cgpa.ts`, `marks.ts`, `planner.ts`, `taking.ts`, `degree.ts` |
 | Calendar, evals, moved classes, days off | `Calendar`, `src/screens/calendar`, `EvalSheet`, `NoClasses` | `calendar.ts`, `evals.ts`, `moves.ts`, `breaks.ts`, `timetable.ts` |
 | Materials, courses, professors, reviews, uploads | `Material*`, `CoursePage`, `Upload`, `Reviews` | `materials.ts`, `resources.ts`, `reviews.ts` |
 | More and admin | `More`, `Check`, `People`, `LookAfter`, `ImportSheet`, `MoveGrades` | `roles.ts`, `people.ts`, `sheet.ts` |

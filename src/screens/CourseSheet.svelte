@@ -10,22 +10,29 @@
   let { course, into = store.sem, onclose }: { course: Course | null; /** the semester a new course goes in */ into?: string; onclose: () => void } = $props()
 
   // svelte-ignore state_referenced_locally
-  const start = course
+  const first = course
+  /** The course being edited, or null for a new one. */
+  let start = $state.raw(first)
   let q = $state('')
-  let manual = $state(!!start)
-  let code = $state(start?.code ?? '')
-  let title = $state(start?.title ?? '')
-  let sem = $state(start?.sem ?? into)
-  let units = $state(start ? String(start.units) : '')
+  let manual = $state(!!first)
+  let code = $state(first?.code ?? '')
+  let title = $state(first?.title ?? '')
+  let sem = $state(first?.sem ?? into)
+  let units = $state(first ? String(first.units) : '')
   let error = $state('')
   let all = $state.raw<Entry[]>([])
   let unitsEl = $state<HTMLInputElement>()
   let findEl = $state<HTMLInputElement>()
-  if (!start) loadCatalog().then((l) => (all = l), () => (manual = true))
+  if (!first) loadCatalog().then((l) => (all = l), () => (manual = true))
 
   const hits = $derived(search(all, q))
   const here = $derived(new Set(store.courses.filter((c) => c.sem === into && taking(c)).map((c) => codeKey(c.code))))
   const earlier = $derived(store.courses.find((c) => c.id !== start?.id && c.sem !== sem && code.trim() && codeKey(c.code) === codeKey(code)))
+
+  /** The same course, already in that semester. Twice would count its units twice. */
+  const twin = $derived(store.courses.find((c) => c.id !== start?.id && c.sem === sem && taking(c) && code.trim() && codeKey(c.code) === codeKey(code)))
+  /** Edits the one they have instead of adding another. */
+  function openTwin(c: Course) { start = c; [code, title, units, error] = [c.code, c.title, String(c.units), ''] }
 
   function choose(e: Entry) {
     if (e[2] !== null) {
@@ -38,6 +45,7 @@
   }
   function save(ev: SubmitEvent) {
     ev.preventDefault()
+    if (twin) return void (start ? 0 : openTwin(twin))
     const u = units.trim() === '' ? NaN : Number(units)
     if (!code.trim() && !title.trim()) return void (error = 'Give the course a code or a name.')
     if (!validUnits(u)) return void (error = 'Units must be a number from 0 to 40, like 3 or 0.5.')
@@ -72,10 +80,10 @@
       </div>
       <label>Name<input id="title" bind:value={title} maxlength="200" autocomplete="off" /></label>
       <label>Semester<select id="sem" bind:value={sem}>{#each SEMESTERS as s}<option value={s}>{s[0] === 'S' ? `Summer after year ${s[1]}` : s}</option>{/each}</select></label>
-      {#if earlier}<p class="small soft">You also took this in {semName(earlier.sem)}. Only the later grade counts towards your CGPA.</p>{/if}
+      {#if twin}<p class="small" role="status"><b>{twin.code} is already in {semName(sem)}.</b></p>{:else if earlier}<p class="small soft">You also took this in {semName(earlier.sem)}. Only the later grade counts towards your CGPA.</p>{/if}
       {#if error}<p role="alert" class="err">{error}</p>{/if}
-      <button class="btn main">{start ? 'Save' : 'Add course'}</button>
-      {#if start}<button type="button" class="btn bad" onclick={() => { store.remove(start); onclose() }}>Remove course</button>{/if}
+      <button class="btn main" disabled={!!twin && !!start}>{start ? 'Save' : twin ? 'Open the one you have' : 'Add course'}</button>
+      {#if start}<button type="button" class="btn bad" onclick={() => { store.remove(start!); onclose() }}>Remove course</button>{/if}
     </form>
   {/if}
 </Sheet>

@@ -9,7 +9,7 @@ import { loadTimetable } from './timetable'
 
 /** What's showing in Academics. Kept while the app is open, so coming back finds it as it was. */
 class Academics {
-  part = $state<'cgpa' | 'marks' | 'target'>('cgpa')
+  part = $state<'cgpa' | 'marks' | 'target' | 'degree'>('cgpa')
   /** The semester CGPA shows. Looking at an old one doesn't change which one is current. */
   #seen = $state<string | null>(null)
   /** The semester Marks shows. Separate from CGPA's, so looking at old grades doesn't hide this semester's marks. */

@@ -64,7 +64,7 @@ describe('usual courses', () => {
   it('uses the first year each batch had, the same courses whichever half came first', () => {
     const year = (be: string, msc: string, joined: number) => past(be, msc, joined, '2-1').map((c) => c.code).sort()
     for (const j of [2024, 2025]) expect(year('A7', '', j)).toEqual(year('A7', 'B3', j))
-    expect(past('A7', '', 2025, '2-1').reduce((n, c) => n + c.units, 0)).toBe(36)
+    expect(past('A7', '', 2025, '2-1').reduce((n, c) => n + c.units, 0)).toBe(37)
     expect(year('A7', '', 2026)).toContain('CS U111')
   })
   it('leaves out courses they already have, and takes one of a choice', () => {

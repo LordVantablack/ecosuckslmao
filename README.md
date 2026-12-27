@@ -19,7 +19,7 @@ On a phone, add it to your home screen. On an iPhone, open it in Safari, tap Sha
 | Where | What it's for |
 |---|---|
 | **Home** | Your next class or eval, the rest of today, and what's coming up |
-| **Academics** | CGPA and SGPA, marks in each course, and the grades you'd need for a CGPA you want |
+| **Academics** | CGPA and SGPA, marks in each course, what your target takes, and how far along your degree and minor are |
 | **Calendar** | Classes, evals and your own reminders, by day, week or month |
 | **Materials** | Notes, past papers, course reviews and professors |
 | **More** | Notifications, import from ERP, moving grades to a new phone, light or dark, your account |

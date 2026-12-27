@@ -27,7 +27,7 @@ class Saved {
     this.#last = { grades: gradesOf(store.courses), at: Date.now() }
     db.settings.put({ key: 'gradesFile', value: this.#last }).catch(() => {})
   }
-  text = () => makeBackup(store.courses, store.evals, undefined, store.passes)
+  text = () => makeBackup(store.courses, store.evals, undefined, store.passes, store.plan)
   save() {
     saveText(this.text(), `ecosuckslmao-grades-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json')
     this.mark()

@@ -61,6 +61,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V, 27 Dec** Target gives the SGPA needed and adds up the student's own picks. It gives no example grades, because what's possible depends on their marks.
 - **V** Importing from ERP is an option, never something the app depends on. It checks its answer against the CGPA on the sheet and lists what it couldn't read. **Ours, 27 Dec:** an import also removes every course that still has only the starting A, in any semester, because the sheet is the whole history. Anything typed stays, and Undo brings them back.
 - **V, 27 Dec** More has a short reminder at the top to save a copy of the grades. It goes away once they do.
+- **V, 27 Dec** Degree progress is a fourth button beside Target, built as drawn. It counts units, never grades. The student can change what any course counts as, and their ERP sheet wins over the bulletin.
+- **Ours, 27 Dec** Degree's top is yellow, like CGPA and Target. Tapping a minor picks it, and "Change" on its page switches or removes it. The minor and what a course counts as stay on the phone and go in the grades file.
 
 ## Materials, courses, professors and reviews
 - **V** One place with four sections: Files, Courses, Professors, Evals, with one search and filters for branch, course and type.
