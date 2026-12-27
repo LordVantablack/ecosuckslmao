@@ -10,9 +10,10 @@ class Term {
   name = $state('')
   /** the last day it covers */
   until = $state('')
+  sample = $state(false)
   find = $state.raw<(code: string) => Offering | undefined>(() => undefined)
   constructor() {
-    loadTimetable().then((t) => { this.name = t.term; this.until = t.until; this.find = t.find }, () => (this.failed = true)).finally(() => (this.ready = true))
+    loadTimetable().then((t) => { this.name = t.term; this.until = t.until; this.sample = t.sample; this.find = t.find }, () => (this.failed = true)).finally(() => (this.ready = true))
   }
 }
 export const term = new Term()

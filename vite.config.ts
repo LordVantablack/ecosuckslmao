@@ -12,7 +12,7 @@ const opening = {
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  define: { __PREVIEW__: JSON.stringify(mode === 'single') },
+  define: { __PREVIEW__: JSON.stringify(mode === 'single'), __SAMPLE__: JSON.stringify(mode === 'try') },
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', target: 'es2022' },
   plugins: [
     svelte(),
