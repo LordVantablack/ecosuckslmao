@@ -107,7 +107,7 @@ it('lets anyone take on what nobody looks after, with no approval', async () => 
   const open = async () => (await student('GET', 'roles/open?courses=CSF213,MATHF211,HSSF236&branches=CS,EEE')).data.open.map((r: any) => `${r.role} ${r.value}`)
   // CS has a president, who covers its courses and both its years.
   expect(await open()).toEqual(['rep2 EEE', 'rep1 EEE', 'course MATHF211', 'course HSSF236'])
-  expect([await take(student, 'course', 'CS F213'), await take(student, 'rep2', 'CS'), await take(student, 'president', 'EEE')]).toEqual([409, 409, 403])
+  expect([await take(student, 'course', 'CS F213'), await take(student, 'rep2', 'CS'), await take(student, 'president', 'EEE'), await take(student, 'rep1', 'ZZZ')]).toEqual([409, 409, 403, 403])
   expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(403)
   expect([await take(student, 'course', 'MATH F211'), await take(prez, 'course', 'MATH F211'), await take(student, 'rep2', 'EEE')]).toEqual([200, 409, 200])
   expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(200)

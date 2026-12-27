@@ -1,3 +1,4 @@
+import { BRANCHES } from '../src/core/branches'
 import { codeKey } from '../src/core/cgpa'
 import { ROLES, branchOf, canManage, canVolunteer, isOpen, managed, type HeldRole, type Role } from '../src/core/roles'
 import type { Profile } from '../src/core/account'
@@ -35,9 +36,11 @@ export async function listOpen(env: Env, courses: string[], branches: string[]):
   return { open: all.filter((r) => isOpen(held, r.role, r.value)) }
 }
 
+/** A real branch. A first-year rep looks after every branch's first year, so a made-up one would let anyone in. */
+const isBranch = (value: string) => BRANCHES.some(([, , own]) => own.includes(value))
 /** Takes on something nobody looks after. It starts at once, without anyone's approval. */
 export async function volunteer(env: Env, u: User, x: any, now: number) {
-  const { email, role, value, done } = read({ ...x, email: u.email }, env, u, canVolunteer)
+  const { email, role, value, done } = read({ ...x, email: u.email }, env, u, (role, value) => canVolunteer(role) && (role === 'course' || isBranch(value)))
   if (!isOpen(await everyone(env), role, value)) throw new Fail(409, 'Someone looks after this already.')
   if (await env.DB.prepare("SELECT 1 FROM log WHERE action = 'role.remove' AND target = ?1 AND email != ?1 AND detail = ?2").bind(email, done.detail).first()) throw new Fail(403, 'You were removed from this before, so someone has to add you back.')
   const [r] = await env.DB.batch([
