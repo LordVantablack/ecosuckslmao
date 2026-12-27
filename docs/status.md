@@ -34,6 +34,8 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 - Never tried: real BITS sign-in, notifications on a real phone, Cloudflare's own limits.
 
 ## Known problems
+- **Fix before anyone else uses it:** finishing setup on two devices while their first saves cross saves every course twice, and the app then opens blank (`scripts/checks/race.cjs` shows it). Typing in a course that's already there also adds it twice.
+- A course removed on one device stays on another if a shared marking scheme filled in its empty marks.
 - On Vanta's Mac, `http://localhost:8787` showed nothing while `http://0.0.0.0:8787` worked. Nobody knows why yet. Try `http://127.0.0.1:8787`. The app and its messages now point there.
 - A class whose room changed is drawn for Home but not built, because nothing tells the app about class rooms changing. Evals that change are marked.
 - Earlier semesters aren't filled in for electives, 1-2 for people who joined in 2026, thesis, PS-II, and later years of branches with no chart.
