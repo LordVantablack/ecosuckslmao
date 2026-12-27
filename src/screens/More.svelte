@@ -111,7 +111,10 @@
     <h2>Outside the app</h2>
     <div class="links">{#each LINKS as [n, u]}<a class="press" href={u} target="_blank" rel="noreferrer">{n}<Icon name="out" size={16} weight={2.2} /></a>{/each}</div>
   </div>
-  <button class="about" onclick={() => (at = 'about')}>About, credits and licence</button>
+  <div class="quiet">
+    <button class="about" onclick={() => (at = 'about')}>About, credits and licence</button>
+    <a class="about" href="https://github.com/LordVantablack/ecosuckslmao/issues/new/choose" target="_blank" rel="noreferrer">Something wrong?</a>
+  </div>
 </section>
 
 {#if at === 'account'}<Account onclose={close} />{/if}
@@ -127,6 +130,7 @@
   <MorePage title="About" onclose={close}>
     <p>Made by students, for students at BITS Goa. It isn’t run by the institute.</p>
     <p>The code is open to read at <a href="https://github.com/LordVantablack/ecosuckslmao" target="_blank" rel="noreferrer">github.com/LordVantablack/ecosuckslmao</a>. You can use it and change it, but not sell it.</p>
+    {#if !__PREVIEW__}<p><a href="/privacy" target="_blank">Privacy</a></p>{/if}
     <h2 class="big">Made with</h2>
     <pre class="small">{credits}</pre>
   </MorePage>
@@ -146,7 +150,8 @@
   .look > :global([role='group']) { margin-top: 6px; }
   .links { padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .links a { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--r-button); background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
-  .about { justify-self: start; height: 44px; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
+  .quiet { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 24px; }
+  .about { height: 44px; display: flex; align-items: center; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
   p a { color: inherit; overflow-wrap: anywhere; }
   pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; color: var(--ink-soft); }
 </style>
