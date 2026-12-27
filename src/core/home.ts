@@ -1,6 +1,8 @@
-import { addDays, say, weekday } from './dates'
+import { addDays, say } from './dates'
 import { isPast, type Eval } from './evals'
-import { undecided, type Block, type Kind, type Taken } from './timetable'
+import { classesOn } from './calendar'
+import type { Fit } from './moves'
+import { endMin, startMin, undecided, type Block, type Kind, type Taken } from './timetable'
 
 /** What Home shows, worked out from the week, the evals and the time. Nothing here is stored. */
 export interface Now { date: string; time: string }
@@ -23,6 +25,8 @@ export interface Home<R> {
 }
 export interface HomeInput<R> {
   blocks: Block[]
+  /** classes they moved, from `fit` */
+  moves?: Fit[]
   /** in date order, as allEvals gives them */
   evals: Eval[]
   /** The Calendar's rule: what hides classes on this date, or null. */
@@ -38,15 +42,12 @@ export interface HomeInput<R> {
 }
 
 const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
-/** Hour 1 starts at 8:00, and classes end 10 minutes before the hour. In minutes since midnight. */
-export const startMin = (b: Block) => (b.from + 7) * 60
-export const endMin = (b: Block) => (b.to + 7) * 60 - 10
 /** Long enough to get past a semester break or a run of holidays. */
 const AHEAD = 60
 
-export function home<R>(now: Now, { blocks, evals, hidden, until, most = 4, within = Infinity, open = false }: HomeInput<R>): Home<R> {
+export function home<R>(now: Now, { blocks, moves, evals, hidden, until, most = 4, within = Infinity, open = false }: HomeInput<R>): Home<R> {
   const at = mins(now.time)
-  const on = (d: string) => ((until && d > until) || hidden(d) ? [] : blocks.filter((b) => b.day === weekday(d)))
+  const on = (d: string) => classesOn(d, { blocks, moves, off: hidden, until })
   const today = on(now.date)
   const left = today.filter((b) => endMin(b) > at)
   const done = today.filter((b) => endMin(b) <= at)

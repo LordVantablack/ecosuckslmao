@@ -1,6 +1,7 @@
 import type { Source } from '../core/calendar'
 import { codeKey } from '../core/cgpa'
 import { allEvals, nowParts } from '../core/evals'
+import { fit } from '../core/moves'
 import { withShared } from '../core/shared'
 import { undecided, week, type Offering, type Taken } from '../core/timetable'
 import { taking } from '../core/taking'
@@ -23,9 +24,10 @@ class Week {
   /** Courses that still need a section picked. */
   open = $derived(this.taken.filter((t) => undecided(t.offering, t.picks).length))
   blocks = $derived(week(this.taken))
+  moves = $derived(fit(store.moves, this.blocks, store.sem))
   evals = $derived(allEvals(withShared(store.evals, store.shared, store.codes), this.#offered))
   /** Everything but the switches. */
-  source = $derived<Omit<Source, 'shown'>>({ blocks: this.blocks, evals: this.evals, until: this.until, off: (d) => store.noClasses(d) })
+  source = $derived<Omit<Source, 'shown'>>({ blocks: this.blocks, moves: this.moves, evals: this.evals, until: this.until, off: (d) => store.noClasses(d) })
 
   constructor() {
     loadTimetable().then((t) => { this.term = t.term; this.until = t.until; this.codes = Object.keys(t.all.courses); this.#find = t.find }, () => (this.failed = true))

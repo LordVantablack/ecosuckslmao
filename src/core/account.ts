@@ -1,6 +1,7 @@
 import { cleanDays, type Days, type Ignored, type OwnBreak } from './breaks'
 import { codeKey } from './cgpa'
 import { ALERTS, cleanEval, type Eval } from './evals'
+import { cleanMove, moveId, type Move, type OwnMove } from './moves'
 import { isSemester } from './semesters'
 import type { Picks } from './timetable'
 import type { Course } from './types'
@@ -34,6 +35,8 @@ export type Item = { kind: 'course'; id: string; body: CourseBody } | { kind: 'e
   | { kind: 'break'; id: string; body: Days }
   /** "show my classes anyway", by the id of the days it's about */
   | { kind: 'ignore'; id: string; body: {} }
+  /** a class you moved */
+  | { kind: 'move'; id: string; body: Move }
 export type Gone = { kind: Item['kind']; id: string; body: null }
 export type Kind = Item['kind']
 
@@ -58,14 +61,17 @@ function evalBody(x: any, id: string): Omit<Eval, 'id'> | null {
   return rest
 }
 
+/** Its id says which class it's about, so two devices that move the same one agree. */
+function moveBody(x: any, id: string): Move | null { const m = cleanMove(x); return m && moveId(m) === id ? m : null }
+
 /** The parts of something on this device that may be sent. Null if it isn't fit to save. */
-export function toItem(kind: Kind, id: string, x: Course | Eval | Profile | OwnBreak | Ignored): Item | null {
-  const body = kind === 'course' ? course(x) : kind === 'eval' ? evalBody(x, id) : kind === 'break' ? cleanDays(x) : kind === 'ignore' ? {} : profile(x)
+export function toItem(kind: Kind, id: string, x: Course | Eval | Profile | OwnBreak | Ignored | OwnMove): Item | null {
+  const body = kind === 'course' ? course(x) : kind === 'eval' ? evalBody(x, id) : kind === 'break' ? cleanDays(x) : kind === 'ignore' ? {} : kind === 'move' ? moveBody(x, id) : profile(x)
   return body && ({ kind, id, body } as Item)
 }
 /** For the server. Null if anything is wrong, or if there's any field that isn't on the list. */
 export function cleanItem(x: any): Item | Gone | null {
-  if (!['course', 'eval', 'me', 'break', 'ignore'].includes(x?.kind) || !text(x.id, 80) || !x.id || (x.kind === 'me' && x.id !== 'me')) return null
+  if (!['course', 'eval', 'me', 'break', 'ignore', 'move'].includes(x?.kind) || !text(x.id, 80) || !x.id || (x.kind === 'me' && x.id !== 'me')) return null
   if (x.body === null) return { kind: x.kind, id: x.id, body: null }
   if (typeof x.body !== 'object') return null
   const item = toItem(x.kind, x.id, x.body)
