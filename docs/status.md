@@ -1,9 +1,9 @@
 # Where the work stands
 
-Last updated 27 December 2026, 9 AM India time. Update this in every pull request: move lines, don't pile them up.
+Last updated 27 December 2026, 2 PM India time. Update this in every pull request: move lines, don't pile them up.
 
 ## On main
-The whole app runs, with its server: opening, sign-in, setup, Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
+The whole app runs, with its server: opening, sign-in, setup (which can be put off), Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, a privacy page, credits, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
 
 It isn't hosted anywhere. People run it on their own computer with Docker.
 

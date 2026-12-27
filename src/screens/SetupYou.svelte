@@ -4,7 +4,7 @@
 <script lang="ts">
   import { BE, MSC, branchCode, branchName, callName, isId, makeId, readId, type Mail } from '../core/setup'
   import { cover } from '../ui/motion'
-  let { you = $bindable(), mail, arriving, onarrived, last, onnext }: { you: You; mail: Mail | null; /** coming in over the sign-in page */ arriving: boolean; onarrived: () => void; /** their courses are here already, so this is all */ last: boolean; onnext: () => Promise<void> } = $props()
+  let { you = $bindable(), mail, arriving, onarrived, last, onnext, onlater }: { you: You; mail: Mail | null; /** coming in over the sign-in page */ arriving: boolean; onarrived: () => void; /** their courses are here already, so this is all */ last: boolean; onnext: () => Promise<void>; onlater: () => Promise<void> } = $props()
   const code = $derived(branchCode(you.be, you.msc))
   /** Masters and PhD students have no branch here. */
   const needsBranch = $derived(!mail || mail.first)
@@ -33,6 +33,10 @@
   function edit() {
     you.typing = true
     setTimeout(() => { idEl?.focus(); idEl?.select() })
+  }
+  async function wait() {
+    error = ''
+    try { await onlater() } catch { error = 'That didn’t save. Try again.' }
   }
   async function next() {
     if (busy) return
@@ -84,7 +88,7 @@
     </label>
   </div>
 
-  <footer in:below|global>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button></footer>
+  <footer in:below|global>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: missing }]} aria-busy={busy} onclick={next}>{word}</button><button class="later" onclick={wait}>Set up later</button></footer>
 </div>
 
 <style>
@@ -125,8 +129,9 @@
   .nudge { animation: nudge 320ms; }
   @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-  footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
+  footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(6px + env(safe-area-inset-bottom)); background: var(--bg); }
   footer p { padding-bottom: 12px; }
+  .later { width: 100%; min-height: 48px; font-size: 1rem; font-weight: 600; }
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink-soft); }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '../src/data/catalog.json'
-import { BE, MSC, callName, flip, isId, joinedFor, makeId, newSem, readId, readMail, setupSem, usualOptions } from '../src/core/setup'
+import { BE, MSC, callName, flip, isId, joinedFor, makeId, newSem, readId, readMail, setupSem, unfinished, usualOptions } from '../src/core/setup'
 import { BRANCHES } from '../src/core/branches'
 import type { Entry } from '../src/data/catalog'
 
@@ -68,6 +68,22 @@ describe('courses to tick', () => {
     expect(on(options('A7', '', '2-2', ['ECON F211', 'CS F241']))).toEqual(['CS F211', 'CS F212'])
   })
   it('is empty for a branch with no chart', () => expect(options('A2', '', '2-2')).toEqual([]))
+})
+
+describe('putting setup off', () => {
+  const p = (done: boolean, be = '', msc = '') => ({ done, be, msc })
+  const mail = 'f20250123@goa.bits-pilani.ac.in'
+  it('offers it again until there are courses and a branch', () => {
+    expect(unfinished(p(true), mail, 0)).toBe(true)
+    expect(unfinished(p(true, 'A7'), mail, 0)).toBe(true)
+    expect(unfinished(p(true), mail, 5)).toBe(true)
+    expect(unfinished(p(true, 'A7'), mail, 5)).toBe(false)
+    expect(unfinished(p(true, '', 'B3'), mail, 5)).toBe(false)
+  })
+  it('says nothing during setup, or about a branch to people without one', () => {
+    expect(unfinished(p(false), mail, 0)).toBe(false)
+    expect(unfinished(p(true), 'h20250123@goa.bits-pilani.ac.in', 3)).toBe(false)
+  })
 })
 
 describe('moving to the next semester', () => {

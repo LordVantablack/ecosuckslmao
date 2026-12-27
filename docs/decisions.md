@@ -30,6 +30,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V** Setup is two steps. "Is this you?" has an optional nickname, the branch, and the ID worked out from the mail. "Your courses" has the usual courses for that branch and year already ticked, and a search for electives.
 - **V, 27 Dec** When someone first starts, the usual courses from all their earlier semesters are added too, each with an expected A they can change. A third-year gets first and second year filled in. They add, delete and change until it's their real CGPA. It must read as a starting guess, and never overwrite a grade that's already there.
 - **Ours, 27 Dec** The sign-in panel and "Is this you?" are yellow, because they're about the person. Every button before Home names what comes next.
+- **V, 27 Dec** The first page and About say "Made by LordVantablack, 2024B3A71053G". Vanta asked for their own ID to be there. It's the only real one allowed in this repo.
+- **V, 27 Dec** People can skip setup or do it later. **Ours:** it's one button, "Set up later", on both steps, because skipping and doing it later are the same thing. It keeps what they've filled in. Until there are courses and a branch, "Finish setup" shows on Home, in Calendar, in Academics and in More.
 - **V** Setting up the timetable isn't part of setup, because it can be done later. **Ours, 27 Dec:** if the timetable is out and a course has sections to choose from, setup's last button leads straight to choosing them.
 - **V, our idea** After the last exam, within two weeks of the next semester, Home shows "New semester? Check your courses" with the usual ones ticked. The old semester stays in Academics untouched.
 

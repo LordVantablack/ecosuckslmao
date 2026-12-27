@@ -50,8 +50,10 @@ class Browse {
   evalKind = $state<EvalKind | ''>('')
 
   mine = $derived(new Set(store.codes.map(codeKey)))
-  /** A search looks through every course unless they narrowed it themselves, because people search for courses they don't take. So does picking courses, until one is picked. */
-  reach = $derived<Whose>((this.q.trim() && this.whose === 'mine') || (this.whose === 'set' && !this.picked.length) ? 'all' : this.whose)
+  /** Whose evals are listed: everyone's while searching, or with no courses yet. */
+  evalReach = $derived(this.evalsOf === 'mine' && (this.q.trim() || !this.mine.size) ? 'all' : this.evalsOf)
+  /** A search looks through every course unless they narrowed it themselves, because people search for courses they don't take. So does picking courses, until one is picked, and having no courses yet. */
+  reach = $derived<Whose>((this.whose === 'mine' && (this.q.trim() || !this.mine.size)) || (this.whose === 'set' && !this.picked.length) ? 'all' : this.whose)
   /** Which courses the file filters let through. Undefined for all of them. */
   course = $derived.by<((key: string) => boolean) | undefined>(() => {
     if (this.reach === 'mine') return (c) => this.mine.has(c)

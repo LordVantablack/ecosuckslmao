@@ -153,6 +153,8 @@
 
     {#if next}
       <section class="block card"><h2>New semester? Check your courses</h2><p>The usual ones for {next} are ticked already. {store.sem} stays in Academics with its grades.</p><button class="btn main" onclick={moveOn}>Check courses</button></section>
+    {:else if !list.length && store.unset}
+      <section class="block card class"><h2>Finish setting up</h2><p>Add your {store.profile.be || store.profile.msc ? '' : 'branch and '}courses, and your day shows here.</p><button class="btn main" onclick={() => (open.setup = true)}>Finish setup</button></section>
     {:else if !list.length}
       <section class="block card class"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
     {:else if term.failed}
@@ -194,7 +196,7 @@
         </ul>
       </section>
     {/if}
-    {#if term.sample && showing}<p class="none sample">Sample classes, until the real timetable is out.</p>{/if}
+    {#if term.sample && showing && list.length}<p class="none sample">Sample classes, until the real timetable is out.</p>{/if}
   </div>
 
   <section class="coming" aria-labelledby="h-coming">

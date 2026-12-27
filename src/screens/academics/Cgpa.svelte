@@ -92,7 +92,7 @@
           <GradeSlot course={c} {actual} onopen={() => (grading = c)} />
         </CourseRow>
       {:else}
-        <div class="none"><p>No courses here yet.</p>{#if !store.courses.length}<p class="soft">Already a few semesters in? Fill them all from your ERP sheet.</p><button class="btn" onclick={() => (importing = true)}>Import from ERP</button>{/if}</div>
+        <div class="none"><p>No courses here yet.</p>{#if store.unset}<button class="btn main" onclick={() => (open.setup = true)}>Finish setup</button>{/if}{#if !store.courses.length}<p class="soft">Already a few semesters in? Fill them all from your ERP sheet.</p><button class="btn" onclick={() => (importing = true)}>Import from ERP</button>{/if}</div>
       {/each}
     </div>
   {/key}

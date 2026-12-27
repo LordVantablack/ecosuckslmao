@@ -1,7 +1,7 @@
 import { newId } from '../core/id'
 import { liveQuery } from 'dexie'
 import type { Counts, Course, Grade, Letter } from '../core/types'
-import { niceName, type Past } from '../core/setup'
+import { niceName, unfinished, type Past } from '../core/setup'
 import { NEW_PROFILE, type Profile } from '../core/account'
 import type { OwnMove } from '../core/moves'
 import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBreak, type SharedBreak } from '../core/breaks'
@@ -50,6 +50,8 @@ class Store {
   profile = $state.raw<Profile>(NEW_PROFILE)
   /** Their name, as they corrected it or as Google has it. */
   name = $derived(this.profile.name || niceName(this.me?.name ?? ''))
+  /** They put setup off, so Home and More offer it. */
+  unset = $derived(!!this.me && unfinished(this.profile, this.me.email, this.courses.length))
   /** Whose courses are on this device, when that isn't who just signed in. Nothing syncs until they choose. */
   other = $state.raw<string | null>(null)
   /** Passes to review courses anonymously. They only ever leave this device in a backup, or with a review. */

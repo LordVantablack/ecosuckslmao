@@ -15,8 +15,8 @@
   import Mark from '../ui/Mark.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
-  let { options = $bindable(), added = $bindable(), all, you, sem, filled = false, onback, none = 'Skip, add courses later', done = 'Finish and go to Home', onnext }: {
-    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** their earlier semesters are about to be filled in */ filled?: boolean; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>
+  let { options = $bindable(), added = $bindable(), all, you, sem, filled = false, onback, none = 'No courses this semester', done = 'Finish and go to Home', onnext, onlater }: {
+    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** their earlier semesters are about to be filled in */ filled?: boolean; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>; /** leaves the courses for another time */ onlater?: () => Promise<void>
   } = $props()
   /** Courses of the 2026 curriculum count credit hours instead of units. */
   const isNew = (code: string) => / U\d/.test(code)
@@ -46,6 +46,10 @@
   function setUnits(code: string, units: number) {
     const put = (l: Option[]) => l.map((o) => (o.code === code ? { ...o, units } : o))
     options = put(options); added = put(added)
+  }
+  async function wait() {
+    error = ''
+    try { await onlater!() } catch { error = 'That didn’t save. Try again.' }
   }
   async function next() {
     if (busy) return
@@ -88,7 +92,7 @@
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
     <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:fade>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
-  <footer>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button></footer>
+  <footer>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button>{#if onlater}<button class="later" onclick={wait}>Set up later</button>{/if}</footer>
 </div>
 
 <style>
@@ -121,6 +125,7 @@
 
   footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
   footer p { padding-bottom: 12px; }
+  .later { width: 100%; min-height: 48px; margin-bottom: -14px; font-size: 1rem; font-weight: 600; }
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink); }
 

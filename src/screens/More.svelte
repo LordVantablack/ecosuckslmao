@@ -9,6 +9,7 @@
   import { checks } from '../data/checks.svelte'
   import credits from '../data/credits.txt?raw'
   import { pushState, type PushState } from '../data/push'
+  import { open } from '../data/open.svelte'
   import { people, type Appointed } from '../data/remote'
   import { saved } from '../data/saved.svelte'
   import { store } from '../data/store.svelte'
@@ -83,6 +84,11 @@
   {#if !__PREVIEW__ && store.me}
     <button class="who mine" onclick={() => (at = 'account')}><span><b>{name}</b><span class="line">{line || 'Account'}</span></span><Icon name="next" size={20} weight={2.2} /></button>
   {/if}
+  {#if store.unset}
+    <section class="keep" aria-label="Finish setting up" transition:grow>
+      <div><p><b>Finish setting up</b><span>Add your {!store.courses.length && (store.profile.be || store.profile.msc) ? 'courses' : store.courses.length ? 'branch' : 'branch and courses'}.</span></p><button class="btn main low" onclick={() => (open.setup = true)}>Finish setup</button></div>
+    </section>
+  {/if}
   {#if saved.needed}
     <section class="keep" aria-label="Save your grades" transition:grow>
       <div><p><b>Save a copy of your grades</b><span>They’re only on this {device()}.</span></p><button class="btn main low" onclick={() => saved.save()}>Save</button></div>
@@ -128,7 +134,7 @@
 {#if at === 'breaks'}<NoClasses onclose={close} />{/if}
 {#if at === 'about'}
   <MorePage title="About" onclose={close}>
-    <p>Made by students, for students at BITS Goa. It isn’t run by the institute.</p>
+    <p>Made by LordVantablack, 2024B3A71053G, for students at BITS Goa. It isn’t run by the institute.</p>
     <p>The code is open to read at <a href="https://github.com/LordVantablack/ecosuckslmao" target="_blank" rel="noreferrer">github.com/LordVantablack/ecosuckslmao</a>. You can use it and change it, but not sell it.</p>
     {#if !__PREVIEW__}<p><a href="/privacy" target="_blank">Privacy</a></p>{/if}
     <h2 class="big">Made with</h2>

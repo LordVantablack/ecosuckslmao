@@ -23,7 +23,7 @@
 </script>
 
 <div class="row">
-  <Pick id="me-whose" label="Whose courses" plain="all" options={[['mine', 'My courses'], ['all', 'All courses'], ...BRANCHES.map((b) => [b[0], b[1]] as const)]} value={browse.q.trim() && browse.evalsOf === 'mine' ? 'all' : browse.evalsOf} onpick={(v) => (browse.evalsOf = v)} />
+  <Pick id="me-whose" label="Whose courses" plain="all" options={[['mine', 'My courses'], ['all', 'All courses'], ...BRANCHES.map((b) => [b[0], b[1]] as const)]} value={browse.evalReach} onpick={(v) => (browse.evalsOf = v)} />
   <Pick id="me-kind" label="Type" options={[['', 'Any type'], ...KINDS.map((k) => [k, k] as const)]} value={browse.evalKind} onpick={(k) => (browse.evalKind = k as EvalKind | '')} />
 </div>
 {#each groups as g (g.name)}

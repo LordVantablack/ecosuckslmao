@@ -29,7 +29,7 @@
 
 <Page title="Your courses in {sem}" {onclose}>
   {#if store.courses.some((c) => c.sem === old)}<p class="soft">{old} stays in Academics with its grades and marks. You can still fill in the last ones there.</p>{/if}
-  {#if ready}<div class="list"><SetupCourses bind:options bind:added {all} you={{ ...p, id: p.bitsId, typing: false }} {sem} none="No courses this semester" done="Save and go to Home" onnext={done} /></div>{/if}
+  {#if ready}<div class="list"><SetupCourses bind:options bind:added {all} you={{ ...p, id: p.bitsId, typing: false }} {sem} done="Save and go to Home" onnext={done} /></div>{/if}
 </Page>
 
 <style>

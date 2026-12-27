@@ -17,6 +17,10 @@ export function readMail(email: string): Mail | null {
   return m && { joined: Number(m[2]), number: m[3]!, first: m[1]!.toLowerCase() === 'f' }
 }
 
+/** Whether they put setup off: no courses yet, or no branch for someone who has one. Masters and PhD students have none here. */
+export const unfinished = (p: { done: boolean; be: string; msc: string }, email: string, courses: number) =>
+  p.done && (!courses || (!p.be && !p.msc && readMail(email)?.first !== false))
+
 /** The four characters in the middle of an ID: A7PS for one degree, B3A7 for two. */
 export const branchCode = (be: string, msc: string) => (msc ? msc + (be || 'PS') : be ? `${be}PS` : '')
 export const makeId = (joined: number, number: string, be: string, msc: string) => `${joined}${branchCode(be, msc)}${number}G`
