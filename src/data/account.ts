@@ -1,11 +1,12 @@
 import { NEW_PROFILE, sameCourse, sameDays, sameEval, toItem, type CourseBody, type Gone, type Item, type Kind, type Profile } from '../core/account'
 import type { Days } from '../core/breaks'
 import type { Eval } from '../core/evals'
+import { hasScores } from '../core/marks'
 import { semRank } from '../core/semesters'
 import { taking } from '../core/taking'
 import type { Course } from '../core/types'
 import type { CgDb, Synced } from './db'
-import { call } from './remote'
+import { RemoteError, call } from './remote'
 
 /**
  * Keeps courses, your own evals, your own days off, classes you moved and your profile the same on every device you sign in on.
@@ -17,7 +18,40 @@ import { call } from './remote'
  * course isn't sent: its W is a grade, so the account only sees that the course is gone.
  */
 const keyOf = (i: { kind: Kind; id: string }) => `${i.kind}:${i.id}`
-const hasPrivate = (c: Course) => c.grade !== null || !!c.marks || (!!c.expected && !c.guess)
+/** Something typed here that nobody else has. A tracker filled in from a shared scheme (`shape`) doesn't count until it has a score or a goal. */
+const hasPrivate = (c: Course) => c.grade !== null || hasScores(c.marks) || !!c.marks?.goal || (!!c.marks && !c.marks.shape) || (!!c.expected && !c.guess)
+
+/** One course from several copies. Every device has to keep the same id, or each would remove the one the other kept. */
+function joined(copies: Course[]): Course {
+  const [keep] = [...copies].sort((a, b) => (a.id < b.id ? -1 : 1))
+  const worth = (c: Course) => +(c.grade !== null) * 4 + +hasScores(c.marks) * 2 + +(!!c.expected && !c.guess)
+  const best = [...copies].sort((a, b) => worth(b) - worth(a) || (a.id < b.id ? -1 : 1))
+  const { grade: _, expected: __, guess: ___, marks: ____, ...rest } = keep!
+  const grade = best.find((c) => c.grade !== null)?.grade ?? null
+  const hoped = best.find((c) => c.expected && !c.guess) ?? best.find((c) => c.expected)
+  const marks = (best.find((c) => hasScores(c.marks)) ?? best.find((c) => c.marks))?.marks
+  const picks = keep!.picks ?? best.find((c) => c.picks)?.picks
+  const counts = keep!.counts ?? best.find((c) => c.counts)?.counts
+  return { ...rest, grade, ...(hoped ? { expected: hoped.expected } : {}), ...(hoped?.guess && grade === null ? { guess: true as const } : {}), ...(marks ? { marks } : {}), ...(picks ? { picks } : {}), ...(counts ? { counts } : {}) }
+}
+/**
+ * Two devices that finish setup at the same moment can both add every course, and lists can't show one twice.
+ * Joins the copies, keeping every grade and mark. The next sync tells the account which ones went.
+ */
+export const joinTwins = (db: CgDb) => db.transaction('rw', db.courses, db.evals, db.files, db.ownBreaks, async () => {
+  const groups = <T>(l: T[], same: (a: T, b: T) => boolean) => l.reduce<T[][]>((g, x) => { const at = g.find((y) => same(y[0]!, x)); if (at) at.push(x); else g.push([x]); return g }, []).filter((g) => g.length > 1)
+  for (const g of groups(await db.courses.toArray(), sameCourse)) {
+    const one = joined(g)
+    await db.courses.bulkDelete(g.map((c) => c.id).filter((id) => id !== one.id))
+    await db.courses.put(one)
+  }
+  for (const g of groups(await db.evals.toArray(), sameEval)) {
+    const [keep, ...rest] = g.map((e) => e.id).sort()
+    await db.evals.bulkDelete(rest)
+    await db.files.where('evalId').anyOf(rest).modify({ evalId: keep! })
+  }
+  for (const g of groups(await db.ownBreaks.toArray(), sameDays)) await db.ownBreaks.bulkDelete(g.map((b) => b.id).sort().slice(1))
+})
 
 async function here(db: CgDb): Promise<Map<string, Item>> {
   const [courses, evals, me, breaks, ignored, moves] = await Promise.all([db.courses.toArray(), db.evals.toArray(), db.settings.get('profile'), db.ownBreaks.toArray(), db.ignoredBreaks.toArray(), db.moves.toArray()])
@@ -30,8 +64,9 @@ async function changes(db: CgDb): Promise<(Item | Gone)[]> {
   const [mine, was] = await Promise.all([here(db), db.synced.toArray()])
   const had = new Map(was.map((s) => [s.key, s.body]))
   return [
-    ...[...mine].filter(([k, i]) => had.get(k) !== JSON.stringify(i.body) && had.get(k) !== '').map(([, i]) => i),
+    // What went first, so the server never sees a course beside the one that replaced it.
     ...was.filter((s) => s.body && !mine.has(s.key)).map((s): Gone => { const [kind, ...id] = s.key.split(':'); return { kind: kind as Kind, id: id.join(':'), body: null } }),
+    ...[...mine].filter(([k, i]) => had.get(k) !== JSON.stringify(i.body) && had.get(k) !== '').map(([, i]) => i),
   ]
 }
 export const hasChanges = async (db: CgDb) => (await db.transaction('r', TABLES(db), () => changes(db))).length > 0
@@ -86,6 +121,7 @@ async function pull(db: CgDb) {
     }
     await db.settings.put({ key: 'accountSince', value: since })
   })
+  await joinTwins(db)
 }
 
 async function rename(db: CgDb, to: Item, from: string) {
@@ -128,7 +164,14 @@ async function push(db: CgDb) {
 
 /** One at a time, even with two tabs open. */
 export function syncAccount(db: CgDb): Promise<void> {
-  const run = async () => { await pull(db); await push(db) }
+  const run = async () => {
+    await pull(db)
+    await push(db).catch(async (e) => {
+      // Another device saved the same course a moment ago. Fetch it, join the two, and try once more.
+      if (!(e instanceof RemoteError && e.status === 409)) throw e
+      await pull(db); await push(db)
+    })
+  }
   return globalThis.navigator?.locks ? navigator.locks.request('cg-account', run) : run()
 }
 /** After signing out, the next sign-in compares everything afresh. */

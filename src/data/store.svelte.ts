@@ -17,7 +17,7 @@ import type { Handled, Resource } from '../core/resources'
 import type { SharedEval } from '../core/shared'
 import type { People } from '../core/materials'
 import { refresh, type PushState } from './push'
-import { forgetAccount, hasChanges, readProfile, syncAccount } from './account'
+import { forgetAccount, hasChanges, joinTwins, readProfile, syncAccount } from './account'
 import { RemoteError, deleteAccount, edit, forget, handled, me, myReview, professorList, post, remove, removeBreak, removeReview, removeScheme, saveBreak, shareScheme, signOut, sync, withdraw, writeNamed, writeReview, type Handling, type Me } from './remote'
 import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
@@ -88,6 +88,7 @@ class Store {
       this.beyond = cleanBeyond(beyond?.value)
       if (Array.isArray(seen?.value)) this.seen = seen.value
       if (typeof fetched?.value === 'number') this.fetched = fetched.value
+      await joinTwins(db)
       this.courses = sort(await db.courses.toArray())
       this.evals = await db.evals.toArray()
       ;[this.shared, this.schemes, this.passes, this.resources] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.passes.toArray(), db.resources.toArray()])

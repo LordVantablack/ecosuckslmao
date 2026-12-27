@@ -189,3 +189,53 @@ it('carries a moved class to your other devices, and putting it back too', async
   await syncAccount(laptop); await syncAccount(phone)
   expect([await phone.moves.count(), await hasChanges(phone)]).toEqual([0, false])
 })
+
+it('two devices finishing setup at the same moment end up with one of each course', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.bulkPut([course('p1', 'CS F213', { grade: 'B' }), course('z2', 'MATH F211', { expected: 'A', guess: true })])
+  await laptop.courses.bulkPut([course('l1', 'CS F213', { marks }), course('a2', 'math f211', { expected: 'B' })])
+  // Both read an empty account before either saves.
+  vi.stubGlobal('navigator', {}) // no locks, as these stand for two devices
+  const online = globalThis.fetch
+  let reads = 0, open = () => {}
+  const both = new Promise<void>((r) => (open = r))
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const r = await online(path, init)
+    if (init.method === 'GET' && reads < 2) { if (++reads === 2) open(); await both }
+    return r
+  })
+  await Promise.all([syncAccount(phone), syncAccount(laptop)])
+  for (const d of [phone, laptop, phone, laptop]) await syncAccount(d)
+  const ids = async (d: CgDb) => (await d.courses.toArray()).map((c) => c.id).sort()
+  expect(await ids(phone)).toHaveLength(2)
+  expect(await ids(laptop)).toEqual(await ids(phone))
+  expect((await phone.courses.toArray()).find((c) => c.code === 'CS F213')!.grade).toBe('B')
+  expect((await laptop.courses.toArray()).find((c) => c.code === 'CS F213')!.marks).toEqual(marks)
+  expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM items WHERE kind = 'course' AND body != ''").first()).n).toBe(2)
+  expect(await hasChanges(phone) || await hasChanges(laptop)).toBe(false)
+})
+
+it('mends an account that already has every course twice, keeping grades and marks', async () => {
+  const [phone, laptop] = [device(), device()]
+  const body = (code: string) => JSON.stringify({ code, title: code, units: 3, sem: '2-1', order: 1 })
+  let seq = 1
+  for (const id of ['a', 'b']) for (const code of ['CS F213', 'MATH F211']) await env.DB.prepare("INSERT INTO items (user_id, kind, id, seq, body) VALUES ('asha', 'course', ?, ?, ?)").bind(`${id}${code}`, seq++, body(code)).run()
+  await phone.courses.put(course('bCS F213', 'CS F213', { grade: 'A-', expected: 'B' }))
+  await laptop.courses.put(course('aCS F213', 'CS F213', { marks }))
+  for (const d of [phone, laptop, phone, laptop]) await syncAccount(d)
+  for (const d of [phone, laptop]) expect((await d.courses.toArray()).map((c) => c.id).sort()).toEqual(['aCS F213', 'aMATH F211'])
+  expect(await phone.courses.get('aCS F213')).toMatchObject({ grade: 'A-', expected: 'B' })
+  expect(await laptop.courses.get('aCS F213')).toMatchObject({ marks })
+  expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM items WHERE body != ''").first()).n).toBe(2)
+})
+
+it('a course removed on one device goes from the other, even if a shared marking scheme filled in its marks', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.put(course('a', 'CS F213'))
+  await syncAccount(phone); await syncAccount(laptop)
+  const empty = { shape: 'x', goal: null, parts: [{ ...marks!.parts[0]!, items: [{ ...marks!.parts[0]!.items[0]!, got: null }] }] } as unknown as Course['marks']
+  await laptop.courses.update('a', { marks: empty })
+  await phone.courses.delete('a')
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.courses.count()).toBe(0)
+})
