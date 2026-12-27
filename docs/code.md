@@ -38,6 +38,7 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - Removing one (`store.remove`) takes it off everywhere, with its own evals, and leaves no W. `CourseSheet` adds and removes, and opens from Home, CGPA and My courses.
 - Changing semester goes through `store.goTo`, which says so with Undo. When this semester is empty, Home offers the way back to the last one with courses.
 - Exams that clash (`examClashes` in `src/core/timetable.ts`, worded by `src/data/clashes.ts`) show while adding courses. They never stop anyone.
+- Updates: the service worker takes over as soon as it has fetched a new version (`skipWaiting` in `vite.config.ts`), and `src/data/update.ts` reloads the page when nothing can be lost: before the first tap or once the app is out of sight, never with a sheet open, a box being typed in or setup under way.
 - The 25 unit limit is in `src/core/load.ts`. Screens ask `store.full(course)` before adding, and show what it says. Undo, sync and ERP imports skip it, so nothing already there is lost.
 - A semester's SGPA keeps every letter grade earned in it, including ones repeated later. **Check against a real sheet.**
 

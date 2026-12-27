@@ -173,6 +173,8 @@
       <section class="block card"><h2>Nothing on today</h2><p>{offered.length ? 'No classes or evals are coming up.' : 'None of your courses are in this timetable.'}</p></section>
     {/if}
 
+    {#if list.length}<div class="change"><CourseBar /></div>{/if}
+
     {#if !showing && list.length}{@render courses()}{/if}
 
     {#if h.rows.length || todo.length || (h.done.length && over)}
@@ -201,7 +203,6 @@
         </ul>
       </section>
     {/if}
-    {#if list.length && !next}<div class="change"><CourseBar /></div>{/if}
     {#if term.sample && showing && list.length}<p class="none sample">Sample classes, until the real timetable is out.</p>{/if}
   </div>
 

@@ -12,6 +12,7 @@ Run `npm run server` and go through it as each pretend person:
 - **President and reps** in private windows: post an eval, change its room, and check the student sees the change marked, on Home and when opening it from its notification (`/?eval=<id>`). Take down an upload. Approve a review.
 - **Admin:** add and remove people, days with no classes, the change log.
 - **Two browsers as one person:** courses, evals, moves and drops reach the other one, and no grade does.
+- **An update:** open the app, put a new build online, and open it again. The new version should show by itself within a few seconds, and never while a form is open.
 - **Offline and back.**
 - **Straight at the server,** as each role: try what that role shouldn't be able to do.
 

@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => ({
           registerType: 'autoUpdate',
           injectRegister: 'script-defer',
           workbox: {
+            // Without these two, a new version waits until every open copy of the app is closed, which on a phone can be never.
+            skipWaiting: true, clientsClaim: true,
             navigateFallbackDenylist: [/^\/api\//, /^\/privacy/], // sign-in must reach the server, and the privacy page is its own page
             importScripts: ['push-sw.js'],
             globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],

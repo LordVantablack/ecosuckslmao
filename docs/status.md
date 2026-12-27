@@ -36,6 +36,7 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 - `npm run load` says about 700 new people can join in one day on the free plan, and 2,500 can use it 4 times a day. If a launch might pass that, invite people branch by branch.
 
 ## Known problems
+- Until the version of 27 December evening is online, an update stays hidden on any device that keeps the app open. Fixed in `src/data/update.ts`; older copies must be opened twice, once.
 - Degree's lists come from BITS's 2025-26 bulletin. No student has checked them against their own ERP sheet yet.
 - On Vanta's Mac, `http://localhost:8787` showed nothing while `http://0.0.0.0:8787` worked. Nobody knows why yet. Try `http://127.0.0.1:8787`. The app and its messages now point there.
 - A class whose room changed is drawn for Home but not built, because nothing tells the app about class rooms changing. Evals that change are marked.

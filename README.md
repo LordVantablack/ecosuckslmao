@@ -103,6 +103,7 @@ For whoever runs the app. It fits Cloudflare's free plan. You need Node.js 22 or
 
 | What happened | What to do |
 |---|---|
+| An update doesn't show | Open the app, wait ten seconds, then open it again. Copies from before 27 December 2026 need this once. On a laptop, Cmd+Shift+R shows it at once |
 | An update broke the app | `npm run undo` puts the version before it back in under a minute. It doesn't change the database |
 | Data was lost or damaged | `npx wrangler d1 time-travel restore cg --timestamp=2027-01-20T10:00:00+05:30` puts the database back to that minute. It goes back 7 days on the free plan, and everything saved since then is lost |
 | It stops for everyone until 5:30 AM | The day's free limit ran out. The app still opens, but can't sync. Cloudflare's $5 a month plan lifts it |
