@@ -39,7 +39,12 @@ Pretend sign-in is in `server/local.ts`, which is never deployed. This can't tes
 
 ## Look and motion
 Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else should hold its own. `src/base.css` styles buttons, fields and the coloured blocks.
-- **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links or errors. Courses are told apart by their pattern, `<Mark code>`.
+- **Colour says what something is:** `.block.class` is blue, `.block.eval` red, `.block.reminder` yellow, and `.done` grey. Never colour text, links, buttons or errors.
+  - Blue is classes and courses: a course's pattern sits on blue (`<Mark code>`), and so does the top of its page. Patterns tell courses apart, not colours.
+  - Red is evals and nothing else.
+  - Yellow is the student's own things: reminders, their name, CGPA and target. Use `.mine` for a yellow area, and what's inside keeps using the same tokens.
+  - A screen with nothing on it yet gets `<Quilt>`, a few patterns in all three colours. It's decoration, so never use it to mean something, and use it once on a screen.
+- **Light and dark:** both follow the phone, unless someone picks one in More (`src/data/look.svelte.ts`, kept on the device). Check every new screen in both.
 - **Corners:** buttons are 10px, the tray behind joined buttons 14px, everything else is square.
 - **Buttons:** `btn`, `btn main`, `btn chip` for one of a few, `icon` for a bare icon.
 - **Pressing:** `.btn` and any `button` shrink a little. A row as wide as the screen gets `.flat`, which dims instead.
