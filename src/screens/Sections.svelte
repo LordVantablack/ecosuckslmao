@@ -50,7 +50,7 @@
   {#if only}<button class="btn drop" onclick={drop}>Drop this course</button>{/if}
 {/snippet}
 
-<Page title={only ? me?.title || me?.code || '' : 'Pick your sections'} {back} under={only ? (me?.title ? me.code : '') : 'Skip any you don’t know yet.'} {onclose} {foot}>
+<Page title={only ? me?.title || me?.code || '' : 'Choose your sections'} {back} under={only ? (me?.title ? me.code : '') : 'Skip any you don’t know yet.'} {onclose} {foot}>
   <div>
     {#each groups as g (g.id + g.kind)}
       {@const on = picked(mine(g.id), g.kind)}

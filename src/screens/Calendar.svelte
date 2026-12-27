@@ -86,9 +86,10 @@
     <button class="btn main laptop add" onclick={() => (form = { e: null })}><Icon name="plus" size={22} weight={2.4} />Add</button>
   </header>
   {#if cal.failed}<p class="note error" role="alert"><Icon name="alert" /><span>The timetable didn’t load. Reopen the app to try again.</span></p>
-  {:else if cal.open.length && !(cal.until && today > cal.until)}<button class="note sections flat" transition:grow onclick={() => (sections = {})}><span>{cal.open.length === cal.taken.length ? 'Pick sections to see classes' : `${cal.open.length} ${cal.open.length === 1 ? 'course needs' : 'courses need'} a section`}</span><b>Set up</b></button>
+  {:else if cal.open.length && !(cal.until && today > cal.until)}<button class="note sections flat" transition:grow onclick={() => (sections = {})}><span>{cal.open.length === cal.taken.length ? 'Choose your sections to see your classes' : `${cal.open.length} ${cal.open.length === 1 ? 'course needs' : 'courses need'} a section`}</span><b>Choose</b></button>
   {:else if cal.term && !store.codes.length}<p class="note soft">Add this semester’s courses in Academics, and your classes and exams appear here.</p>
   {:else if cal.taken.length && cal.until && today > cal.until}<p class="note soft">Your classes appear here once the new timetable is out.</p>{/if}
+  {#if cal.sample && cal.taken.length}<p class="note soft">Sample classes, until the real timetable is out.</p>{/if}
   {#if news}<button class="note sections flat" transition:grow onclick={ask}><span>The timetable changed for {cal.titleOf(news.base.code)}</span><b>See</b></button>{/if}
 
   {#if view === 'schedule'}<Schedule {source} onmonth={(d) => (seen = d)} onday={day} onopen={openItem} onbreak={(b) => (off = b)} />
@@ -114,7 +115,7 @@
   header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; line-height: normal; }
   header .btn { line-height: normal; min-height: 44px; font-size: 1rem; } .plain { padding-inline: 14px; background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
   .arrows { display: flex; } .arrows button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
+  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 56px; padding: 6px 6px 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; } .sections b { flex: none; padding: 10px 16px; border-radius: var(--r-button); background: var(--ink); color: var(--bg); line-height: 1.2; }
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }
   /* Messages sit above the switches. */
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }

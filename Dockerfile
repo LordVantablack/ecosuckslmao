@@ -8,7 +8,7 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY --chown=node:node . .
-RUN npm run build && mkdir -p .wrangler
+RUN npm run build:try && mkdir -p .wrangler
 ENV WRANGLER_SEND_METRICS=false
 EXPOSE 8787
 CMD ["node", "docker/start.mjs"]

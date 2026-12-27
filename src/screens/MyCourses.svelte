@@ -35,7 +35,7 @@
         <li animate:flip={shuffle()} transition:grow>
           <MoreRow title={c.title || c.code} sub={c.title ? c.code : ''} h={60} value={t && !undecided(t.offering, t.picks).length ? sections(t) : ''} plain={!!t && undecided(t.offering, t.picks).length > 0} onclick={() => (at = c.id)}>
             {#snippet lead()}<Mark code={c.code} />{/snippet}
-            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim with">Pick section</span>{/if}{/snippet}
+            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim with">Choose section</span>{/if}{/snippet}
           </MoreRow>
         </li>
       {/each}

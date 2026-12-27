@@ -40,6 +40,8 @@ export const maybe = (branches: string[], sem: string): string[] => {
   const done = new Set(usual(branches, '1-1').flat())
   return sem === '1-2' && branches.length ? first.maybe.filter((c) => !done.has(c)) : []
 }
+/** Lists of courses taken in the same semester, the most-shared first. */
+export const together = () => [first.science, first.engineering, first.maybe, ...Object.values(charts).flatMap((c) => Object.values(c).map((l) => l.flatMap((e) => e.split('/'))))]
 /** Every first-year course, old and new. */
 export const firstYear = () => [...data.all['1-1'], ...data.all['1-2'], ...first.science, ...first.engineering, ...first.maybe]
 
