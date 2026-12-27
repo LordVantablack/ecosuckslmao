@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upload: pick something</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#131313}a:hover{color:#131313}
+button{cursor:pointer}
+*{scrollbar-width:none}
+input::placeholder,textarea::placeholder{color:#5c5c5a;opacity:1}
+input[type=search]::-webkit-search-cancel-button{display:none}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:#ffffff;color:#131313;font-family:Gabarito, system-ui, sans-serif;font-weight:500;font-variant-numeric:tabular-nums">
+<header style="flex:none;height:60px;padding:0 20px 0 10px;display:flex;align-items:center;gap:4px"><a href="Main.dc.html" aria-label="Back" style="box-sizing:border-box;border:0;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;flex:none;width:44px;height:44px;background:transparent;color:#131313;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a><span style="flex:1;font-size:17px;font-weight:600">Upload</span></header><main style="flex:1;min-height:0;overflow-y:auto;padding:0 20px 20px"><h1 style="margin:4px 0 20px;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:-.015em">Add something for everyone</h1>
+<a href="UploadDetails.dc.html" style="box-sizing:border-box;border:0;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;height:64px;padding:0 18px;font-size:17px;background:#131313;color:#ffffff;width:100%;font-size:19px;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 19V6M6.5 11 12 5.5l5.5 5.5"/></svg>Choose PDFs or photos</a><p style="margin:10px 0 28px;font-size:15px;line-height:1.35;color:#5c5c5a">Up to 10 MB each. Big scans are shrunk on your phone first, and photos picked together become one PDF.</p>
+<label for="ul" style="display:flex;flex-direction:column;gap:6px;min-width:0;font-size:15px;font-weight:600">Or paste a link<input id="ul" placeholder="Google Drive, YouTube" style="width:100%;height:48px;box-sizing:border-box;border:2px solid #767673;border-radius:0;background:#ffffff;color:#131313;padding:0 12px;font:inherit;font-size:17px;font-weight:500"></label><div style="margin-top:10px"><a href="UploadDetails.dc.html" style="box-sizing:border-box;border:0;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 18px;font-size:17px;background:#f2f2f0;color:#131313;width:100%;">Add link</a></div>
+<section style="margin-top:32px;border-top:1px solid #dadad7;padding-top:16px"><h2 style="margin:0 0 6px;font-size:17px;font-weight:700">What happens next</h2><p style="margin:0;font-size:17px;line-height:1.45">We check that it opens safely and isn’t already here. Then it’s live for everyone signed in. Other students don’t see who added it, but the reps for that course do.</p></section></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
