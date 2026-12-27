@@ -214,14 +214,16 @@ class Store {
     ;[this.shared, this.schemes, this.resources, this.breaks] = await Promise.all([db.shared.toArray(), db.schemes.toArray(), db.resources.toArray(), db.breaks.toArray()])
     this.fetched = Date.now()
     this.#set('fetched', this.fetched)
-    await professorList().then((p) => { this.people = p; this.#set('people', p) }, () => {})
+    // They hardly ever change, so once a day is enough.
+    const asked = Number((await db.settings.get('peopleAt'))?.value ?? 0)
+    if (Date.now() - asked > 86400000) await professorList().then((p) => { this.people = p; this.#set('people', p); this.#set('peopleAt', Object.keys(p).length ? Date.now() : 0) }, () => {})
     if (this.other) return
     await db.settings.put({ key: 'owner', value: this.me.email })
     await this.#sync()
     const filled = fillMarks(this.courses, this.sem, this.schemes)
     if (filled.length) await this.putMany(filled)
     // Courses may have changed since notifications were turned on.
-    await refresh(this.me.pushKey, this.codes, this.alerts).catch(() => {})
+    await refresh(db, this.me.pushKey, this.codes, this.alerts).catch(() => {})
     await this.getPasses().catch(() => {})
   }
   /** Fetches any review passes this device is missing, for every course it has. */

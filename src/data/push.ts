@@ -1,3 +1,4 @@
+import type { CgDb } from './db'
 import { call } from './remote'
 
 /** What a notifications switch should show. `install`: on iPhone it only works from the Home Screen. */
@@ -26,8 +27,15 @@ export async function turnOn(key: string, courses: string[], alerts: number[]): 
 }
 
 /** Call when the app opens and when courses or alert times change. Browsers sometimes replace the address we send to. */
-export async function refresh(key: string, courses: string[], alerts: number[]): Promise<void> {
-  if ((await pushState()) === 'on') await turnOn(key, courses, alerts)
+export async function refresh(db: CgDb, key: string, courses: string[], alerts: number[]): Promise<void> {
+  if ((await pushState()) !== 'on') return
+  // Sent only when something changed, or once a week. Every send rewrites the list, and the free plan limits writes.
+  const at = (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.endpoint
+  const now = JSON.stringify([key, at, courses, alerts])
+  const last = (await db.settings.get('pushSent'))?.value as { what: string; at: number } | undefined
+  if (last?.what === now && Date.now() - last.at < 7 * 86400000) return
+  await turnOn(key, courses, alerts)
+  await db.settings.put({ key: 'pushSent', value: { what: now, at: Date.now() } })
 }
 
 export async function turnOff(): Promise<void> {

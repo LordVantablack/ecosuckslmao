@@ -147,5 +147,5 @@ export async function forget(db: CgDb): Promise<void> {
   // The server has already dropped this device. This turns the browser's side off too.
   const reg = await globalThis.navigator?.serviceWorker?.getRegistration()
   await (await reg?.pushManager?.getSubscription())?.unsubscribe()
-  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people']) })
+  await db.transaction('rw', [db.shared, db.schemes, db.resources, db.breaks, db.settings], async () => { await db.shared.clear(); await db.breaks.clear(); await db.schemes.clear(); await db.resources.clear(); await db.settings.bulkDelete(['sharedSince', 'schemesSince', 'resourcesSince', 'people', 'peopleAt']) })
 }

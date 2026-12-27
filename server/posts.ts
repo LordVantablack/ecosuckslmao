@@ -10,7 +10,7 @@ import { announceSoon, startsAt } from './notify'
 interface Row { id: string; seq: number; version: number; course: string; body: string; created_by: string; updated_at: number; deleted: number; by: string; roles: string; flags: number }
 const SELECT = `SELECT p.*, u.name AS by, (SELECT json_group_array(json_object('role', r.role, 'value', r.value)) FROM roles r WHERE r.email = u.email) AS roles, (SELECT COUNT(*) FROM flags f WHERE f.post_id = p.id AND f.version = p.version) AS flags
   FROM posts p JOIN users u ON u.id = p.updated_by`
-const PAGE = 500
+const PAGE = 250
 
 const show = (r: Row, u: User): SharedPost => r.deleted
   ? { id: r.id, version: r.version, deleted: true }

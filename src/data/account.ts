@@ -132,5 +132,5 @@ export function syncAccount(db: CgDb): Promise<void> {
   return globalThis.navigator?.locks ? navigator.locks.request('cg-account', run) : run()
 }
 /** After signing out, the next sign-in compares everything afresh. */
-export const forgetAccount = (db: CgDb) => db.transaction('rw', db.synced, db.settings, async () => { await db.synced.clear(); await db.settings.delete('accountSince') })
+export const forgetAccount = (db: CgDb) => db.transaction('rw', db.synced, db.settings, async () => { await db.synced.clear(); await db.settings.bulkDelete(['accountSince', 'pushSent']) })
 export const readProfile = async (db: CgDb): Promise<Profile> => ({ ...NEW_PROFILE, ...((await db.settings.get('profile'))?.value as Profile | undefined) })
