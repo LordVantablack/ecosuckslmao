@@ -1,17 +1,18 @@
 <script lang="ts">
   import { cgpa, history, show } from '../core/cgpa'
   import { device } from '../core/device'
+  import { LETTERS, OTHER, pretty } from '../core/grades'
   import { SEMESTERS, semName, semRank } from '../core/semesters'
-  import type { Sheet as Read } from '../core/sheet'
-  import type { Course } from '../core/types'
+  import type { Partial, Sheet as Read } from '../core/sheet'
+  import type { Course, Grade } from '../core/types'
   import { validUnits } from '../data/backup'
   import { carryOver } from '../data/carry'
   import { loadCatalog } from '../data/catalog'
   import { openSheet } from '../data/pdf'
   import { store } from '../data/store.svelte'
   import Icon from '../ui/Icon.svelte'
-  import Page from '../ui/Page.svelte'
-  import { fade } from '../ui/motion'
+  import Sheet from '../ui/Sheet.svelte'
+  import MorePage from './MorePage.svelte'
   import MoreRow from './MoreRow.svelte'
   import Notice from './Notice.svelte'
   let { onclose }: { onclose: () => void } = $props()
@@ -46,44 +47,72 @@
     if (semRank(sems.at(-1)!) > semRank(store.sem)) store.setSem(sems.at(-1)!)
     onclose()
   }
+  /** Rows it couldn't finish reading, and the one being finished by hand. */
+  let fixing = $state.raw<Partial | null>(null)
+  let units = $state('')
+  let names = $state.raw(new Map<string, string>())
+  loadCatalog().then((l) => (names = new Map(l.map((e) => [e[0], e[1]]))), () => {})
+  const partOf = (raw: string) => read?.partial.find((x) => x.raw === raw)
+  const nameOf = (x: Partial) => names.get(x.code) ?? x.title
+  const semText = (s: string) => (s[0] === 'S' ? semName(s) : `Semester ${s}`)
+  const graded = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem) && c.grade).length)
+  function finish(grade: Grade) {
+    const x = fixing!, u = x.units ?? Number(units)
+    found = [...found, { id: crypto.randomUUID(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
+    read = { ...read!, unread: read!.unread.filter((r) => r !== x.raw) }
+    fixing = null
+  }
 </script>
 
 {#snippet step(n: number)}<span class="step num">{n}</span>{/snippet}
 
-<Page title={read ? 'Check what we read' : 'Import from ERP'} {onclose}>
-  {#key !!read}<div class="part" in:fade>
-    {#if !read}
-      <p class="lead">Fill in every past semester at once, instead of typing each grade.</p>
-      <div>
-        <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF">{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn erp" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP<Icon name="out" size={16} /></a>{/snippet}</MoreRow>
-        <MoreRow title="Choose that PDF here" sub="You’ll see what it found before anything changes">{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
-      </div>
-      <label class={['btn main pick', busy && 'off']}>{busy ? 'Reading…' : 'Choose PDF'}<input id="pdf" type="file" accept=".pdf,application/pdf" disabled={busy} onchange={(e) => { const el = e.currentTarget; open(el.files?.[0]).then(() => (el.value = '')) }} /></label>
-      {#if error}<Notice>{error}</Notice>{/if}
-      <p class="block"><b>The PDF never leaves this {device()}.</b> It’s read here, and we don’t get a copy.</p>
-    {:else}
-      <div><p class="soft">CGPA from what we read</p><p class="big num">{ours}</p>
+<MorePage title="Import from ERP" gap={20} {onclose}>
+  <p class="lead">Fill in every past semester at once, instead of typing each grade.</p>
+  <div>
+    <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF" first h={72}>{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn low slim with" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP <Icon name="out" size={16} weight={2.2} /></a>{/snippet}</MoreRow>
+    <MoreRow title="Choose that PDF here" sub="You’ll see what it found before anything changes" h={72}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
+  </div>
+  <label class={['btn main with pick', busy && 'off']}>{busy ? 'Reading…' : 'Choose PDF'}<input id="pdf" type="file" accept=".pdf,application/pdf" disabled={busy} onchange={(e) => { const el = e.currentTarget; open(el.files?.[0]).then(() => (el.value = '')) }} /></label>
+  {#if error}<Notice>{error}</Notice>{/if}
+  <div class="box"><p><b>The PDF never leaves this {device()}.</b> It’s read here, and we don’t get a copy.</p></div>
+
+  {#if read}
+    <MorePage title="Check what we read" onclose={() => (read = null)}>
+      <div><p class="cap">CGPA from your sheet</p><p class="huge num">{ours}</p>
         {#if same}<p class="ok"><Icon name="check" size={22} weight={2.8} />Matches your sheet</p>{/if}</div>
-      {#if !same}<Notice>{read.cgpa !== null ? `Your sheet says ${read.cgpa.toFixed(2)}, so something was missed or read wrong` : 'Your sheet has no CGPA to compare with, so check this one'}</Notice>{/if}
-      {#if read.unread.length}<div class="block stack"><h2>We couldn’t read {read.unread.length} {read.unread.length === 1 ? 'row' : 'rows'}</h2>{#each read.unread as u}<p>{u}</p>{/each}<p class="small soft">Add {read.unread.length === 1 ? 'it' : 'them'} yourself in Academics after importing.</p></div>{/if}
-      <div>{#each sems as s}{@const l = found.filter((c) => c.sem === s)}{@const blank = l.filter((c) => !c.grade).length}
-        <MoreRow title={s[0] === 'S' ? semName(s) : `Semester ${s}`} sub="{l.length} {l.length === 1 ? 'course' : 'courses'}{blank ? `, ${blank} without a grade` : ''}">{#snippet end()}<b class="sg num">{semGpa(s)}</b>{/snippet}</MoreRow>{/each}</div>
-      {#if replaced}<p class="small soft">This replaces the {replaced} {replaced === 1 ? 'course' : 'courses'} you already have in these semesters. You can undo it.</p>{/if}
-      <div class="stack"><button class="btn main" disabled={!found.length} onclick={save}>Import {found.length} {found.length === 1 ? 'course' : 'courses'}</button><button class="btn" onclick={() => (read = null)}>Choose another PDF</button></div>
-    {/if}
-  </div>{/key}
-</Page>
+      {#if !same}<Notice>{read.cgpa === null ? 'Your sheet has no CGPA to compare with, so check this one' : `Your sheet says ${read.cgpa.toFixed(2)}, so something is ${read.unread.length ? 'missing' : 'wrong'}`}</Notice>{/if}
+      {#if read.unread.length}
+        <div class="box"><h2 class="big">We couldn’t read {read.unread.length} {read.unread.length === 1 ? 'row' : 'rows'}</h2>
+          {#each read.unread as raw, i (raw)}{@const x = partOf(raw)}
+            {#if x}<MoreRow title={x.code} sub="{semText(x.sem)}, {nameOf(x)}" first={!i} h={52}>{#snippet end()}<button class="act" onclick={() => { units = ''; fixing = x }}>Add grade</button>{/snippet}</MoreRow>
+            {:else}<MoreRow title={raw} sub="Add it yourself in Academics" first={!i} h={52} />{/if}
+          {/each}</div>
+      {/if}
+      <div>{#each sems as s}{@const n = found.filter((c) => c.sem === s).length}<MoreRow title={semText(s)} h={54}>{#snippet end()}<span class="n">{n} {n === 1 ? 'course' : 'courses'}</span><b class="sg num">{semGpa(s)}</b>{/snippet}</MoreRow>{/each}</div>
+      <div class="end">
+        {#if same && replaced}<p class="note">{graded ? `This replaces ${graded} ${graded === 1 ? 'grade' : 'grades'} you typed in for these semesters.` : `This replaces the ${replaced} ${replaced === 1 ? 'course' : 'courses'} you have in these semesters.`} You can undo it.</p>{/if}
+        <button class={['btn', { main: same || !read.unread.length }]} disabled={!found.length} onclick={save}>{read.unread.length ? `Import the ${found.length} we read` : `Import ${found.length} ${found.length === 1 ? 'course' : 'courses'}`}</button>
+      </div>
+
+      {#if fixing}{@const x = fixing}
+        <Sheet title="Your grade in {x.code}" onclose={() => (fixing = null)}>
+          {#if x.units === null}<label class="field">Units<input id="fix-units" bind:value={units} inputmode="decimal" autocomplete="off" /></label>{/if}
+          <div class="chips">{#each [...LETTERS, ...OTHER.map((o) => o.grade)] as g}<button class="btn" disabled={x.units === null && (!units.trim() || !validUnits(Number(units)))} onclick={() => finish(g)}>{pretty(g)}</button>{/each}</div>
+        </Sheet>
+      {/if}
+    </MorePage>
+  {/if}
+</MorePage>
 
 <style>
-  .part { display: grid; gap: var(--s5); }
-  .lead { font-size: var(--t-title); }
-  .step { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-button); background: var(--ink); color: var(--bg); font-weight: 700; font-size: var(--t-small); }
-  .erp { flex: none; padding: 0 var(--s3); display: flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
-  .pick { display: grid; place-items: center; font-size: var(--t-body); color: var(--bg); cursor: pointer; position: relative; }
+  .lead { font-size: 1.1875rem; font-weight: 600; }
+  .pick { position: relative; font-size: 1rem; cursor: pointer; }
   .pick input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
   .pick:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .off { opacity: 0.6; }
-  .big { font-size: var(--t-hero); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-  .ok { margin-top: var(--s1); display: flex; align-items: center; gap: var(--s2); font-weight: 700; }
-  .sg { font-size: var(--t-title); }
+  .cap { font-size: 0.9375rem; line-height: normal; color: var(--ink-soft); }
+  .huge { font-size: 4.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+  .ok { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: var(--t-body); line-height: normal; font-weight: 700; }
+  .n { color: var(--ink-soft); }
+  .sg { width: 52px; text-align: end; font-size: 1.25rem; }
 </style>
