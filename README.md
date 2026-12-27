@@ -10,7 +10,7 @@ One place for academics at BITS Goa: classes, evals, CGPA, marks, notes, past pa
 - [When something breaks](#when-something-breaks)
 
 ## Use it
-1. **Sign in** with your BITS mail. Goa and Pilani mails work for now, but the timetable and courses are Goa's. Once per device is enough.
+1. **Open https://ecosuckslmao.ecosuckslmao.workers.dev and sign in** with your BITS mail. Goa and Pilani mails work for now, but the timetable and courses are Goa's. Once per device is enough.
 2. **Check your details and courses.** The usual courses for your branch and year are already ticked.
 3. **Choose your sections**, once the timetable is out.
 

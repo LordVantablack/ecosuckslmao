@@ -1,11 +1,11 @@
 # Where the work stands
 
-Last updated 27 December 2026, 2 PM India time. Update this in every pull request: move lines, don't pile them up.
+Last updated 27 December 2026, 3 PM India time. Update this in every pull request: move lines, don't pile them up.
 
 ## On main
 The whole app runs, with its server: opening, sign-in, setup (which can be put off), Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, a privacy page, credits, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
 
-It isn't hosted anywhere. People run it on their own computer with Docker.
+It's online at https://ecosuckslmao.ecosuckslmao.workers.dev, on Vanta's free Cloudflare account, since 27 December. Vanta signed in there with a BITS mail. `wrangler.jsonc` on Vanta's Mac holds the IDs of the live database and storage, and **isn't in the repo yet**. Until it is, only that folder can update the app.
 
 ## Half done, on branches
 Check for newer work first: `git fetch`, then `git branch -r --sort=-committerdate`.
@@ -26,12 +26,12 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 - The second semester 2026-27 timetable and course lists. `docs/code.md` says how to load them.
 - One real ERP performance sheet as a PDF, with the name and ID removed. The import has only seen made-up ones. **Never commit it.**
 - Pilani mails can sign in for now (Vanta, 27 Dec), which Vanta will change later: take them out of `ALLOWED_DOMAIN` in `wrangler.jsonc` and run `npm run host`. People already signed in stay in.
-- A Cloudflare account and a Google sign-in ID, when it's time to go online. The README's "Put it online" has the steps.
+- The live `wrangler.jsonc`, to commit here. Nothing in it is secret.
+- `SITE` set in the repo's Actions variables, so GitHub checks the app every hour. The README's "When something breaks" says where.
 
-## Before it goes online
-- Follow "Put it online" in the README. `npm run host` has only been rehearsed against a pretend Cloudflare.
+## Before many people join
 - Vanta has to approve the words on `public/privacy.html`.
-- Never tried: real BITS sign-in, notifications on a real phone, Cloudflare's own limits.
+- Never tried: sign-in from many different BITS accounts, notifications on a real phone, uploads on the live app, Cloudflare's own limits.
 - `npm run load` says about 700 new people can join in one day on the free plan, and 2,500 can use it 4 times a day. If a launch might pass that, invite people branch by branch.
 
 ## Known problems
