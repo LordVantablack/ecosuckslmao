@@ -77,18 +77,20 @@ To change something, follow [CONTRIBUTING.md](CONTRIBUTING.md). It takes you fro
 For whoever runs the app. It fits Cloudflare's free plan. You need Node.js 22 or newer.
 
 1. **Make a [Cloudflare account](https://dash.cloudflare.com/sign-up).**
-2. **Turn on [R2](https://dash.cloudflare.com/?to=/:account/r2/overview)**, which holds uploaded files. The first 10 GB is free, but expect to be asked for a card. Uploads stop at 9.5 GB, so storage stays free.
-3. **Set up [Google sign-in](https://console.cloud.google.com/auth/overview).** Make a project, choose External, and give it a name and a contact mail. Everyone who signs in can see that mail. Leave the permissions list empty, because name and mail need nothing extra. Then press Publish app under Audience.
-4. **In this folder, run:**
+   The free one is enough, and it doesn't need a card.
+2. **Set up [Google sign-in](https://console.cloud.google.com/auth/overview).** Make a project, choose External, and give it a name and a contact mail. Everyone who signs in can see that mail. Leave the permissions list empty, because name and mail need nothing extra. Then press Publish app under Audience.
+3. **In this folder, run:**
 
         npm install
         npm run host
 
     It signs you in to Cloudflare, makes the database, puts the app online, and asks for two things: the Google Client ID, after showing you exactly how to make it, and your BITS mail. It makes the secret keys itself and sends them straight to Cloudflare.
-5. **Copy `private/keys.txt` somewhere safe.** Never share or commit it. Without `REVIEW_KEY`, every review pass stops working.
-6. **Commit `wrangler.jsonc`.** Nothing in it is secret.
+4. **Copy `private/keys.txt` somewhere safe.** Never share or commit it. Without `REVIEW_KEY`, every review pass stops working.
+5. **Commit `wrangler.jsonc`.** Nothing in it is secret.
 
 **To update it later:** `git pull`, then `npm run host` again.
+
+**If uploads fill up:** the free storage holds 1 GB, and uploads stop just before it. Links still work. For 10 GB, turn on [R2](https://dash.cloudflare.com/?to=/:account/r2/overview), which is also free but asks for a card, then follow the note in `wrangler.jsonc`.
 
 **If BITS blocks it:** some places stop their accounts from signing in to outside apps. Google then shows "Access blocked: Your institution's admin needs to review ecosuckslmao". To find out early, ask a few friends from different batches to sign in on the first day. Only BITS's Google admin can allow it. They need the Client ID, and to know that the app asks for name and mail only.
 

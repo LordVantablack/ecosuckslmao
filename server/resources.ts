@@ -1,18 +1,14 @@
 import { MAX_FILE, SKETCH, canManage, cleanDetails, cleanLink, cleanTerms, label, linkKey, pdfProblem, sizeText, spaced, whenOf, type Details, type Handled, type Resource, type ResourceChange, type State } from '../src/core/resources'
 import { canManageUploads } from '../src/core/roles'
 import type { User } from './auth'
-import { Fail, type Env } from './http'
+import { deleteFiles, eachLimit, getFile, putFile, storageLimit } from './files'
+import { Fail, sha as hash, type Env } from './http'
 import { logged } from './log'
 
-/** Cloudflare gives 10 GB free, so uploads stop before it. FILE_LIMIT_MB can lower this. */
-const LIMIT = 9_500_000_000
-export const storageLimit = (env: Env) => Math.min(LIMIT, (Number(env.FILE_LIMIT_MB) || Infinity) * 1e6)
-/** Bytes held in R2, seating plans included. */
+/** Bytes held, seating plans included. */
 export const STORED = '((SELECT COALESCE(SUM(size), 0) FROM resources) + (SELECT COALESCE(SUM(size), 0) FROM seating))'
 const HOUR = 3600000
 const DAY = 24 * HOUR
-/** The most one person can have here, so nobody can fill it alone. The owner has no limit. */
-const EACH = 300_000_000
 /** A file that was taken down can be put back for this long. Then it's deleted for good. */
 const KEEP = 30 * DAY
 const PAGE = 250
@@ -96,7 +92,7 @@ export async function addResource(env: Env, u: User, x: any, now: number) {
   const trusted = d.courses.every((c) => canManageUploads(u, c))
   const n = (await env.DB.prepare(`SELECT COALESCE(SUM(created_at > ?2), 0) AS today, COALESCE(SUM(size), 0) AS held FROM resources WHERE created_by = ?1`).bind(u.id, now - DAY).first<{ today: number; held: number }>())!
   if (n.today >= (trusted ? 300 : 30)) throw new Fail(429, 'That’s a lot for one day. Send the rest tomorrow.')
-  const each = u.admin ? LIMIT : EACH
+  const each = u.admin ? storageLimit(env) : eachLimit(env)
   if (!link && n.held + f.size > each) throw new Fail(507, `You’ve used ${sizeText(n.held)} of your ${sizeText(each)}. Take back an old upload, or share this as a link.`)
 
   const id = crypto.randomUUID()
@@ -118,23 +114,23 @@ function repeat(r: Row | null) {
   return new Fail(409, `Already here: ${named(details(r))}.`, { there: r.id })
 }
 
-/** Step two: the bytes. R2 refuses them if they don't match the hash from step one. */
+/** Step two: the bytes. They have to match the hash from step one. */
 export async function sendFile(env: Env, u: User, id: string, req: Request, now: number) {
   const r = await env.DB.prepare(`${SELECT} WHERE r.id = ? AND r.state = 'sending' AND r.created_by = ?`).bind(id, u.id).first<Row>()
   if (!r) throw new Fail(404, 'That upload took too long. Try it again.')
   if (Number(req.headers.get('content-length')) !== r.size) throw new Fail(400, 'That file changed while it was being sent. Choose it again.')
   const bytes = new Uint8Array(await req.arrayBuffer())
-  const wrong = bytes.length !== r.size ? 'Only part of that file arrived. Try again.' : pdfProblem(bytes)
+  const wrong = bytes.length !== r.size || (await hash(bytes)) !== r.sha ? 'That file didn’t arrive in one piece. Try again.' : pdfProblem(bytes)
   if (wrong) { await drop(env, [id]); throw new Fail(400, wrong) }
   try {
-    await env.FILES.put(id, bytes, { sha256: r.sha!, httpMetadata: { contentType: 'application/pdf' } })
+    await putFile(env, id, bytes)
   } catch (e) {
     console.error(e)
     await drop(env, [id])
-    throw new Fail(400, 'That file didn’t arrive in one piece. Try again.')
+    throw new Fail(503, 'That file couldn’t be saved. Try again later, or share it as a link.')
   }
   const done = await env.DB.prepare(`UPDATE resources SET state = 'live', seq = ${NEXT}, updated_at = ? WHERE id = ? AND state = 'sending'`).bind(now, id).run()
-  if (!done.meta.changes) { await env.FILES.delete(id); throw new Fail(404, 'That upload took too long. Try it again.') }
+  if (!done.meta.changes) { await deleteFiles(env, [id]); throw new Fail(404, 'That upload took too long. Try it again.') }
   return handled(await find(env, id), u)
 }
 
@@ -142,12 +138,12 @@ export async function sendFile(env: Env, u: User, id: string, req: Request, now:
 export async function openFile(env: Env, u: User, id: string): Promise<Response> {
   const r = await find(env, id)
   if (r.state !== 'live' && r.created_by !== u.id && !canManage(u, details(r))) throw new Fail(404, 'That’s no longer here.')
-  const o = r.url ? null : await env.FILES.get(id)
-  if (!o) throw new Fail(404, 'That file has been deleted.')
+  const file = r.url ? null : await getFile(env, id)
+  if (!file) throw new Fail(404, 'That file has been deleted.')
   const name = named(details(r)).replace(/[^\w ,.-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 120)
-  return new Response(o.body, {
+  return new Response(file, {
     headers: {
-      'content-type': 'application/pdf', 'content-length': String(o.size), 'content-disposition': `inline; filename="${name}.pdf"`,
+      'content-type': 'application/pdf', 'content-length': String(r.size), 'content-disposition': `inline; filename="${name}.pdf"`,
       'x-content-type-options': 'nosniff', 'cache-control': r.state === 'live' ? 'private, max-age=86400' : 'no-store',
     },
   })
@@ -200,7 +196,7 @@ export async function withdraw(env: Env, u: User, id: string, now: number) {
     env.DB.prepare('DELETE FROM resource_flags WHERE resource = ?').bind(id),
   ])
   if (!done!.meta.changes) throw stale()
-  await env.FILES.delete(id)
+  await deleteFiles(env, [id])
 }
 const EMPTY = "size = 0, url = NULL, terms = ''"
 
@@ -217,7 +213,7 @@ export async function resourceFlags(env: Env, u: User, id: string) {
 
 async function drop(env: Env, ids: string[]) {
   if (!ids.length) return
-  await env.FILES.delete(ids)
+  await deleteFiles(env, ids)
   await env.DB.batch(ids.map((id) => env.DB.prepare("DELETE FROM resources WHERE id = ? AND state = 'sending'").bind(id)))
 }
 /** Clears uploads that never finished: anyone's after an hour, or your own at once if you're trying the same file again. */
@@ -230,14 +226,14 @@ export async function tidy(env: Env, now: number) {
   await sweep(env, now)
   const { results } = await env.DB.prepare("SELECT id FROM resources WHERE state = 'removed' AND size > 0 AND updated_at < ? LIMIT 50").bind(now - KEEP).all<{ id: string }>()
   if (!results.length) return
-  await env.FILES.delete(results.map((r) => r.id))
+  await deleteFiles(env, results.map((r) => r.id))
   await env.DB.batch(results.map((r) => env.DB.prepare('UPDATE resources SET size = 0 WHERE id = ?').bind(r.id)))
 }
 
 /** For someone deleting their account: everything of theirs that isn't public goes, files included. */
 export async function forgetUploads(env: Env, u: User) {
   const { results } = await env.DB.prepare("SELECT id FROM resources WHERE created_by = ? AND state != 'live'").bind(u.id).all<{ id: string }>()
-  for (let i = 0; i < results.length; i += 500) await env.FILES.delete(results.slice(i, i + 500).map((r) => r.id))
+  for (let i = 0; i < results.length; i += 500) await deleteFiles(env, results.slice(i, i + 500).map((r) => r.id))
   await env.DB.batch([
     env.DB.prepare('DELETE FROM resource_flags WHERE user_id = ?').bind(u.id),
     env.DB.prepare("DELETE FROM resources WHERE created_by = ? AND state = 'sending'").bind(u.id),

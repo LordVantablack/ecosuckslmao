@@ -36,7 +36,7 @@ const wrap = (s: any): any => ({
 const jobs: any[] = []
 const env: any = {
   DB: { prepare: (q: string) => wrap(DB.prepare(q)), batch: async (l: any[]) => (await DB.batch(l.map((x) => x.raw))).map(count) },
-  FILES: (mf.env as any).FILES, JOBS: { send: async (j: any) => { jobs.push(j) }, sendBatch: async (l: any[]) => { jobs.push(...l.map((x) => x.body)) } },
+  STORE: (mf.env as any).STORE, JOBS: { send: async (j: any) => { jobs.push(j) }, sendBatch: async (l: any[]) => { jobs.push(...l.map((x) => x.body)) } },
   ALLOWED_DOMAIN: 'goa.bits-pilani.ac.in', ADMIN_EMAILS: 's0@goa.bits-pilani.ac.in', GOOGLE_CLIENT_ID: 'x', SITE, REVIEW_KEY: hex(32),
 }
 const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])

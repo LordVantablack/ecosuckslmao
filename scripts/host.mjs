@@ -49,7 +49,15 @@ if (/^[0-]+$/.test(read('database_id'))) {
   write('database_id', id)
 }
 console.log('  database: ready')
-make('file storage', ['r2', 'bucket', 'create', 'cg-files'], 'If it says R2 isn’t on yet, turn it on at https://dash.cloudflare.com/?to=/:account/r2/overview and run npm run host again.')
+if (/^0+$/.test(read('id'))) {
+  const find = () => json(quiet(['kv', 'namespace', 'list']).out)?.find((n) => n.title === 'cg-files')?.id
+  let id = find()
+  if (!id) { make('file storage', ['kv', 'namespace', 'create', 'cg-files']); id = find() }
+  if (!id) stop('The file storage was made, but Cloudflare didn’t say its ID. Run npm run host again.')
+  write('id', id)
+}
+console.log('  file storage: ready')
+if (/^\s*"r2_buckets"/m.test(readFileSync(FILE, 'utf8'))) make('bigger file storage', ['r2', 'bucket', 'create', 'cg-files'], 'If it says R2 isn’t on yet, turn it on at https://dash.cloudflare.com/?to=/:account/r2/overview and run npm run host again.')
 make('job queue', ['queues', 'create', 'cg-jobs'])
 
 function deploy() {

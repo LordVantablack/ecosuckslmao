@@ -17,7 +17,7 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 ## Waiting for Vanta
 1. **Degree's yellow top.** The drawings had it in black and white. We made it yellow like CGPA and Target, because Vanta's colour rule came later. Is that right?
 2. **Pages opening out of what you tap, and colour in Professors:** built from Vanta's yes to using setup's movement elsewhere. The result hasn't been commented on yet.
-3. **The 300 MB limit** on uploads per person. Built, never confirmed.
+3. **The 100 MB limit** on uploads per person (300 MB with R2). Built, never confirmed.
 4. **The calmer look** on the change log, My courses, Account, Notifications, Import from ERP and Move grades. Built to match More, not commented on yet.
 5. **At most three volunteer roles each**, and nobody removed by someone else can volunteer until they're added back. Our choices, easy to change.
 

@@ -72,7 +72,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V** One place with four sections: Files, Courses, Professors, Evals, with one search and filters for branch, course and type.
 - **V** A course page doesn't list files. It points to Materials, opened on that course.
 - **V** Uploads are PDFs, images and links, never zip files. They go live at once if they pass the automatic checks. Repeats are blocked. Anyone can report one. Branch, course and type are asked for when uploading, so search can use them.
-- **Ours** Each person can hold 300 MB, so storage stays free. Not confirmed by Vanta.
+- **Ours** Each person can hold 100 MB, or 300 MB with R2, so storage stays free. Not confirmed by Vanta.
+- **V, 27 Dec** Host without R2, because it wants a card. Files go in KV, which is free up to 1 GB. R2 can be added later without losing any.
 - **V** Professors' mail and room come from BITS's public pages. Never phone numbers. They show only after sign-in and aren't in this repo.
 - **V** A professor's page has no rating. Ratings stay on courses.
 - **V** Reviews are anonymous or named, and wait for approval. A named one can't become anonymous later, because we already know who wrote it.

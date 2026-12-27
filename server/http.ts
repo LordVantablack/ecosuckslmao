@@ -3,8 +3,10 @@ import type { Job } from './notify'
 export interface Env {
   DB: D1Database
   JOBS: Queue<Job>
-  /** Shared PDFs */
-  FILES: R2Bucket
+  /** Uploaded files. See files.ts */
+  STORE: KVNamespace
+  /** Only if R2 is set up. New files then go here */
+  FILES?: R2Bucket
   /** Stops uploads sooner than the built-in limit, in MB */
   FILE_LIMIT_MB?: string
   /** The app's address, so push services know who to contact */
@@ -44,6 +46,6 @@ export function cookie(req: Request, name: string): string {
 }
 
 export const token = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')
-export async function sha(s: string) {
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+export async function sha(s: string | Uint8Array) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', typeof s === 'string' ? new TextEncoder().encode(s) : (s as Uint8Array<ArrayBuffer>)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }

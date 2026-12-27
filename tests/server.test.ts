@@ -22,7 +22,7 @@ beforeAll(async () => {
   fake = (await generateKeyPair('RS256')).privateKey
   keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), alg: 'RS256' }] })
   mf = await getPlatformProxy({ persist: false })
-  env = { DB: (mf.env as any).DB, JOBS, FILES: (mf.env as any).FILES, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
+  env = { DB: (mf.env as any).DB, JOBS, STORE: (mf.env as any).STORE, GOOGLE_CLIENT_ID: 'client', ALLOWED_DOMAIN: DOMAIN, ADMIN_EMAILS: `Vanta@${DOMAIN}` }
   await migrate(env.DB)
 })
 beforeEach(async () => {
@@ -380,7 +380,7 @@ it('an upload that passes the checks is open to everyone signed in, and only its
   expect((await p.prez('DELETE', `resources/${r.id}`)).status).toBe(403)
   expect((await p.student('DELETE', `resources/${r.id}`)).status).toBe(200)
   expect((await p.other('GET', `resources?since=${list.next}`)).data.resources).toEqual([{ id: r.id, deleted: true }])
-  expect(await env.FILES.get(r.id)).toBeNull()
+  expect(await env.STORE.get(r.id)).toBeNull()
   expect((await p.student('GET', 'resources/handled')).data.mine).toEqual([])
   expect((await actions()).slice(from)).toEqual([]) // nobody's own uploads are logged
   expect((await p.upload(pdf('one'))).status).toBe(200)
@@ -419,7 +419,7 @@ it('refuses files that aren’t what they claim, and keeps nothing of them', asy
   expect((await start(pdf('x'), { size: 11e6 })).status).toBe(413)
   expect((await p.upload(pdf('mine'))).status).toBe(200) // an unfinished try doesn't block the next
   expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM resources').first()).n).toBe(1)
-  for (const id of [a.data.id, b.data.id]) expect(await env.FILES.get(id)).toBeNull()
+  for (const id of [a.data.id, b.data.id]) expect(await env.STORE.get(id)).toBeNull()
 })
 it('stops before the free storage runs out, and frees space a month after a removal', async () => {
   const p = await people()
@@ -438,7 +438,7 @@ it('stops before the free storage runs out, and frees space a month after a remo
     expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', reason: 'It was right', version: 2 })).data.state).toBe('live')
     await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'removed', reason: 'Wrong course', version: 3 })
     await tidy(env, now + 31 * DAY)
-    expect(await env.FILES.get(r.data.id)).toBeNull()
+    expect(await env.STORE.get(r.data.id)).toBeNull()
     expect((await p.prez('PUT', `resources/${r.data.id}/state`, { state: 'live', reason: 'x', version: 4 })).status).toBe(410)
     expect((await p.upload(pdf('fits now'))).status).toBe(200)
   } finally { delete env.FILE_LIMIT_MB }
@@ -473,8 +473,8 @@ it('stops one person filling the storage, and lets them make room', async () => 
   const p = await people()
   const big = async (size: number, n: number, who = p.student) => who('POST', 'resources', { ...paper, file: { sha: await hash(pdf(String(n))), size } })
   const { data: r } = await p.upload(pdf('real'))
-  await env.DB.prepare('UPDATE resources SET size = 295000000 WHERE id = ?').bind(r.id).run()
-  expect((await big(6e6, 1)).data.error).toMatch(/^You’ve used 295\.0 MB of your 300\.0 MB/)
+  await env.DB.prepare('UPDATE resources SET size = 95000000 WHERE id = ?').bind(r.id).run()
+  expect((await big(6e6, 1)).data.error).toMatch(/^You’ve used 95\.0 MB of your 100\.0 MB/)
   expect((await big(6e6, 1, p.other)).status).toBe(200)
   await p.student('DELETE', `resources/${r.id}`)
   expect((await big(6e6, 2)).status).toBe(200)
@@ -495,7 +495,7 @@ it('deleting an account keeps shared uploads, and erases ones that were taken do
   const { data: a } = await p.upload(pdf('public')), { data: b } = await p.upload(pdf('bad'))
   await p.prez('PUT', `resources/${b.id}/state`, { state: 'removed', reason: 'Wrong', version: 1 })
   expect((await p.student('DELETE', 'account')).status).toBe(200)
-  expect(await env.FILES.get(b.id)).toBeNull()
+  expect(await env.STORE.get(b.id)).toBeNull()
   expect((await p.other('GET', 'resources?since=2')).data.resources).toEqual([{ id: b.id, deleted: true }])
   expect((await p.get(p.otherCookie)(a.id)).status).toBe(200)
 })
@@ -526,7 +526,7 @@ it('anyone can add seating plans, only signed-in people open them, and they go a
   expect((await prez('GET', 'seating')).data).toMatchObject([{ id, course: 'CSF303', reports: ['Last year’s'] }])
   expect((await prez('DELETE', `seating/${id}`)).status).toBe(200)
   expect((await prez('GET', 'log')).data.log[0]).toMatchObject({ action: 'seating.remove', course: 'CSF303' })
-  expect(await env.FILES.get(`seating/${id}`)).toBeNull()
+  expect(await env.STORE.get(`seating/${id}`)).toBeNull()
   // A posted quiz takes them too, and moving it moves when they're deleted.
   const { data: post } = await prez('POST', 'posts', { ...quiz, date: day(2) })
   expect((await add(cookies.a, post.id, jpeg(4))).status).toBe(200)
@@ -620,4 +620,20 @@ it('lets in every domain on the list, and only those', async () => {
   expect((await vanta('POST', 'roles', { email: pilani.email, role: 'president', value: 'CS' })).status).toBe(200)
   expect((await vanta('POST', 'roles', { email: 'x@hyderabad.bits-pilani.ac.in', role: 'president', value: 'EEE' })).status).toBe(400)
   env = old
+})
+
+it('keeps files in KV, moves to R2 once it is there, and still opens the old ones', async () => {
+  const held = new Map<string, Uint8Array<ArrayBuffer>>()
+  const r2 = { put: async (k: string, b: Uint8Array<ArrayBuffer>) => { held.set(k, b) }, get: async (k: string) => (held.has(k) ? { body: new Response(held.get(k)!).body } : null), delete: async (l: string[]) => { l.forEach((k) => held.delete(k)) } }
+  const { deleteFiles, getFile, putFile, storageLimit } = await import('../server/files' as string)
+  const text = async (e: any, k: string) => { const f = await getFile(e, k); return f && new Response(f).text() }
+  const b = (s: string) => new TextEncoder().encode(s)
+  await putFile(env, 'old', b('old'))
+  const later = { ...env, FILES: r2 }
+  await putFile(later, 'new', b('new'))
+  expect([...held.keys()]).toEqual(['new'])
+  expect([await text(later, 'old'), await text(later, 'new'), await text(later, 'none')]).toEqual(['old', 'new', null])
+  expect([storageLimit(env), storageLimit(later)]).toEqual([950_000_000, 9_500_000_000])
+  await deleteFiles(later, ['old', 'new'])
+  expect([await text(later, 'old'), await text(later, 'new')]).toEqual([null, null])
 })
