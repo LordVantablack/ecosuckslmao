@@ -16,8 +16,8 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 
 Smaller things left:
 - Setup has no usual courses for Environmental (AJ) or Semiconductor (B7). They go in `src/core/setup.ts`.
-- A named review can say who wrote it and then "Didn't say who or when".
 - Check the course list in setup now that the colours are in.
+- The Professors list and pages are still black and white. Vanta has been offered colour there and hasn't answered.
 
 ## Waiting for Vanta
 1. **Degree progress with minors:** drawn, not built. Are the drawings right, and should Degree be a fourth button beside CGPA, Marks and Target? We recommend the button. Build it only after a yes. It needs a "counts as" field on each course, and the ERP import has to keep the HEL, DEL and EL tags it now drops.

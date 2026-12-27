@@ -69,7 +69,7 @@ If the person you're working with isn't Vanta, they still decide what you do in 
 Short, everyday words, the way a friend would say it. Sentence case. No exclamation marks, no marketing, no em dashes. Say what happened and what to do: "Didn't save. You're offline." Use BITS words students use (eval, compre, midsem, CDC, HUEL, ERP). Errors never blame the person.
 
 ## Look, in one paragraph
-`src/tokens.css` holds every colour, size, corner and speed; never write one in a screen. Blue is a class or course, red is an eval, yellow is the student's own thing. Those three are fills only, with their `--on-` text colour, never text, icons, thin lines or errors. Buttons are black or grey with 10px corners; everything else is square with no shadows. Shared pieces are in `src/ui`; use them, and change them in one place instead of making a second version. Everything works in light and dark, at 320px and up, and for people who've turned motion off. The full rules are in `docs/design/README.md`.
+`src/tokens.css` holds every colour, size, corner and speed; never write one in a screen. Blue is a class or course, red is an eval, yellow is the student's own thing (reminders, name, CGPA, target). Those three are fills only, with their `--on-` text colour, never text, icons, thin lines or errors. Buttons are black or grey with 10px corners; everything else is square with no shadows. Shared pieces are in `src/ui`; use them, and change them in one place instead of making a second version. Everything works in light and dark, at 320px and up, and for people who've turned motion off. The full rules are in `docs/design/README.md`.
 
 ## Running it
     npm install
