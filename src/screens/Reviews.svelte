@@ -50,7 +50,7 @@
   <div>
     {#each shown as x (x.id)}
       <article animate:flip={shuffle()}>
-        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${niceName(x.by.name)}, ${x.by.id}` : 'Anonymous'}</b></p><p class="soft meta">{[x.prof, x.term && termName(x.term).split(',')[0]].filter(Boolean).join(', ') || 'Didn’t say who or when'}</p></div></div>
+        <div class="by"><b class="stars" aria-label="{x.stars} out of 5">{x.stars}</b><div><p><b>{x.by ? `${niceName(x.by.name)}, ${x.by.id}` : 'Anonymous'}</b></p><p class="soft meta">{[x.prof, x.term && termName(x.term).split(',')[0]].filter(Boolean).join(', ') || 'Didn’t say which professor or semester'}</p></div></div>
         {#if x.text}<p class="text">{x.text}</p>{/if}
         <button class="report soft" onclick={() => { reporting = x; reason = error = '' }}>Report</button>
       </article>
