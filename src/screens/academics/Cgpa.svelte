@@ -1,8 +1,9 @@
 <script lang="ts">
   import { cgpa, codeKey, expectedCgpa, mixesUnitsAndHours, sgpa, show } from '../../core/cgpa'
-  import { isLetter, pretty } from '../../core/grades'
+  import { pretty } from '../../core/grades'
   import { branchOf } from '../../core/roles'
   import { SEMESTERS, semName, semRank } from '../../core/semesters'
+  import { taking } from '../../core/taking'
   import type { Course } from '../../core/types'
   import { academics } from '../../data/academics.svelte'
   import { open } from '../../data/open.svelte'
@@ -24,19 +25,22 @@
 
   const sem = $derived(academics.seen)
   const list = $derived(store.courses.filter((c) => c.sem === sem))
+  /** Dropped ones stay in the list with their W, but nothing waits on them. */
+  const kept = $derived(list.filter(taking))
   const past = $derived(semRank(sem) < semRank(store.sem))
   const total = $derived(cgpa(store.courses))
   const term = $derived(sgpa(store.courses, sem))
-  const units = $derived(list.reduce((n, c) => n + c.units, 0))
-  const graded = $derived(list.filter((c) => c.grade).length)
+  const units = $derived(kept.reduce((n, c) => n + c.units, 0))
+  const graded = $derived(kept.filter((c) => c.grade).length)
   /** Whether a tap on a grade is for the real one: always in a past semester, once compres are over, and once results start coming in. */
-  const actual = $derived(past || graded > 0 || (sem === store.sem && academics.finished(list)))
+  const actual = $derived(past || graded > 0 || (sem === store.sem && academics.finished(kept)))
   const picks = $derived(list.filter((c) => !c.grade && c.expected).length)
   const before = $derived(cgpa(store.courses.filter((c) => (past ? semRank(c.sem) < semRank(sem) : c.sem !== sem))))
   const moved = $derived(before.units && term.units ? Number(show(total)) - Number(show(before)) : null)
-  const right = $derived(!list.length ? '' : past || (graded === list.length && term.units) ? `${term.units ? `SGPA ${show(term)}, ` : ''}${units} ${units === 1 ? 'unit' : 'units'}` : graded ? `${graded} of ${list.length} grades in` : 'What you expect')
+  const right = $derived(!kept.length ? '' : past || (graded === kept.length && term.units) ? `${term.units ? `SGPA ${show(term)}, ` : ''}${units} ${units === 1 ? 'unit' : 'units'}` : graded ? `${graded} of ${kept.length} grades in` : 'What you expect')
 
   const sub = (c: Course) => {
+    if (!taking(c)) return `${c.title && c.code ? `${c.code}, ` : ''}${c.grade === 'W' ? 'withdrawn' : 'registration cancelled'}`.replace(/^./, (x) => x.toUpperCase())
     const u = `${c.units} ${c.units === 1 ? 'unit' : 'units'}`
     return c.grade && c.expected ? `${u}, expected ${pretty(c.expected)}` : c.title && c.code ? `${c.code}, ${u}` : u
   }
@@ -51,7 +55,7 @@
       <p class="line soft">
         {#if past}{#if before.units}Was {show(before)}<br />before {semName(sem)}{:else}{semName(sem)} was<br />your first semester{/if}
         {:else}
-          {#if moved !== null && term.units}{Math.abs(moved) < 0.005 ? 'No change' : `${moved > 0 ? 'Up' : 'Down'} ${Math.abs(moved).toFixed(2)}`} {graded < list.length ? 'so far.' : `in ${semName(sem)}`}<br />{/if}
+          {#if moved !== null && term.units}{Math.abs(moved) < 0.005 ? 'No change' : `${moved > 0 ? 'Up' : 'Down'} ${Math.abs(moved).toFixed(2)}`} {graded < kept.length ? 'so far.' : `in ${semName(sem)}`}<br />{/if}
           {#if picks}<b><Count value={show(expectedCgpa(store.courses))} /></b> {#if graded}if the rest hold{:else}with the {picks}<br />{picks === 1 ? 'grade' : 'grades'} you expect{/if}
           {:else if moved === null}{total.units ? `Over ${total.units} units` : 'Add your grades to see it'}{/if}
         {/if}
@@ -82,7 +86,7 @@
   </div>
 </section>
 
-{#if grading}<GradePicker course={grading} actual={actual || isLetter(grading.grade)} onclose={() => (grading = null)} />{/if}
+{#if grading}<GradePicker course={grading} actual={actual || !!grading.grade} onclose={() => (grading = null)} />{/if}
 {#if importing}<ImportSheet onclose={() => (importing = false)} />{/if}
 {#if editing}<CourseSheet course={editing === 'new' ? null : editing} into={sem} onclose={() => (editing = null)} />{/if}
 {#if choosing}<Sheet title="Which semester?" onclose={() => (choosing = false)}>

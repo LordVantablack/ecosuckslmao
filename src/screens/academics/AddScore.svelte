@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { LIMITS, addScore, againstGoal, cleanMarks, courseTotal, need, noMarks, one, placeFor, rescore, upTo, type Item, type Marks, type Need, type PartKind } from '../../core/marks'
+  import { taking } from '../../core/taking'
   import { academics } from '../../data/academics.svelte'
   import { store } from '../../data/store.svelte'
   import Icon from '../../ui/Icon.svelte'
@@ -12,7 +13,7 @@
   /** Adds a score, or changes one when `item` is given. */
   let { id: given, item, onclose }: { id: string | null; item?: string; onclose: () => void } = $props()
 
-  const list = $derived(store.courses.filter((c) => c.sem === academics.marking))
+  const list = $derived(store.courses.filter((c) => c.sem === academics.marking && taking(c)))
   // svelte-ignore state_referenced_locally
   let id = $state(given)
   const course = $derived(store.courses.find((c) => c.id === id))

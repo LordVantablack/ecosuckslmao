@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cgpa, expectedSgpa, history, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
+import { cgpa, expectedCgpa, expectedSgpa, history, mixesUnitsAndHours, sgpa, show } from '../src/core/cgpa'
 import { LETTERS, OTHER } from '../src/core/grades'
 import { SEMESTERS } from '../src/core/semesters'
 import type { Course, Grade } from '../src/core/types'
@@ -101,4 +101,11 @@ it('expected grades give their own SGPA and never touch the real one', () => {
   expect(show(expectedSgpa(l, '2-1'))).toBe('7.50')
   expect(show(sgpa(l, '2-1'))).toBe('10.00')
   expect(show(cgpa(l))).toBe('8.86')
+})
+
+it('a dropped course counts for nothing, even with an expected grade, and an earlier grade in it stands', () => {
+  const l: Course[] = [c('1-1', 'X', 3, 'B'), { ...c('2-1', 'X', 3, 'W'), expected: 'E' }, { ...c('2-1', 'Y', 3, null), expected: 'A' }]
+  expect(show(cgpa(l))).toBe('8.00')
+  expect(show(expectedCgpa(l))).toBe('9.00')
+  expect(show(expectedSgpa(l, '2-1'))).toBe('10.00')
 })

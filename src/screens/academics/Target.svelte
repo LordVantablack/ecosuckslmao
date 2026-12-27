@@ -2,6 +2,7 @@
   import { cgpa, show } from '../../core/cgpa'
   import { guessLater, laterSems, outlook, pathTo, plan, planBeyond, sgpaFor } from '../../core/planner'
   import { semName } from '../../core/semesters'
+  import { taking } from '../../core/taking'
   import type { Course } from '../../core/types'
   import { academics } from '../../data/academics.svelte'
   import { store } from '../../data/store.svelte'
@@ -25,7 +26,7 @@
   })
   const names = $derived(laterSems(sem))
   const later = $derived.by(() => { const x = { ...guessLater(store.courses, sem), ...store.beyond }; return { sems: Math.min(x.sems, names.length), units: x.units } })
-  const finished = $derived(!open.length && !!Number(store.target) && !!now.units && store.courses.some((c) => c.sem === sem && c.grade))
+  const finished = $derived(!open.length && !!Number(store.target) && !!now.units && store.courses.some((c) => c.sem === sem && c.grade && taking(c)))
   const beyond = $derived(academics.beyond || (!open.length && !finished))
 
   // In hundredths, so stepping never drifts.

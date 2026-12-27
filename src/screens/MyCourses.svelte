@@ -2,6 +2,7 @@
   import { flip } from 'svelte/animate'
   import { semName } from '../core/semesters'
   import { kindsOf, undecided, type Taken } from '../core/timetable'
+  import { taking } from '../core/taking'
   import type { Course } from '../core/types'
   import { store } from '../data/store.svelte'
   import { term } from '../data/term.svelte'
@@ -14,11 +15,11 @@
   import Sections from './Sections.svelte'
   let { onclose }: { onclose: () => void } = $props()
 
-  const list = $derived(store.courses.filter((c) => c.sem === store.sem))
+  const list = $derived(store.courses.filter((c) => c.sem === store.sem && taking(c)))
   let adding = $state(false)
   let at = $state('')
   function offered(c: Course): Taken | null {
-    const o = c.grade !== 'W' && c.grade !== 'RC' ? term.find(c.code) : undefined
+    const o = term.find(c.code)
     return o?.s.length ? { id: c.id, code: c.code, offering: o, picks: c.picks ?? {} } : null
   }
   /** "L1, T3". A kind with only one section is theirs without picking. */

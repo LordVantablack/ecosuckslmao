@@ -54,6 +54,7 @@ Colours, sizes, curves and durations are in `src/tokens.css`, and nothing else s
 - A 10, A- 9, B 8, B- 7, C 6, C- 5, D 4, E 2 (Academic Regulations, April 2023, 4.11).
 - NC, W, RC, I, GA, GD, PR and CLR never affect SGPA or CGPA.
 - A repeat's new letter grade replaces the old one, even if lower. A later NC or W leaves the old one.
+- Dropping a course gives it a W. It leaves the schedule, course lists, Marks and Target and stays in CGPA (`src/core/taking.ts`). The account only sees that the course is gone.
 - A semester's SGPA keeps every letter grade earned in it, including ones repeated later. **Check against a real sheet.**
 
 ## Swapping in a new timetable

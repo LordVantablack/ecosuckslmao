@@ -5,6 +5,7 @@
   import { device } from '../core/device'
   import { branchName, niceName, setupSem } from '../core/setup'
   import { undecided } from '../core/timetable'
+  import { taking } from '../core/taking'
   import { checks } from '../data/checks.svelte'
   import credits from '../data/credits.txt?raw'
   import { pushState, type PushState } from '../data/push'
@@ -39,7 +40,7 @@
     return [[p.msc, p.be].filter(Boolean).map(branchName).join(' and '), year].filter(Boolean).join(', ')
   })
 
-  const now = $derived(store.courses.filter((c) => c.sem === store.sem))
+  const now = $derived(store.courses.filter((c) => c.sem === store.sem && taking(c)))
   let find = $state.raw<Awaited<ReturnType<typeof loadTimetable>>['find'] | null>(null)
   loadTimetable().then((t) => (find = t.find), () => {})
   /** Lectures, tutorials and labs still to choose, counted as Home counts them. */
