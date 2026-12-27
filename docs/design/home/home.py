@@ -15,7 +15,7 @@ PAT = {
 }
 NAME = dict(ds='Data Structures', mp='Microprocessors', ec='Economics', db='Databases', lo='Symbolic Logic', ma='Mathematics III')
 CODE = dict(ds='CS F211', mp='CS F241', ec='ECON F211', db='CS F212', lo='HSS F236', ma='MATH F211')
-def mark(c, s=36, bg='$panel', fg='$ink'): return f'<svg aria-hidden="true" width="{s}" height="{s}" viewBox="0 0 40 40" style="flex:none;display:block;background:{bg}" fill="{fg}">{PAT[c]}</svg>'
+def mark(c, s=36, bg='$cls', fg='$oncls'): return f'<svg aria-hidden="true" width="{s}" height="{s}" viewBox="0 0 40 40" style="flex:none;display:block;background:{bg}" fill="{fg}">{PAT[c]}</svg>'
 def ic(p, s=20, w=2): return f'<svg aria-hidden="true" width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">{p}</svg>'
 WARN, OFF, TICK, GO = '<path d="M12 3 2.5 20h19zM12 10v4.5M12 17.3v.1"/>', '<path d="M3 3l18 18M8.5 8.2A9.6 9.6 0 0 0 5 10.5M2 7.4A14 14 0 0 1 5 5.4M12 5c3.800 0 7.300 1.400 10 3.600M16 11.500c1.100.500 2.100 1.200 3 2M9 15.500a5 5 0 0 1 5.500-.6M12 19h.01"/>', '<path d="M4 12.5l5.500 5.500L20 7"/>', '<path d="M9 5l7 7-7 7"/>'
 ICONS = [('Home', '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>'), ('Academics', '<path d="M5 20v-6M12 20V9M19 20V4"/>'), ('Calendar', '<path d="M4 7h16v13H4zM4 11.5h16M8.5 4v4M15.5 4v4"/>'), ('Materials', '<path d="M6 4h9l4 4v12H6zM14.5 4v4.5H19M9.5 13h6M9.5 16.5h6"/>'), ('More', '<path d="M5 12h.01M12 12h.01M19 12h.01"/>')]
@@ -57,6 +57,7 @@ def card(kind, when, title, detail): return f'<button type="button" style="min-w
 def cards(*cs): return '<div style="flex:none;padding:0 20px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + ''.join(cs) + '</div>'
 def panel(inner, m='0 20px', bg='$panel'): return f'<section style="flex:none;margin:{m};padding:16px;background:{bg};display:flex;flex-direction:column">{inner}</section>'
 def scroll(x): return '<main style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column">' + x + '</main>'
+def blue(title, line, b='', m='0 20px'): return panel(T(title).replace('font-weight:700"', 'font-weight:700;color:$oncls"') + P(line).replace('$soft', '$oncls') + b, m, '$cls')
 ADD = link('Add')
 quiz = card('ev', 'Tomorrow', 'Data Structures quiz 2', '4:00 PM, DLT5')
 lab = card('ev', 'In 3 days', 'Microprocessors lab test', '5:30 PM, D102')
@@ -80,9 +81,10 @@ def courses(names=NAME, codes=CODE, order=('ds', 'db', 'mp', 'ec', 'lo', 'ma')):
 P = lambda t: f'<p style="margin:6px 0 0;font-size:16px;line-height:1.35;color:$soft">{t}</p>'
 T = lambda t: f'<b style="font-size:22px;line-height:1.15;font-weight:700">{t}</b>'
 noev = h2('Coming up', ADD) + '<p style="flex:none;margin:0 20px 16px;font-size:16px;line-height:1.35;color:$soft">No evals yet. New ones will show up here.</p>'
-def first(cardx): return head('Hi Arjun', 'Monday, 4 January') + scroll(panel(cardx) + courses() + noev) + NAV
-S['FirstHome'] = ('First Home, timetable not out yet', first(T('Your classes will show here') + P('The second semester 2026-27 timetable isn’t out yet. Set it up here once it is.')), 0)
-S['FirstHomeOut'] = ('The timetable is out', head('Monday, 11 January') + scroll(hero('mp', 'Starts in 1 hour 12 minutes', 'Microprocessors', '11:00 AM', 'C305') + panel(T('Choose your sections') + P('3 of your classes have more than one section. Choose yours to see them here.') + btn('Choose sections', 'Sections', 'margin-top:14px'), '10px 20px 0') + h2('Later today') + row('ec', '12:00 PM', 'DLT7') + ma + noev) + NAV, 0)
+def first(cardx, c=True): return head('Hi Arjun', 'Monday, 4 January') + scroll(cardx + (courses() if c else '') + noev) + NAV
+S['FinishSetup'] = ('Setup left for later', first(blue('Finish setting up', 'Add your branch and courses, and your day shows here.', btn('Finish setup', '', 'margin-top:14px')), False), 0)
+S['FirstHome'] = ('First Home, timetable not out yet', first(blue('Your classes will show here', 'The second semester 2026-27 timetable isn’t out yet. Set it up here once it is.')), 0)
+S['FirstHomeOut'] = ('The timetable is out', head('Monday, 11 January') + scroll(hero('mp', 'Starts in 1 hour 12 minutes', 'Microprocessors', '11:00 AM', 'C305') + blue('Choose your sections', '3 of your classes have more than one section. Choose yours to see them here.', btn('Choose sections', 'Sections', 'margin-top:14px'), '10px 20px 0') + h2('Later today') + row('ec', '12:00 PM', 'DLT7') + ma + noev) + NAV, 0)
 # exams over, the next semester within two weeks: this takes the place of the "Your classes will show here" card
 OLD = dict(ds='Mathematics III', mp='Object Oriented Programming', ec='Logic in Computer Science', db='Digital Design', lo='Discrete Structures', ma='Environmental Studies')
 OLDC = dict(ds='MATH F211', mp='CS F213', ec='CS F214', db='CS F215', lo='CS F222', ma='BITS F225')
@@ -200,7 +202,7 @@ class Component extends DCLogic {{
     open(os.path.join(OUT, f + '.dc.html'), 'w').write(s); return w, h
 
 ROWS = [('An ordinary day', ['Main', 'ClassOpen', 'InClass', 'RoomChanged', 'DayDone', 'Dark']),
- ('Right after setup', ['FirstHome', 'FirstHomeOut', 'Sections', 'SectionsClash', 'SectionsMany', 'HomeReady', 'AskReminders', 'SectionsOne']),
+ ('Right after setup', ['FinishSetup', 'FirstHome', 'FirstHomeOut', 'Sections', 'SectionsClash', 'SectionsMany', 'HomeReady', 'AskReminders', 'SectionsOne']),
  ('Days with no classes', ['MidsemDay', 'MidsemSheet', 'MidsemGap', 'Holiday', 'MidsemDark', 'NewSemester']),
  ('Other days, and laptop', ['FreeDay', 'ExamDay', 'Clash', 'Offline', 'Laptop'])]
 PLAY = {'SectionsMany', 'Main', 'ClassOpen', 'FirstHomeOut', 'Sections', 'SectionsClash', 'SectionsOne', 'HomeReady', 'Clash', 'MidsemDay', 'MidsemSheet', 'MidsemGap'}
