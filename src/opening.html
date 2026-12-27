@@ -2,13 +2,13 @@
 <style>
   #opening { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; background: light-dark(#ffffff, #0f0f0f); background: var(--bg, light-dark(#ffffff, #0f0f0f)); color-scheme: light dark; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #opening .lib-lib { --lib-ink: var(--ink, light-dark(#131313, #f4f4f0)); --lib-paper: var(--bg, light-dark(#ffffff, #0f0f0f)); width: min(350px, 90vw) !important; }
-  #opening.short .lib-lib { --sp: .3; }
+  #opening.short .lib-lib { --sp: .35; }
   #opening.drawn .lib-lib { --sp: .001; }
   /* Back from Google: the sign-in page again, as they left it (see SignIn.svelte), and the app carries on from there. */
-  #opening.back { --top: calc(320px + env(safe-area-inset-top)); --ground: var(--ink, light-dark(#131313, #f4f4f0)); background: linear-gradient(var(--bg, light-dark(#ffffff, #0f0f0f)) var(--top), var(--ground) 0); }
+  #opening.back { --top: calc(320px + env(safe-area-inset-top)); --ground: var(--reminder, #ffe275); background: linear-gradient(var(--bg, light-dark(#ffffff, #0f0f0f)) var(--top), var(--ground) 0); }
   #opening.back .lib-lib { --sp: .001; position: absolute; bottom: calc(100% - var(--top)); left: 50%; translate: -50%; width: min(100vw, 640px) !important; }
-  #opening.back :is(.lib-guide, .lib-lib > g[transform]) { display: none; }
-  #opening.back p { color: var(--bg, light-dark(#ffffff, #0f0f0f)); }
+  #opening.back .lib-name { display: none; }
+  #opening.back p { color: var(--on-reminder, #131313); }
   @media (max-height: 780px) and (max-width: 899px) { #opening.back { --top: calc(240px + env(safe-area-inset-top)); } }
   @media (min-width: 900px) {
     #opening.back { background: linear-gradient(to right, var(--bg, light-dark(#ffffff, #0f0f0f)) 58.333%, var(--ground) 0); }

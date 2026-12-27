@@ -4,6 +4,7 @@
   import { codeKey } from '../core/cgpa'
   import { niceName, readId, readMail, setupSem, ticked, usualOptions, type Option } from '../core/setup'
   import { loadCatalog, type Entry } from '../data/catalog'
+  import { open } from '../data/open.svelte'
   import { store } from '../data/store.svelte'
   import { cover, lift } from '../ui/motion'
   import SetupCourses from './SetupCourses.svelte'
@@ -64,9 +65,9 @@
 
 <div class={['steps', { arriving }]} out:lift|global={() => y}>
   {#if step === 'you'}
-    <div class="step" data-step="you" transition:push={{ from: -25 }}><SetupYou bind:you {mail} {arriving} onarrived={() => (arriving = false)} onnext={next} /></div>
+    <div class="step" data-step="you" transition:push={{ from: -25 }}><SetupYou bind:you {mail} {arriving} last={have} onarrived={() => (arriving = false)} onnext={next} /></div>
   {:else}
-    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={finish} /></div>
+    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={async (choose) => { await finish(); open.sections = choose }} /></div>
   {/if}
 </div>
 
