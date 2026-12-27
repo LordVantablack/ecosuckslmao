@@ -78,7 +78,7 @@
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 {/if}
 
-<Toast main />
+<Toast />
 
 <style>
   main { padding: env(safe-area-inset-top) var(--s5) var(--nav); }

@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import Icon from '../../ui/Icon.svelte'
   import { grow } from '../../ui/motion'
+  import { raise } from '../../ui/Toast.svelte'
   /** The calendar's forms: spacing, and a main button held at the bottom with what went wrong just above it. */
   let { save, error = '', note = '', button, busy = false, loose = false, children }: { save: () => void; error?: string; note?: string; button: string; busy?: boolean; /** a little more space between the parts, for a short form */ loose?: boolean; children: Snippet } = $props()
 </script>
@@ -9,7 +10,7 @@
 <form class={['fill', { loose }]} onsubmit={(e) => { e.preventDefault(); save() }} novalidate>
   {@render children()}
   <div class="gap"></div>
-  <div class="foot">
+  <div class="foot" {@attach raise()}>
     <div role="alert">{#if error}<p class="error" transition:grow><Icon name="alert" /><span>{error}</span></p>{/if}</div>
     {#if note}<p class="soft">{note}</p>{/if}
     <button class="btn main" disabled={busy}>{button}</button>
