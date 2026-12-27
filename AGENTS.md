@@ -9,6 +9,7 @@ This file is for any AI agent or person working on this repo. It carries the ins
 | `docs/status.md` | What's on main, what's half done, known bugs, open questions | At the start of every session |
 | `docs/design/README.md` | The look, and where the drawing of each screen is | Before touching any screen |
 | `docs/userflow.md` | What each screen shows and where it leads | Before adding or moving anything on a screen |
+| `CONTRIBUTING.md` | First steps for someone new, with or without AI | When someone asks how to help |
 | `docs/testing.md` | How to check the app properly, and what only a person can check | Before saying something works |
 | `README.md` | How every part of the code works | Before changing that part |
 
