@@ -14,9 +14,9 @@ exports.login=async(p,who)=>{await p.goto(B+'/api/auth/start');await p.click(`bu
 exports.setup=async(p,branch='Computer Science')=>{const h=p.locator('#name');await h.waitFor();
  if(await p.locator('#bid').count()){await p.fill('#bid','2025A7PS0123G')}
  else await p.locator('.chip',{hasText:/^CS$/}).click()
- await p.locator('footer button').click();await p.locator('[data-step=courses] footer button').waitFor();await p.waitForTimeout(500)
+ await p.locator('footer button.main').click();await p.locator('[data-step=courses] footer button.main').waitFor();await p.waitForTimeout(500)
  for(let i=0;i<12;i++){const a=p.locator('[data-step=courses] .ask').first();if(!await a.count())break;await a.locator('button').nth(2).click();await p.waitForTimeout(250)}
- await p.locator('[data-step=courses] footer button').click();await p.locator('nav').first().waitFor()}
+ await p.locator('[data-step=courses] footer button.main').click();await p.locator('nav').first().waitFor()}
 exports.text=async p=>(await p.locator('body').innerText()).replace(/\n+/g,' | ')
 exports.go=async(p,n)=>{await p.locator('nav').getByText(n,{exact:true}).first().click();await p.waitForTimeout(250)}
 // layout audit: sideways overflow, small targets, unnamed buttons
