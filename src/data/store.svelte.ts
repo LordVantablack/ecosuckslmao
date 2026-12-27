@@ -403,11 +403,12 @@ class Store {
     if (this.saving && files.length) db.files.bulkDelete(files.map((f) => f.id)).catch(() => (this.saving = false))
     return this.put({ ...c, grade: 'W' })
   }
-  replaceAll(list: Course[], text: string) {
-    const before = this.courses
+  replaceAll(list: Course[], text: string, plan: Plan = {}) {
+    const before = this.courses, was = this.plan
+    this.setPlan(plan)
     const swap = (l: Course[]) =>
       this.#write(l, () => db.transaction('rw', db.courses, async () => { await db.courses.clear(); await db.courses.bulkPut(l) }))
-    this.say(text, () => swap(before))
+    this.say(text, () => { this.setPlan({ minor: undefined, needs: undefined, ...was }); return swap(before) })
     return swap(list)
   }
 

@@ -4,7 +4,7 @@
   import { device } from '../core/device'
   import { LETTERS, OTHER, pretty } from '../core/grades'
   import { SEMESTERS, semName, semRank } from '../core/semesters'
-  import type { Partial, Sheet as Read } from '../core/sheet'
+  import { needsIn, type Partial, type Sheet as Read } from '../core/sheet'
   import type { Course, Grade } from '../core/types'
   import { validUnits } from '../data/backup'
   import { imported, untouched } from '../data/carry'
@@ -44,7 +44,7 @@
     busy = false
   }
   function save() {
-    store.replaceAll(imported(store.courses, found), `Imported ${found.length} courses`)
+    store.replaceAll(imported(store.courses, found), `Imported ${found.length} courses`, { needs: needsIn(read!, found) })
     // Past semesters leave them on the one they're in now.
     if (semRank(sems.at(-1)!) > semRank(store.sem)) store.setSem(sems.at(-1)!)
     onclose()

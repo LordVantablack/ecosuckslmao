@@ -7,14 +7,15 @@
   import Tray from '../ui/Tray.svelte'
   import { place } from '../ui/motion'
   import Cgpa from './academics/Cgpa.svelte'
+  import Degree from './academics/Degree.svelte'
   import Marks from './academics/Marks.svelte'
   import MarksCourse from './academics/MarksCourse.svelte'
   import Target from './academics/Target.svelte'
   import PrivacySheet from './PrivacySheet.svelte'
 
-  /** A laptop keeps CGPA on the left, with Marks or Target beside it. */
+  /** A laptop keeps CGPA on the left, with Marks, Target or Degree beside it. */
   const wide = new MediaQuery('min-width: 900px')
-  const all = [['cgpa', 'CGPA'], ['marks', 'Marks'], ['target', 'Target']] as const
+  const all = [['cgpa', 'CGPA'], ['marks', 'Marks'], ['target', 'Target'], ['degree', 'Degree']] as const
   const part = $derived(wide.current && academics.part === 'cgpa' ? 'marks' : academics.part)
   let privacy = $state(false)
   let course = $state<string | null>(null)
@@ -36,7 +37,7 @@
   {#if wide.current}<div><Cgpa /></div>{/if}
   <div class="side">
     <Tray label="Academics" options={wide.current ? all.slice(1) : all} value={part} onpick={(p) => { academics.part = p; if (!wide.current) scrollTo(0, 0) }} />
-    {#key part}<div class="part" in:place>{#if part === 'cgpa'}<Cgpa />{:else if part === 'marks'}<Marks onopen={(id) => (course = id)} />{:else}<Target />{/if}</div>{/key}
+    {#key part}<div class="part" in:place>{#if part === 'cgpa'}<Cgpa />{:else if part === 'marks'}<Marks onopen={(id) => (course = id)} />{:else if part === 'target'}<Target />{:else}<Degree />{/if}</div>{/key}
   </div>
 </div>
 <button class="private flat" onclick={() => (privacy = true)}><Icon name="lock" size={16} />Your grades aren’t saved by us</button>

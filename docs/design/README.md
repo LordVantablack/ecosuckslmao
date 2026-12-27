@@ -51,7 +51,7 @@ If a drawing can't use CSS variables, copy these:
 
 ## How the screens connect
 - Five places: **Home, Academics, Calendar, Materials, More.** A bar along the bottom on phones, the same five down the left on laptops.
-- Academics holds CGPA, Marks and Target in one tray at the top.
+- Academics holds CGPA, Marks, Target and Degree in one tray at the top.
 - Any eval, anywhere, opens the same details. "14/20 for your goal of 140" opens the course in Marks. If no goal is set, that line isn't there.
 - First open: library, sign-in, "Is this you?", "Your courses", then Home. Sign-in is needed for everything.
 - **Sheet or page:** a sheet for one quick choice (grade picker, sections, reminder). A full page for anything you read or fill in.

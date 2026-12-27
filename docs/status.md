@@ -3,7 +3,7 @@
 Last updated 27 December 2026, 9 AM India time. Update this in every pull request: move lines, don't pile them up.
 
 ## On main
-The whole app runs, with its server: opening, sign-in, setup, Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
+The whole app runs, with its server: opening, sign-in, setup, Home, Academics, Calendar and evals, Materials, course pages, uploads, reviews, seating plans, roles, the change log, account sync, notifications, ERP import, moving grades by file, days with no classes, moving a class, dropping a course, colour across the app, a light and dark switch in More, volunteering for a course, classes with one section showing by themselves with a button for choosing the rest, earlier semesters filled in with an expected A on first start, degree progress with minors, and a made-up timetable when it's run locally (`npm run build:try`, never in a real build). Every screen has been matched to its drawing. All tests passed on 27 December.
 
 It isn't hosted anywhere. People run it on their own computer with Docker.
 
@@ -18,7 +18,7 @@ Smaller things left:
 - The Professors list and pages are still black and white. Vanta has been offered colour there and hasn't answered.
 
 ## Waiting for Vanta
-1. **Degree progress with minors:** drawn, not built. Are the drawings right, and should Degree be a fourth button beside CGPA, Marks and Target? We recommend the button. Build it only after a yes. It needs a "counts as" field on each course, and the ERP import has to keep the HEL, DEL and EL tags it now drops.
+1. **Degree's yellow top.** The drawings had it in black and white. We made it yellow like CGPA and Target, because Vanta's colour rule came later. Is that right?
 2. **The yellow panel's movement in setup:** does it feel right? If so, other screens can use the same idea.
 3. **The 300 MB limit** on uploads per person. Built, never confirmed.
 4. **The calmer look** on the change log, My courses, Account, Notifications, Import from ERP and Move grades. Built to match More, not commented on yet.
@@ -37,6 +37,7 @@ Smaller things left:
 - Never tried: real BITS sign-in, notifications on a real phone, Cloudflare's own limits.
 
 ## Known problems
+- Degree's lists come from BITS's 2025-26 bulletin. No student has checked them against their own ERP sheet yet.
 - On Vanta's Mac, `http://localhost:8787` showed nothing while `http://0.0.0.0:8787` worked. Nobody knows why yet. Try `http://127.0.0.1:8787`. The app and its messages now point there.
 - A class whose room changed is drawn for Home but not built, because nothing tells the app about class rooms changing. Evals that change are marked.
 - Earlier semesters aren't filled in for electives, 1-2 for people who joined in 2026, thesis, PS-II, and later years of branches with no chart.

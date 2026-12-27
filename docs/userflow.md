@@ -14,10 +14,11 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 ## The five places
 **Home:** the next class or exam, highlighted. Today's classes with time, course and room. Next evals, with days left. Your reminders. Before the timetable is out, a line saying so; after that, a button to choose your sections.
 
-**Academics,** three parts across the top, with "Your grades aren't saved by us" in sight:
+**Academics,** four parts across the top, with "Your grades aren't saved by us" in sight:
 - **CGPA:** CGPA and this semester's SGPA, courses by semester, the expected grade with the actual one.
 - **Marks:** pick a course, add a score each time one comes out. Type (quiz, midsem, compre, lab or your own), your score, out of what, an optional class average. What's needed in the rest for a goal you set.
 - **Target:** the CGPA you want, the SGPA it takes, and where your own picks lead.
+- **Degree:** the units left, by core, discipline, humanities and open electives and Practice School, and a minor if they pick one. Each opens to what's still to take. Tapping a course changes what it counts as.
 
 **Calendar:** schedule, day, 3 days, week or month. Classes, evals and reminders in their own colours, each can be hidden. A line for the time now. A round + to add.
 - **An eval** opens over the calendar: course, date, time, room, seating plans, syllabus, reminders, who posted it and the last change.

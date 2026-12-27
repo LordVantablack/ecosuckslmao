@@ -131,7 +131,17 @@ The screen is `src/screens/academics/Target.svelte`. `src/data/academics.svelte.
 
 `src/core/planner.ts` plans the current semester (`currentSem`), whichever one is open. `course.expected` is the one expected grade for a course, shared by every screen, and only the student ever sets it. `outlook` says where those picks lead, `sgpaFor` gives the SGPA a target takes, and `planBeyond` looks past this semester. The app never suggests which grades would reach a target.
 
+## Degree
+The screens are `Degree`, `DegreeKind`, `CountsAs`, `MinorPick` and `Minor` in `src/screens/academics`. `src/core/degree.ts` has the rules, and `src/data/degree.json` has each branch's core and electives, the humanities list and the 23 minors, typed in from BITS's 2025-26 bulletin. A new bulletin means changing that file. `tests/degree.test.ts` checks it against the totals the bulletin prints.
+
+- `degree` puts every course in core, discipline, humanities, open or Practice School. Extra electives, and the second of Economics and Management, become open electives. `course.counts` wins over that: it's set by hand or by the ERP import. It stays on the device and is in backups, and so are the minor and the sheet's totals (`store.plan`).
+- A total from the ERP sheet replaces the bulletin's for that kind.
+- People who joined in 2026 only see their hours add up, because their rules aren't out.
+- A past course with no grade counts as done. A minor's GPA uses only real grades.
+
 ## Assumptions to check
+- The degree and minor lists are typed in from the bulletin, and nobody at Goa has checked them. Every core list adds up to the units the bulletin prints. For dual degrees, it's taken that each degree's courses are the other's open electives, and that they do a Practice School and a thesis.
+- BITS F225 and BITS K101 have no letter grade, so earlier semesters fill them in without one.
 - BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
 - Every quiz that counts in a best-of-n is worth the same, as a percentage.
 - Classes are hidden from the first compre to the last. Holidays aren't known.

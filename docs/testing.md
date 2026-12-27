@@ -8,7 +8,7 @@ Look at it at 390 by 844 and 320 wide, on a laptop, in light and dark, and with 
 ## Before launch, and after anything big
 Run `npm run server` and go through it as each pretend person:
 - **New student** (Arjun Mehta): opening, sign-in, setup, sections, first eval, notifications.
-- **Student:** grades, marks, a goal, target, move a class, drop a course and undo it, upload a PDF, report one, write a review both ways, add a seating plan, days off, move grades with a file, delete the account.
+- **Student:** grades, marks, a goal, target, degree and a minor, move a class, drop a course and undo it, upload a PDF, report one, write a review both ways, add a seating plan, days off, move grades with a file, delete the account.
 - **President and reps** in private windows: post an eval, change its room, and check the student sees the change marked, on Home and when opening it from its notification (`/?eval=<id>`). Take down an upload. Approve a review.
 - **Admin:** add and remove people, days with no classes, the change log.
 - **Two browsers as one person:** courses, evals, moves and drops reach the other one, and no grade does.
