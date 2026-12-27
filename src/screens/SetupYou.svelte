@@ -70,7 +70,7 @@
         <input id="bid" class="id" bind:this={idEl} value={you.id} oninput={type} maxlength="13" placeholder="2025A7PS0123G" autocapitalize="characters" autocomplete="off" spellcheck="false" />
       {:else}
         <p class="id" aria-live="polite" aria-label={you.id || 'Choose your branch to finish it'}>
-          <span>{mail!.joined}</span>{#if code}{#key code}<span class="code">{code}</span>{/key}{:else}<span class="hole"></span>{/if}<span>{mail!.number}</span><span>G</span>
+          <span>{mail!.joined}</span>{#if code}{#key code}<span class="code">{code}</span>{/key}{:else}<span class="hole"></span>{/if}<span>{mail!.number}</span><span>{mail!.campus}</span>
         </p>
       {/if}
     </div>
