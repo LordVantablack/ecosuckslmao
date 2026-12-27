@@ -40,6 +40,60 @@ export function page(el: Element, _p?: unknown, way: Way = {}): TransitionConfig
   if (prefersReducedMotion.current) return calm()
   return { ...timing('page', way), css: wide() ? (t, u) => `opacity: ${t}; translate: 0 ${u * 12}px` : (_, u) => `translate: ${u * 100}% 0` }
 }
+
+/** What was last tapped, so a page can open out of it. A button isn't focused by a tap on an iPhone, so focus can't say. */
+let tapped: { el: Element; at: number } | undefined
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const el = (e.target as Element).closest?.('button, a'); tapped = el ? { el, at: performance.now() } : undefined }, true)
+const recent = () => (tapped && performance.now() - tapped.at < 1000 ? tapped.el : undefined)
+/** The coloured thing a button belongs to: its block, or a row marked `data-opens`. Otherwise the button itself. */
+const holder = (button: Element) => button.closest('.block, [data-opens]') ?? button
+/** What each open page came out of, so it can go back in. */
+const origins = new WeakMap<Element, Element>()
+/** The fades playing inside a page, so closing one halfway starts clean. */
+const fades = new WeakMap<Element, Animation[]>()
+const colour = (el: Element) => getComputedStyle(el).backgroundColor
+/** The page now opening, if it might be coming out of another page. */
+let arriving = 0
+const inView = (el: Element, panel: DOMRect) => { const r = el.getBoundingClientRect(); return el.isConnected && r.width > 0 && r.bottom > panel.top && r.top < panel.bottom && r.right > panel.left && r.left < panel.right }
+
+/**
+ * A page with a coloured top opens out of what was tapped, if that's the same colour: a course's blue tile, a class's
+ * block, an eval's red one. It goes back in when it closes. With nothing of its colour to come from, or `plain`, it moves like
+ * any other page.
+ */
+export function open(el: HTMLElement, plain = false, way: Way = {}): () => TransitionConfig {
+  const out = way.direction === 'out'
+  if (!out && !plain) arriving = performance.now()
+  // Its size is known only once its dialog is showing, which is just after this runs.
+  return () => {
+    fades.get(el)?.forEach((a) => a.cancel())
+    if (left(el, way) || prefersReducedMotion.current) return page(el, 0, way)
+    const button = recent()
+    // Another page is opening out of this one, so it waits underneath.
+    if (out && button?.matches('.block') && el.contains(button) && performance.now() - arriving < 300) return { duration: ms('--page-in'), css: () => '' }
+    if (plain) return page(el, 0, way)
+    const top = el.querySelector('.top')!
+    const box = el.getBoundingClientRect()
+    if (!out) {
+      const from = button && !el.contains(button) ? holder(button) : undefined
+      const match = from && [from, ...from.querySelectorAll('svg, .block')].find((x) => colour(x) === colour(top) && inView(x, box))
+      if (match) origins.set(el, match)
+      else origins.delete(el)
+    }
+    const origin = origins.get(el)
+    if (!origin || !inView(origin, box)) return page(el, 0, way)
+    const r = origin.getBoundingClientRect()
+    const [y, right, bottom, x] = [r.top - box.top, Math.max(0, box.right - r.right), Math.max(0, box.height - r.height), Math.max(0, r.left - box.left)]
+    const duration = ms(out ? '--page-out' : '--page-in')
+    // The words change over while it's moving.
+    const play = (what: Element, frames: Keyframe[], time: number, delay = 0) => what.animate(out ? frames.reverse() : frames, { duration: time, delay, easing: token('--ease'), fill: out ? 'both' : 'backwards' })
+    const swap = ms('--press-in')
+    const fading = [play(el, [{ opacity: 0 }, { opacity: 1 }], swap, out ? duration - swap : 0)]
+    for (const part of [...top.children, ...el.querySelectorAll(':scope > :not(.top)')]) fading.push(play(part, [{ opacity: 0 }, { opacity: 1 }], out ? swap : ms('--slide'), out ? 0 : swap))
+    fades.set(el, fading)
+    return { duration, easing: ease('--ease'), css: (_, u) => `translate: 0 ${y * u}px; clip-path: inset(0 ${right * u}px ${bottom * u}px ${x * u}px)` }
+  }
+}
 /** A sheet comes up from the bottom, and leaves from wherever a finger let go of it. On a laptop it opens in place. */
 export function sheet(el: HTMLElement, _p?: unknown, way: Way = {}): TransitionConfig {
   if (left(el, way)) return { duration: 0 }
@@ -59,9 +113,13 @@ export const scrim = (el: Element, _p?: unknown, way: Way = {}): TransitionConfi
 /**
  * One of the five places taking over from another. They're side by side, so nothing slides across.
  * It's solid from the first frame: the old one has already gone, so fading in would blink the page white.
+ * The first one doesn't move, because the opening or setup brings it in.
  */
+let been = false
 export function place(_: Element): TransitionConfig {
-  if (prefersReducedMotion.current) return { duration: 0 }
+  const first = !been
+  been = true
+  if (first || prefersReducedMotion.current) return { duration: 0 }
   return { duration: ms('--place-in'), easing: ease('--ease'), css: (_, u) => `translate: 0 ${u * 8}px` }
 }
 /** A panel that comes up from the bottom edge and covers what was there, which waits underneath until it's covered. */

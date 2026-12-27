@@ -60,6 +60,8 @@ export function professors(t: Timetable, people: People = {}): Professor[] {
 export const realName = (teacher: string) => (Object.hasOwn(SAME, teacher) ? SAME[teacher]! : teacher)
 /** What they teach, each course once. */
 export const teaches = (p: Professor) => [...new Set(p.classes.map((c) => c.title))]
+/** The first of your courses they teach, by its key, if they teach any. */
+export const yourCourse = (p: Professor, mine: Set<string>) => p.classes.flatMap((c) => c.codes).find((c) => mine.has(c))
 
 /** Every word has to be in their name, or in the code or name of something they teach. */
 export function findProfessors(all: Professor[], q: string, course?: (key: string) => boolean): Professor[] {

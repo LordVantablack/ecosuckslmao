@@ -14,12 +14,9 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 |---|---|---|
 | None | | |
 
-Smaller things left:
-- The Professors list and pages are still black and white. Vanta has been offered colour there and hasn't answered.
-
 ## Waiting for Vanta
 1. **Degree progress with minors:** drawn, not built. Are the drawings right, and should Degree be a fourth button beside CGPA, Marks and Target? We recommend the button. Build it only after a yes. It needs a "counts as" field on each course, and the ERP import has to keep the HEL, DEL and EL tags it now drops.
-2. **The yellow panel's movement in setup:** does it feel right? If so, other screens can use the same idea.
+2. **Pages opening out of what you tap, and colour in Professors:** built from Vanta's yes to using setup's movement elsewhere. The result hasn't been commented on yet.
 3. **The 300 MB limit** on uploads per person. Built, never confirmed.
 4. **The calmer look** on the change log, My courses, Account, Notifications, Import from ERP and Move grades. Built to match More, not commented on yet.
 5. **At most three volunteer roles each**, and nobody removed by someone else can volunteer until they're added back. Our choices, easy to change.
