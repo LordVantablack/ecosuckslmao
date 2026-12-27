@@ -7,7 +7,7 @@
   import type { Course, Grade } from '../core/types'
   import { validUnits } from '../data/backup'
   import { carryOver } from '../data/carry'
-  import { loadCatalog } from '../data/catalog'
+  import { loadCatalog, type Entry } from '../data/catalog'
   import { openSheet } from '../data/pdf'
   import { store } from '../data/store.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -50,10 +50,10 @@
   /** Rows it couldn't finish reading, and the one being finished by hand. */
   let fixing = $state.raw<Partial | null>(null)
   let units = $state('')
-  let names = $state.raw(new Map<string, string>())
-  loadCatalog().then((l) => (names = new Map(l.map((e) => [e[0], e[1]]))), () => {})
+  let listed = $state.raw(new Map<string, Entry>())
+  loadCatalog().then((l) => (listed = new Map(l.map((e) => [e[0], e]))), () => {})
   const partOf = (raw: string) => read?.partial.find((x) => x.raw === raw)
-  const nameOf = (x: Partial) => names.get(x.code) ?? x.title
+  const nameOf = (x: Partial) => listed.get(x.code)?.[1] ?? x.title
   const semText = (s: string) => (s[0] === 'S' ? semName(s) : `Semester ${s}`)
   const graded = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem) && c.grade).length)
   function finish(grade: Grade) {
@@ -84,7 +84,7 @@
       {#if read.unread.length}
         <div class="box"><h2 class="big">We couldn’t read {read.unread.length} {read.unread.length === 1 ? 'row' : 'rows'}</h2>
           {#each read.unread as raw, i (raw)}{@const x = partOf(raw)}
-            {#if x}<MoreRow title={x.code} sub="{semText(x.sem)}, {nameOf(x)}" first={!i} h={52}>{#snippet end()}<button class="act" onclick={() => { units = ''; fixing = x }}>Add grade</button>{/snippet}</MoreRow>
+            {#if x}<MoreRow title={x.code} sub="{semText(x.sem)}, {nameOf(x)}" first={!i} h={52}>{#snippet end()}<button class="act" onclick={() => { units = String(listed.get(x.code)?.[2] ?? ''); fixing = x }}>Add grade</button>{/snippet}</MoreRow>
             {:else}<MoreRow title={raw} sub="Add it yourself in Academics" first={!i} h={52} />{/if}
           {/each}</div>
       {/if}

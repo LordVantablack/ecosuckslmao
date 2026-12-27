@@ -241,7 +241,7 @@ class Store {
   #later() {
     if (!this.me || this.other) return
     clearTimeout(this.#soon)
-    this.#soon = window.setTimeout(async () => { if (this.me && !this.other && (await hasChanges(db))) await this.#sync() }, 3000)
+    this.#soon = window.setTimeout(async () => { if (this.me && !this.other && (await hasChanges(db))) await this.#sync().catch(() => {}) }, 3000)
   }
   async setProfile(p: Partial<Profile>) {
     this.profile = { ...this.profile, ...p }

@@ -25,10 +25,12 @@
 
 {#if ask}<AskPush state={ask} {onclose} />
 {:else}
-  <Page {title} kind={what === 'none' ? undefined : what} {onclose}>
-    {#if !e}<Tray label="What to add" options={[['eval', 'Eval'], ['reminder', 'Reminder'], ['none', 'No classes']]} value={what} onpick={(v) => (what = v)} />{/if}
+  <Page {title} icon="close" kind={what === 'none' ? 'quiet' : what} {onclose} --row="64px" --arrow="48px" --row-title="1.375rem">
+    {#snippet head()}{#if !e}<div class="pick"><Tray label="What to add" options={[['eval', 'Eval'], ['reminder', 'Reminder'], ['none', 'No classes']]} value={what} onpick={(v) => (what = v)} /></div>{/if}{/snippet}
     {#if what === 'eval'}<EvalFields {e} {day} {course} {everyone} onclose={done} />
     {:else if what === 'reminder'}<ReminderFields {e} {day} onclose={done} />
     {:else}<BreakFields b={null} {day} {onclose} />{/if}
   </Page>
 {/if}
+
+<style>.pick { margin-top: -2px; }</style>

@@ -1,5 +1,6 @@
 import { codeKey } from '../src/core/cgpa'
-import { ALERTS, nameOf, timeText, type Eval } from '../src/core/evals'
+import { addDays } from '../src/core/dates'
+import { ALERTS, OWN_ALERTS, anyTime, nameOf, timeText, type Eval } from '../src/core/evals'
 import type { Scheme } from '../src/core/scheme'
 import type { Offering } from '../src/core/timetable'
 import data from '../src/data/timetable.json'
@@ -155,8 +156,32 @@ const EXAMS: { course: string; e: Eval }[] = Object.entries(data.courses as unkn
     return [{ course: codeKey(code), e: { id: exam, exam, kind, code, title: '', date: x[0], start: x[1] ?? '', end: x[2] ?? '', place: '', note: '', link: '', seatLink: '', alerts: [] } }]
   }))
 
+/** An eval or reminder someone added for themselves goes only to their own devices, at the times they chose for it. */
+async function remindOwn(env: Env, now: number): Promise<boolean> {
+  const today = new Date(now + 330 * MIN).toISOString().slice(0, 10) // in India
+  const { results } = await env.DB.prepare("SELECT user_id, id, body FROM items WHERE kind = 'eval' AND body != '' AND body ->> 'date' BETWEEN ? AND ? AND user_id IN (SELECT user_id FROM devices)")
+    .bind(addDays(today, -1), addDays(today, 8)).all<{ user_id: string; id: string; body: string }>()
+  const due = results.flatMap((r) => {
+    const e = { ...(JSON.parse(r.body) as Eval), id: r.id }
+    if (e.exam || e.done) return [] // the course's own reminders cover the ones with `exam`
+    // With no time set, several choices can mean the same moment.
+    const times = new Map(OWN_ALERTS.filter(([m]) => e.alerts.includes(m)).map(([m, label]) => [startsAt(e) - (e.start ? m : anyTime(m)) * MIN, m === 0 ? (e.start ? 'Now' : 'Today') : m === 1440 || (!e.start && m < 1440) ? 'Tomorrow' : `In ${label}`]))
+    return [...times].filter(([at]) => at <= now && at > now - 15 * MIN).map(([at, text]) => ({ user: r.user_id, e, text, key: `${r.user_id} ${e.id} ${at}` }))
+  })
+  for (const r of due) {
+    if (await env.DB.prepare('SELECT 1 FROM reminded WHERE key = ?').bind(r.key).first()) continue
+    const devices = (await env.DB.prepare('SELECT id FROM devices WHERE user_id = ?').bind(r.user).all<{ id: number }>()).results.map((d) => d.id)
+    const note: Note = { title: nameOf(r.e), body: [r.text, timeText(r.e), r.e.place].filter(Boolean).join(', '), tag: r.e.id, url: `/?eval=${encodeURIComponent(r.e.id)}` }
+    // One that goes off right at its time still needs a while to arrive.
+    if (devices.length) await env.JOBS.send({ do: 'send', note, until: Math.max(overAt(r.e), now + 60 * MIN), devices, tries: 0 })
+    await env.DB.prepare('INSERT OR IGNORE INTO reminded (key, at) VALUES (?, ?)').bind(r.key, now).run()
+  }
+  return due.length > 0
+}
+
 /** Runs every 5 minutes. Looks back 15, so one missed run doesn't lose a reminder. */
 export async function remind(env: Env, now: number, exams = EXAMS) {
+  const own = await remindOwn(env, now)
   const { results } = await env.DB.prepare('SELECT id, course, body FROM posts WHERE deleted = 0 AND starts BETWEEN ? AND ?').bind(now - 1440 * MIN, now + 8 * 1440 * MIN).all<{ id: string; course: string; body: string }>()
   const posted = results.map((r) => ({ course: r.course, e: { ...(JSON.parse(r.body) as Eval), id: r.id } }))
   const due = [...posted, ...exams.filter((x) => Math.abs(startsAt(x.e) - now) < 9 * 1440 * MIN)].flatMap(({ course, e }) =>
@@ -168,5 +193,5 @@ export async function remind(env: Env, now: number, exams = EXAMS) {
     await tell(env, r.course, { title: nameOf(r.e), body: [r.text, timeText(r.e), r.e.place].filter(Boolean).join(', '), tag: r.e.id, url: `/?eval=${encodeURIComponent(r.e.id)}` }, overAt(r.e), r.wants)
     await env.DB.prepare('INSERT OR IGNORE INTO reminded (key, at) VALUES (?, ?)').bind(r.key, now).run()
   }
-  if (due.length) await env.DB.prepare('DELETE FROM reminded WHERE at < ?').bind(now - 30 * 1440 * MIN).run()
+  if (own || due.length) await env.DB.prepare('DELETE FROM reminded WHERE at < ?').bind(now - 30 * 1440 * MIN).run()
 }

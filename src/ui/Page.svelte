@@ -4,14 +4,14 @@
   import { page } from './motion'
   import Icon from './Icon.svelte'
   import Nav from './Nav.svelte'
-  import Toast from './Toast.svelte'
+  import Toast, { raise } from './Toast.svelte'
   /**
    * A whole screen on top of the current one. Its arrow, the phone's back button and a back swipe all close it.
    *
    * The title sits beside the arrow. With `above`, that small text does, and the title is a heading under it.
    * With `back`, the arrow says where it goes, and the title is under it, with `under` as a soft line below.
    */
-  let { title, above = '', small = false, heading = true, back = '', under = '', icon = 'back', kind, nav = false, onclose, end, head, foot, children }: {
+  let { title, above = '', small = false, heading = true, back = '', under = '', icon = 'back', bare = false, kind, nav = false, onclose, end, head, foot, children }: {
     title: string
     above?: string
     /** A 28px heading under `above`, rather than 36px. */
@@ -21,8 +21,10 @@
     back?: string
     under?: string
     icon?: 'back' | 'arrow' | 'close'
-    /** Colours the top. */
-    kind?: 'class' | 'eval' | 'reminder'
+    /** Leaves the title out of the top row, for a `head` that draws it. */
+    bare?: boolean
+    /** Colours the top. `quiet` is grey. */
+    kind?: 'class' | 'eval' | 'reminder' | 'quiet'
     /** Keeps the bottom bar, still, while the page slides. */
     nav?: boolean
     onclose: () => void
@@ -41,7 +43,7 @@
     <div class={['top', kind, back && 'named']}>
       <div class={['row wide', { arrow: icon === 'arrow' }]}>
         {#if back}<button class="back" onclick={onclose}><Icon name={icon} size={22} />{back}</button>
-        {:else}<button class="icon" aria-label={icon === 'close' ? 'Close' : 'Back'} onclick={onclose}><Icon name={icon} size={icon === 'arrow' ? 22 : 24} weight={2.2} /></button>{#if above}<p>{above}</p>{:else}<h1>{title}</h1>{/if}{/if}
+        {:else}<button class="icon" aria-label={icon === 'close' ? 'Close' : 'Back'} onclick={onclose}><Icon name={icon} size={icon === 'arrow' ? 22 : 24} weight={2.2} /></button>{#if above}<p>{above}</p>{:else if !bare}<h1>{title}</h1>{/if}{/if}
         {#if end}<div class="end">{@render end()}</div>{/if}
       </div>
       {#if back}<div class="wide"><h1 class="big">{title}</h1>{#if under}<p class="soft under">{under}</p>{/if}</div>{/if}
@@ -53,7 +55,7 @@
         {@render children()}
       </div>
     </div>
-    {#if foot}<div class={['foot', back && 'line']}><div class="wide">{@render foot()}</div></div>{/if}
+    {#if foot}<div class={['foot', back && 'line']} {@attach raise()}><div class="wide">{@render foot()}</div></div>{/if}
   </div>
   {#if nav}<Nav />{/if}
   <Toast low={!nav} />
@@ -65,8 +67,9 @@
   .panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
   .nav > .panel { inset: 0 0 var(--nav) var(--side); }
   .wide { width: 100%; max-width: 660px; margin-inline: auto; padding-inline: var(--s5); }
-  .top { flex: none; padding-top: env(safe-area-inset-top); }
-  .top:is(.class, .eval, .reminder) { --tray: var(--bg); padding-bottom: var(--s4); }
+  .top { flex: none; padding-top: env(safe-area-inset-top); transition: background-color var(--quick), color var(--quick); }
+  .quiet { background: var(--panel); }
+  .top:is(.class, .eval, .reminder, .quiet) { --tray: var(--bg); padding-bottom: var(--s4); }
   .row { height: var(--row, 60px); padding-inline: var(--s2) var(--s5); display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s1); }
   .named { padding-bottom: var(--s3); }
   .named .row { height: 54px; padding-top: 10px; }
@@ -75,12 +78,14 @@
   .row.arrow { padding-inline-start: 10px; }
   .icon { width: var(--arrow, 44px); height: 44px; }
   .row :is(h1, p) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row h1 { font-size: var(--t-title); line-height: 1.2; }
+  .row h1 { font-size: var(--row-title, var(--t-title)); line-height: 1.2; }
   .row p { font-weight: 600; }
   .back { flex: none; min-height: 44px; margin-inline-start: 12px; padding: 0; display: flex; align-items: center; gap: 6px; font-size: var(--t-button); font-weight: 700; }
   .end { flex: none; margin-inline-start: auto; }
   .body { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
   .in { padding-block: 0 calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; align-content: start; gap: var(--gap-in, var(--s5)); }
+  /* A form with its own button at the bottom fills the page, so the button stays there. */
+  .in:has(> :global(.fill)) { min-height: 100%; align-content: stretch; }
   .big { margin-top: 4px; font-size: 2.25rem; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; }
   .under { margin-top: var(--s2); font-size: var(--t-button); line-height: 1.35; }
   .foot { flex: none; padding-block: var(--s3) calc(var(--s5) + env(safe-area-inset-bottom)); }

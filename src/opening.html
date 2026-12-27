@@ -4,10 +4,21 @@
   #opening .lib-lib { --lib-ink: var(--ink, light-dark(#131313, #f4f4f0)); --lib-paper: var(--bg, light-dark(#ffffff, #0f0f0f)); width: min(350px, 90vw) !important; }
   #opening.short .lib-lib { --sp: .3; }
   #opening.drawn .lib-lib { --sp: .001; }
+  /* Back from Google: the sign-in page again, as they left it (see SignIn.svelte), and the app carries on from there. */
+  #opening.back { --top: calc(320px + env(safe-area-inset-top)); --ground: var(--ink, light-dark(#131313, #f4f4f0)); background: linear-gradient(var(--bg, light-dark(#ffffff, #0f0f0f)) var(--top), var(--ground) 0); }
+  #opening.back .lib-lib { --sp: .001; position: absolute; bottom: calc(100% - var(--top)); left: 50%; translate: -50%; width: min(100vw, 640px) !important; }
+  #opening.back :is(.lib-guide, .lib-lib > g[transform]) { display: none; }
+  #opening.back p { color: var(--bg, light-dark(#ffffff, #0f0f0f)); }
+  @media (max-height: 780px) and (max-width: 899px) { #opening.back { --top: calc(240px + env(safe-area-inset-top)); } }
+  @media (min-width: 900px) {
+    #opening.back { background: linear-gradient(to right, var(--bg, light-dark(#ffffff, #0f0f0f)) 58.333%, var(--ground) 0); }
+    #opening.back .lib-lib { inset: 50% auto auto 29.167%; translate: -50% -50%; width: min(54vw, 1000px) !important; }
+  }
   #opening p { position: absolute; inset: auto 0 calc(48px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 1rem/1.4 var(--font, system-ui, sans-serif); color: var(--ink-soft, light-dark(#5c5c5a, #a8a8a3)); }
 </style>
 <div id="opening">%LIBRARY%<p role="status"></p></div>
 <script>
-  // In full the first time, quick after that, and quick again on the way back from Google.
-  try { if (localStorage.getItem('opened')) document.getElementById('opening').className = 'short' } catch {}
+  // In full the first time and quick after that. On the way back from Google it doesn't play at all.
+  if (/[?&]signin=/.test(location.search)) document.getElementById('opening').className = 'back'
+  else try { if (localStorage.getItem('opened')) document.getElementById('opening').className = 'short' } catch {}
 </script>

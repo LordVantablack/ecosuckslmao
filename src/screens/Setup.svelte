@@ -1,13 +1,14 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { cubicOut } from 'svelte/easing'
   import { prefersReducedMotion } from 'svelte/motion'
   import { codeKey } from '../core/cgpa'
   import { niceName, readId, readMail, setupSem, ticked, usualOptions, type Option } from '../core/setup'
   import { loadCatalog, type Entry } from '../data/catalog'
   import { store } from '../data/store.svelte'
+  import { cover, lift } from '../ui/motion'
   import SetupCourses from './SetupCourses.svelte'
   import SetupYou, { type You } from './SetupYou.svelte'
+  let { arrived = false }: { arrived?: boolean } = $props()
   /** Two screens for someone new: who they are, then their courses. Nothing is saved until the end, so going back is free. */
   const today = new Date()
   const p = store.profile
@@ -51,26 +52,24 @@
   }
 
   /** Courses slide in over the first screen, which moves a little the same way. Going back undoes it. */
-  const push = (_: Element, { from }: { from: string }) => ({
-    duration: prefersReducedMotion.current ? 0 : 360, easing: cubicOut,
-    css: (_t: number, u: number) => `transform: translateX(calc(${from} * ${u}))`,
-  })
-  /** The whole of setup lifts away, with Home already underneath. */
-  function lift(_: Element) {
-    return { duration: prefersReducedMotion.current ? 0 : 420, easing: cubicOut, css: (_t: number, u: number) => `position: fixed; inset: -${y}px 0 0; z-index: 5; transform: translateY(${-u * 100}%)` }
-  }
+  const push = (el: Element, { from }: { from: number }) => ({ ...cover(el), css: (t: number, u: number) => (prefersReducedMotion.current ? `opacity: ${t}` : `translate: ${from * u}% 0`) })
+  /** True while it comes in over the sign-in page. */
+  // svelte-ignore state_referenced_locally
+  let arriving = $state(arrived && !prefersReducedMotion.current)
 </script>
 
-<div class="steps" out:lift|global>
+<div class={['steps', { arriving }]} out:lift|global={() => y}>
   {#if step === 'you'}
-    <div class="step" data-step="you" transition:push={{ from: '-25%' }}><SetupYou bind:you {mail} onnext={next} /></div>
+    <div class="step" data-step="you" transition:push={{ from: -25 }}><SetupYou bind:you {mail} {arriving} onarrived={() => (arriving = false)} onnext={next} /></div>
   {:else}
-    <div class="step" data-step="courses" transition:push={{ from: '100%' }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={finish} /></div>
+    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={finish} /></div>
   {/if}
 </div>
 
 <style>
   .steps { display: grid; overflow-x: clip; }
   .step { grid-area: 1 / 1; background: var(--bg); }
+  .arriving { position: relative; z-index: 1; height: 100dvh; overflow: clip; }
+  .arriving .step { background: none; }
   [data-step='courses'] { z-index: 1; }
 </style>
