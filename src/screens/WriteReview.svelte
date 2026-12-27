@@ -1,5 +1,6 @@
 <script lang="ts">
   import { RATES, TEXT_MAX, idOf, recentTerms, termName, type Rates } from '../core/reviews'
+  import { niceName } from '../core/setup'
   import { realName } from '../core/materials'
   import { termOf } from '../core/scheme'
   import type { CourseReviews } from '../data/reviews.svelte'
@@ -58,11 +59,11 @@
       <label>When<select id="rv-term" bind:value={f.term}><option value="">Rather not say</option>{#each terms as t}<option value={t}>{termName(t)}</option>{/each}</select></label>
     </div>
     <section><h2>Who it’s from</h2>
-      {#if r.named}<p>This shows your name and ID, <b>{store.me!.name}, {idOf(store.me!.email)}</b>. It can’t be anonymous any more, because we know it’s yours.</p>
+      {#if r.named}<p>This shows your name and ID, <b>{niceName(store.me!.name)}, {idOf(store.me!.email)}</b>. It can’t be anonymous any more, because we know it’s yours.</p>
       {:else}
         {@render pair('Who it’s from', ['Anonymous', 'My name and ID'], +f.sign, (i) => (f.sign = i === 1))}
         <div class="who">
-          {#key f.sign}<p in:fade>{#if f.sign}Everyone will see <b>{store.me!.name}, {idOf(store.me!.email)}</b>, from your BITS account. <b>You can’t make it anonymous later.</b>{:else}Your name isn’t saved, so not even the person checking it can look it up.{#if r.few}{' '}<b>Few people with this course use the app yet, so it may be easier to guess it’s you.</b>{/if} You can add your name later.{/if}</p>{/key}
+          {#key f.sign}<p in:fade>{#if f.sign}Everyone will see <b>{niceName(store.me!.name)}, {idOf(store.me!.email)}</b>, from your BITS account. <b>You can’t make it anonymous later.</b>{:else}Your name isn’t saved, so not even the person checking it can look it up.{#if r.few}{' '}<b>Few people with this course use the app yet, so it may be easier to guess it’s you.</b>{/if} You can add your name later.{/if}</p>{/key}
         </div>
       {/if}
     </section>
