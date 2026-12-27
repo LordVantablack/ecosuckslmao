@@ -2,6 +2,8 @@
 
 Grades, targets and timetable for BITS Goa. Academics only. Phone first, works offline.
 
+**Working on it, or picking it up from someone?** Start with [AGENTS.md](AGENTS.md): how the app should be, what's been decided, and what's left. Claude Code and most other coding agents read it by themselves.
+
 ## Your grades are never saved by us
 - **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
 - The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes, classes you've moved and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.

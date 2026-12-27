@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing a review: tap the choices</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#131313}a:hover{color:#131313}
+button{cursor:pointer}
+*{scrollbar-width:none}
+input::placeholder,textarea::placeholder{color:#5c5c5a;opacity:1}
+input[type=search]::-webkit-search-cancel-button{display:none}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:1310px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:#ffffff;color:#131313;font-family:Gabarito, system-ui, sans-serif;font-weight:500;font-variant-numeric:tabular-nums">
+<header style="flex:none;height:60px;padding:0 20px 0 10px;display:flex;align-items:center;gap:4px"><a href="Reviews.dc.html" aria-label="Back" style="box-sizing:border-box;border:0;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;flex:none;width:44px;height:44px;background:transparent;color:#131313;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a><span style="flex:1;font-size:17px;font-weight:600">Data Structures</span></header><main style="flex:1;min-height:0;overflow-y:auto;padding:0 20px 20px"><h1 style="margin:4px 0 0;font-size:28px;line-height:1.1;font-weight:700">Write a review</h1>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Overall</h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px"><sc-for list="{{ stars }}" as="t" hint-placeholder-count="5"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:60px;border:0;border-radius:10px;font:inherit;font-size:24px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Would you take it again?</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><sc-for list="{{ again }}" as="t" hint-placeholder-count="2"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:52px;border:0;border-radius:10px;font:inherit;font-size:17px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">What should others know?<span style="font-weight:500;color:#5c5c5a"> (optional)</span></h2><textarea aria-label="What should others know?" rows="4" placeholder="What the evals were like, what to start early" style="width:100%;box-sizing:border-box;border:2px solid #767673;border-radius:0;padding:12px;background:#ffffff;color:#131313;font:inherit;font-size:17px;line-height:1.4;resize:none"></textarea><p style="margin:4px 0 0;font-size:15px;line-height:1.35;color:#5c5c5a">Keep it about the course and the teaching, not anyone’s personal life.</p>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Grading<span style="font-weight:500;color:#5c5c5a"> (optional)</span></h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px"><sc-for list="{{ grading }}" as="t" hint-placeholder-count="5"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:48px;border:0;border-radius:10px;font:inherit;font-size:18px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div><div style="display:flex;justify-content:space-between;margin-top:4px;font-size:14px;color:#5c5c5a"><span>Harsh</span><span>Fair</span></div>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Workload<span style="font-weight:500;color:#5c5c5a"> (optional)</span></h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px"><sc-for list="{{ workload }}" as="t" hint-placeholder-count="5"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:48px;border:0;border-radius:10px;font:inherit;font-size:18px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div><div style="display:flex;justify-content:space-between;margin-top:4px;font-size:14px;color:#5c5c5a"><span>Heavy</span><span>Light</span></div>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Teaching<span style="font-weight:500;color:#5c5c5a"> (optional)</span></h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px"><sc-for list="{{ teaching }}" as="t" hint-placeholder-count="5"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:48px;border:0;border-radius:10px;font:inherit;font-size:18px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div><div style="display:flex;justify-content:space-between;margin-top:4px;font-size:14px;color:#5c5c5a"><span>Poor</span><span>Great</span></div>
+<div style="margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><label for="wp" style="display:flex;flex-direction:column;gap:6px;min-width:0;font-size:15px;font-weight:600">Taught by<select id="wp" style="width:100%;height:48px;box-sizing:border-box;border:2px solid #767673;border-radius:0;background:#ffffff;color:#131313;padding:0 10px;font:inherit;font-size:17px;font-weight:500"><option>Professor A</option></select></label><label for="ww" style="display:flex;flex-direction:column;gap:6px;min-width:0;font-size:15px;font-weight:600">When<select id="ww" style="width:100%;height:48px;box-sizing:border-box;border:2px solid #767673;border-radius:0;background:#ffffff;color:#131313;padding:0 10px;font:inherit;font-size:17px;font-weight:500"><option>Rather not say</option></select></label></div>
+<h2 style="margin:22px 0 10px;font-size:17px;font-weight:700">Who it’s from</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><sc-for list="{{ who }}" as="t" hint-placeholder-count="2"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height:52px;border:0;border-radius:10px;font:inherit;font-size:17px;font-weight:700;background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for></div>
+<sc-if value="{{ anon }}" hint-placeholder-val="{{ true }}"><p style="margin:10px 0 0;min-height:66px;font-size:16px;line-height:1.4">Your name isn’t saved, so not even the person checking it can look it up. You can add your name later.</p></sc-if>
+<sc-if value="{{ named }}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;min-height:66px;font-size:16px;line-height:1.4">Everyone will see the name and ID from your BITS account. <b>You can’t make it anonymous later.</b></p></sc-if>
+<div style="margin-top:16px"><a href="ReviewSent.dc.html" style="box-sizing:border-box;border:0;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 18px;font-size:17px;background:#131313;color:#ffffff;width:100%;">Send for checking</a></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1310}}'>
+class Component extends DCLogic {
+state = { stars: 4, again: 'Yes', grading: 0, workload: 2, teaching: 5, who: 'Anonymous' };
+renderVals() {
+const s = this.state;
+const opts = (k, xs) => xs.map((n) => ({ n, on: s[k] === n, bg: s[k] === n ? '#131313' : '#f2f2f0', fg: s[k] === n ? '#ffffff' : '#131313', pick: () => this.setState({ [k]: s[k] === n && typeof n === 'number' && k !== 'stars' ? 0 : n }) }));
+const five = [1, 2, 3, 4, 5];
+return { stars: opts('stars', five), again: opts('again', ['Yes', 'No']), grading: opts('grading', five), workload: opts('workload', five), teaching: opts('teaching', five), who: opts('who', ['Anonymous', 'My name and ID']), anon: s.who === 'Anonymous', named: s.who !== 'Anonymous' };
+}
+}
+</script>
+</body>
+</html>
