@@ -1,7 +1,7 @@
 import { exportJWK, generateKeyPair, createLocalJWKSet, SignJWT } from 'jose'
 import { startSignIn } from './auth'
 import { handle } from './index'
-import type { Env } from './http'
+import { domains, type Env } from './http'
 import { tidy } from './resources'
 import { tidySeating } from './seating'
 import { remind, run, type Job } from './notify'
@@ -17,6 +17,7 @@ const PEOPLE = {
   rep1: { name: 'First-year rep', note: 'Only once the president adds rep1@goa.bits-pilani.ac.in' },
   student: { name: 'Student', note: 'Can read, report mistakes, and add notes and papers' },
   f20259999: { name: 'ARJUN MEHTA', note: 'New here, with a mail like a real one, so setup fills in the ID' },
+  f20240321: { name: 'PILANI STUDENT', note: 'The same, with a Pilani mail' },
   outsider: { name: 'Outsider', note: 'Not a BITS account, so sign-in should be refused' },
 }
 const google = generateLater()
@@ -67,10 +68,11 @@ async function pretend(req: Request, env: Env): Promise<Response> {
   const who = String(form.get('who')) as keyof typeof PEOPLE
   if (!PEOPLE[who]) return new Response('Choose someone from the list.', { status: 400 })
   const out = who === 'outsider'
-  const email = out ? 'outsider@example.com' : `${who}@${env.ALLOWED_DOMAIN}`
+  const home = domains(env)[who === 'f20240321' ? 1 : 0] ?? 'pilani.bits-pilani.ac.in'
+  const email = out ? 'outsider@example.com' : `${who}@${home}`
   if (who === 'president') await env.DB.prepare("INSERT OR IGNORE INTO roles SELECT ?1, 'president', 'CS', 'local', ?2 WHERE NOT EXISTS (SELECT 1 FROM roles WHERE role = 'president' AND value = 'CS')").bind(email, Date.now()).run()
   const { privateKey, keys } = await google()
-  const id_token = await new SignJWT({ email, email_verified: true, name: PEOPLE[who].name, nonce: String(form.get('nonce')), ...(!out && { hd: env.ALLOWED_DOMAIN }) })
+  const id_token = await new SignJWT({ email, email_verified: true, name: PEOPLE[who].name, nonce: String(form.get('nonce')), ...(!out && { hd: home }) })
     .setProtectedHeader({ alg: 'RS256' }).setSubject(`local-${who}`).setIssuer('https://accounts.google.com').setAudience(env.GOOGLE_CLIENT_ID).setExpirationTime('5m').sign(privateKey)
   const back = new Request(new URL('/api/auth/callback', req.url), { method: 'POST', headers: { cookie: req.headers.get('cookie') ?? '' }, body: new URLSearchParams({ state: String(form.get('state')), id_token }) })
   return handle(back, env, keys)

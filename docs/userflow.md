@@ -6,7 +6,7 @@ The flow Vanta settled on 26 December 2026, with the changes since then worked i
 1. **Shared link or first page:** the app's name and what it does in a line, and a button to get started. On an iPhone, how to add it to the Home Screen.
 2. **Opening:** the library draws itself. In full the first time, about a second after that. Tap to skip.
 3. **Sign in:** the library, "Sign in to use the app", and Continue with BITS mail. With another mail, it says which one was used and asks for the Goa one.
-4. **Google's own account screen.** Only Goa BITS mails get in.
+4. **Google's own account screen.** Only Goa and Pilani mails get in, Pilani for now.
 5. **Is this you?** Optional nickname, branch (or both for a dual degree), ID worked out from the mail. It asks only for what the mail didn't tell us. **Set up later**, here and on the next step, goes straight to Home and keeps what was filled in. Home, Calendar, Academics and More then have **Finish setup**, which opens it again.
 6. **Your courses:** the usual ones for that branch and year, ticked. Untick what you're not taking, search to add electives.
 7. **Home.** Someone who signed in before skips 5 and 6. On a new phone, grades start empty.

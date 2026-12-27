@@ -14,11 +14,13 @@ export interface Env {
   /** 64 hex digits. Stamps review passes. Changing it cancels every pass already given out. */
   REVIEW_KEY: string
   GOOGLE_CLIENT_ID: string
-  /** Google Workspace domain allowed to sign in, e.g. goa.bits-pilani.ac.in */
+  /** Google Workspace domains allowed to sign in, with commas between them, e.g. goa.bits-pilani.ac.in */
   ALLOWED_DOMAIN: string
   /** Comma-separated. These people appoint presidents and can post anywhere. */
   ADMIN_EMAILS: string
 }
+
+export const domains = (env: Env) => (env.ALLOWED_DOMAIN ?? '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
 
 /** An error whose message is fit to show the student. */
 export class Fail extends Error {

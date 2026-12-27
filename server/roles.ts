@@ -4,7 +4,7 @@ import { MOST_TAKEN, ROLES, branchOf, canManage, canVolunteer, isOpen, isShared,
 import type { Profile } from '../src/core/account'
 import catalog from '../src/data/catalog.json'
 import type { User } from './auth'
-import { Fail, type Env } from './http'
+import { domains, Fail, type Env } from './http'
 import { logged } from './log'
 
 function read(x: any, env: Env, u: User, allowed = (role: Role, value: string, _email: string) => canManage(u, role, value)) {
@@ -12,7 +12,7 @@ function read(x: any, env: Env, u: User, allowed = (role: Role, value: string, _
   const role = String(x?.role) as Role
   const value = codeKey(String(x?.value ?? ''))
   if (!Object.hasOwn(ROLES, role)) throw new Fail(400, 'Choose a role.')
-  if (!/^[^@\s]+@[^@\s]+$/.test(email) || !email.endsWith('@' + env.ALLOWED_DOMAIN)) throw new Fail(400, `Use their @${env.ALLOWED_DOMAIN} email.`)
+  if (!/^[^@\s]+@[^@\s]+$/.test(email) || !domains(env).includes(email.split('@')[1]!)) throw new Fail(400, `Use their ${domains(env).map((d) => `@${d}`).join(' or ')} email.`)
   if (role === 'course' ? !branchOf(value) : !/^[A-Z]{2,5}$/.test(value)) throw new Fail(400, role === 'course' ? 'Use a course code like MATH F211.' : 'Use a branch like CS.')
   if (!allowed(role, value, email)) throw new Fail(403, 'You can’t change who does that.')
   const done = { branch: role === 'course' ? branchOf(value) : value, course: role === 'course' ? value : '', target: email, detail: `${ROLES[role].name}, ${value}` }

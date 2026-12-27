@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import { COVERED, type HeldRole, type Role } from '../src/core/roles'
-import { cookie, Fail, sha, token, type Env } from './http'
+import { cookie, domains, Fail, sha, token, type Env } from './http'
 
 export interface User { id: string; email: string; name: string; admin: boolean; roles: HeldRole[] }
 
@@ -23,7 +23,8 @@ export function startSignIn(req: Request, env: Env): Response {
   const to = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   to.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID, redirect_uri: callbackUrl(req), response_type: 'id_token', response_mode: 'form_post',
-    scope: 'openid email profile', hd: env.ALLOWED_DOMAIN, prompt: 'select_account', state, nonce,
+    // '*' lists any work or college account, since Google takes only one address here.
+    scope: 'openid email profile', hd: domains(env).length === 1 ? domains(env)[0]! : '*', prompt: 'select_account', state, nonce,
   }).toString()
   return new Response(null, { status: 302, headers: { location: to.href, 'set-cookie': flowCookie(`${state}.${nonce}`), 'cache-control': 'no-store' } })
 }
@@ -54,7 +55,7 @@ export async function finishSignIn(req: Request, env: Env, keys: JWTVerifyGetKey
   }
   if (claims.nonce !== nonce) return back('failed')
   // The hint in startSignIn can be edited by anyone. This is the check that counts.
-  if (!env.ALLOWED_DOMAIN || claims.hd !== env.ALLOWED_DOMAIN || claims.email_verified !== true || typeof claims.email !== 'string') return back('wrong-account')
+  if (!domains(env).includes(String(claims.hd ?? '').toLowerCase()) || claims.email_verified !== true || typeof claims.email !== 'string') return back('wrong-account')
 
   const email = claims.email.toLowerCase()
   const name = String(claims.name || email.split('@')[0]).slice(0, 80)

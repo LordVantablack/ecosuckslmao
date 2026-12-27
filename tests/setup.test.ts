@@ -9,7 +9,8 @@ const options = (be: string, msc: string, sem: string, taken: string[] = []) => 
 
 describe('who someone is', () => {
   it('reads the joining year and number from a BITS mail', () => {
-    expect(readMail('f20250123@goa.bits-pilani.ac.in')).toEqual({ joined: 2025, number: '0123', first: true })
+    expect(readMail('f20250123@goa.bits-pilani.ac.in')).toEqual({ joined: 2025, number: '0123', first: true, campus: 'G' })
+    expect(readMail('f20250123@pilani.bits-pilani.ac.in')?.campus).toBe('P')
     expect(readMail('h20250123@goa.bits-pilani.ac.in')?.first).toBe(false)
     expect(readMail('student@goa.bits-pilani.ac.in')).toBe(null)
   })
@@ -17,12 +18,13 @@ describe('who someone is', () => {
     expect(makeId(2025, '0123', 'A7', '')).toBe('2025A7PS0123G')
     expect(makeId(2025, '0123', 'A7', 'B3')).toBe('2025B3A70123G')
     expect(makeId(2025, '0123', '', 'B3')).toBe('2025B3PS0123G')
+    expect(makeId(2025, '0123', 'A7', '', 'P')).toBe('2025A7PS0123P')
   })
   it('reads a typed ID back, even half typed', () => {
     expect(readId('2025B3A70123G')).toEqual({ joined: 2025, be: 'A7', msc: 'B3' })
     expect(readId('2025A7PS')).toEqual({ joined: 2025, be: 'A7', msc: '' })
     expect(readId('20')).toEqual({ joined: 0, be: '', msc: '' })
-    expect([isId('2025A7PS0123G'), isId('2025A7PS0123P'), isId('2025A7PS012G')]).toEqual([true, false, false])
+    expect([isId('2025A7PS0123G'), isId('2025A7PS0123P'), isId('2025A7PS0123H'), isId('2025A7PS012G')]).toEqual([true, true, false, false])
   })
   it('offers every branch once', () => {
     expect([...BE, ...MSC].map((b) => b[0]).sort()).toEqual(BRANCHES.map((b) => b[0]).sort())

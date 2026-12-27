@@ -79,7 +79,7 @@ Then paste its Client ID here. It isn't a secret. The client secret isn't needed
 const have = json(quiet(['secret', 'list']).out)?.map((s) => s.name)
 if (!have) stop('Couldn’t read which secrets Cloudflare has. Run npm run host again.')
 const secrets = {}
-if (!have.includes('ADMIN_EMAILS')) secrets.ADMIN_EMAILS = await ask('Your BITS mail. Whoever signs in with it owns the app.', /^[^\s@,]+@goa\.bits-pilani\.ac\.in$/i, 'It has to end in @goa.bits-pilani.ac.in')
+if (!have.includes('ADMIN_EMAILS')) secrets.ADMIN_EMAILS = await ask('Your BITS mail. Whoever signs in with it owns the app.', /^[^\s@,]+@(goa|pilani)\.bits-pilani\.ac\.in$/i, 'It has to end in @goa.bits-pilani.ac.in or @pilani.bits-pilani.ac.in')
 const made = execFileSync('node', ['scripts/push-keys.mjs'], { encoding: 'utf8' })
 const key = (name) => new RegExp(`^${name} .*: +(\\S+)$`, 'm').exec(made)[1]
 // The two notification keys only work as a pair.

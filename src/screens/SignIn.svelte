@@ -65,7 +65,7 @@
       {:else}
         <h1>Sign in to use the app</h1>
         {#if wrong}
-          <div role="alert" class="wrong"><b><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 7v6M12 16.8h.01" /></svg>That isn’t a BITS Goa account</b><span>You picked a personal Gmail. Choose the one ending in @goa.bits-pilani.ac.in.</span></div>
+          <div role="alert" class="wrong"><b><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 7v6M12 16.8h.01" /></svg>That isn’t a BITS account</b><span>You picked a personal Gmail. Choose the one ending in goa.bits-pilani.ac.in or pilani.bits-pilani.ac.in.</span></div>
         {/if}
         <div class="act">
           {#if arriving}<p role="status" class="waiting">Signing you in…</p>

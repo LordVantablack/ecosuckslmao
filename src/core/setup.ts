@@ -11,10 +11,10 @@ export const branchName = (id: string) => BRANCHES.find((b) => b[0] === id)?.[1]
 export const shortName = (id: string) => [...BE, ...MSC].find((b) => b[0] === id)?.[1] ?? ''
 
 /** What a BITS mail gives away: f20250123 joined in 2025, and is number 0123. */
-export interface Mail { joined: number; number: string; /** f, or h and p for higher degrees and PhDs, whose IDs work differently */ first: boolean }
+export interface Mail { joined: number; number: string; /** f, or h and p for higher degrees and PhDs, whose IDs work differently */ first: boolean; /** the last letter of their ID: G for Goa, P for Pilani */ campus: 'G' | 'P' }
 export function readMail(email: string): Mail | null {
   const m = /^([a-z])(20\d\d)(\d{4})@/i.exec(email)
-  return m && { joined: Number(m[2]), number: m[3]!, first: m[1]!.toLowerCase() === 'f' }
+  return m && { joined: Number(m[2]), number: m[3]!, first: m[1]!.toLowerCase() === 'f', campus: /@pilani\./i.test(email) ? 'P' : 'G' }
 }
 
 /** Whether they put setup off: no courses yet, or no branch for someone who has one. Masters and PhD students have none here. */
@@ -23,8 +23,8 @@ export const unfinished = (p: { done: boolean; be: string; msc: string }, email:
 
 /** The four characters in the middle of an ID: A7PS for one degree, B3A7 for two. */
 export const branchCode = (be: string, msc: string) => (msc ? msc + (be || 'PS') : be ? `${be}PS` : '')
-export const makeId = (joined: number, number: string, be: string, msc: string) => `${joined}${branchCode(be, msc)}${number}G`
-export const isId = (id: string) => /^20\d\d[A-Z0-9]{4}\d{4}G$/.test(id)
+export const makeId = (joined: number, number: string, be: string, msc: string, campus: Mail['campus'] = 'G') => `${joined}${branchCode(be, msc)}${number}${campus}`
+export const isId = (id: string) => /^20\d\d[A-Z0-9]{4}\d{4}[GP]$/.test(id)
 /** Whatever can be read from an ID, even one that's only partly typed. */
 export function readId(id: string): { joined: number; be: string; msc: string } {
   const [a, b] = [id.slice(4, 6), id.slice(6, 8)]

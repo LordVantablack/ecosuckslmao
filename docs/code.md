@@ -51,7 +51,7 @@ When the timetable in the app has run out, `npm run server` and Docker show a ma
 Midsems and compres come from the timetable automatically. Anything added by hand is stored on the device (`src/core/evals.ts`, `src/screens/Calendar.svelte`). Adding details to a timetable exam replaces that row through its `exam` key; shared posts use the same shape.
 
 ## Server
-- Sign-in is a Google account on `ALLOWED_DOMAIN`. It lasts as long as the app is used at least once every 400 days.
+- Sign-in is a Google account on one of the domains in `ALLOWED_DOMAIN` (`wrangler.jsonc`). It lasts as long as the app is used at least once every 400 days.
 - Who can do what is all in `src/core/roles.ts`, limits included. The owner (`ADMIN_EMAILS`) does everything and picks one president per branch. A president looks after third-year courses and up, approves reviews, and picks a second-year and a first-year rep, who look after their own year. First-year reps of any branch can update first-year courses. The owner can also put someone on a single course, such as MATH F211.
 - Every change by these people goes in a change log (`server/log.ts`) that the database refuses to edit or erase. Presidents see their branch's, the owner sees all of it. It never says who wrote a review.
 - Account sync (`server/account.ts`, `src/data/account.ts`): each device sends what it changed and fetches what others did. If two devices change the same thing, the later save wins. A course with a grade or marks on a device is never removed from it by another device. `store.profile` and `store.setProfile` hold the nickname, degrees, BITS ID, joining year and whether setup is done.
@@ -120,7 +120,7 @@ The screens are `Degree`, `DegreeKind`, `CountsAs`, `MinorPick` and `Minor` in `
 ## Assumptions to check
 - The degree and minor lists are typed in from the bulletin, and nobody at Goa has checked them. Every core list adds up to the units the bulletin prints. For dual degrees, it's taken that each degree's courses are the other's open electives, and that they do a Practice School and a thesis.
 - BITS F225 and BITS K101 have no letter grade, so earlier semesters fill them in without one.
-- BITS Goa Google accounts are on `goa.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
+- Google accounts are on `goa.bits-pilani.ac.in` and `pilani.bits-pilani.ac.in`, and BITS lets them sign in to outside apps.
 - Every quiz that counts in a best-of-n is worth the same, as a percentage.
 - Classes are hidden from the first compre to the last. Holidays aren't known.
 - Hour 1 starts at 8:00 AM. A forenoon compre is 10 to 1, an afternoon one 2 to 5.

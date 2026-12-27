@@ -608,3 +608,16 @@ it('says whether it can work, for an uptime checker', async () => {
   expect(await (await send('/api/health')).json()).toEqual({ ok: true })
   env = old
 })
+
+it('lets in every domain on the list, and only those', async () => {
+  const old = env
+  env = { ...env, ALLOWED_DOMAIN: `${DOMAIN}, pilani.bits-pilani.ac.in` }
+  const pilani = { hd: 'pilani.bits-pilani.ac.in', email: 'a@pilani.bits-pilani.ac.in' }
+  expect((await signIn('a', pilani)).result).toBe('/?signin=ok')
+  expect((await signIn('b')).result).toBe('/?signin=ok')
+  for (const hd of ['hyderabad.bits-pilani.ac.in', 'bits-pilani.ac.in', '', undefined]) expect((await signIn('c', { hd })).result).toBe('/?signin=wrong-account')
+  const vanta = await user('vanta')
+  expect((await vanta('POST', 'roles', { email: pilani.email, role: 'president', value: 'CS' })).status).toBe(200)
+  expect((await vanta('POST', 'roles', { email: 'x@hyderabad.bits-pilani.ac.in', role: 'president', value: 'EEE' })).status).toBe(400)
+  env = old
+})

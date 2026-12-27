@@ -18,8 +18,8 @@ export interface ReviewBody extends Rates {
 /** Who wrote it, if they chose to say. Always from their BITS account, never typed. */
 export interface Writer { name: string; id: string }
 export interface Review extends ReviewBody { id: string; version: number; by: Writer | null }
-/** 'f20230123@goa...' is 'f20230123'. */
-export const idOf = (email: string) => email.split('@')[0]!
+/** 'f20230123@goa...' is 'f20230123'. Pilani has the same numbers, so theirs say so. */
+export const idOf = (email: string) => email.split('@')[0]! + (/@pilani\./i.test(email) ? ' (Pilani)' : '')
 export type ReviewState = 'waiting' | 'shown' | 'turned-down'
 /** Your own review, with where it has got to. */
 export interface MyReview extends Review { state: ReviewState; why: string }

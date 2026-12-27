@@ -25,6 +25,7 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 - What first-years take in their second semester. Until then setup lists the new courses for them to tap.
 - The second semester 2026-27 timetable and course lists. `docs/code.md` says how to load them.
 - One real ERP performance sheet as a PDF, with the name and ID removed. The import has only seen made-up ones. **Never commit it.**
+- Pilani mails can sign in for now (Vanta, 27 Dec), which Vanta will change later: take them out of `ALLOWED_DOMAIN` in `wrangler.jsonc` and run `npm run host`. People already signed in stay in.
 - A Cloudflare account and a Google sign-in ID, when it's time to go online. The README's "Put it online" has the steps.
 
 ## Before it goes online

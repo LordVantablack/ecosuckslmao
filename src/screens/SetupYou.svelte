@@ -18,7 +18,7 @@
   let error = $state('')
   let idEl = $state<HTMLInputElement>()
 
-  function work() { if (!you.typing && mail) you.id = code ? makeId(mail.joined, mail.number, you.be, you.msc) : '' }
+  function work() { if (!you.typing && mail) you.id = code ? makeId(mail.joined, mail.number, you.be, you.msc, mail.campus) : '' }
   function pick(k: 'be' | 'msc', id: string) {
     you[k] = you[k] === id ? '' : id
     if (you.typing && isId(you.id) && branchCode(you.be, you.msc)) you.id = you.id.slice(0, 4) + branchCode(you.be, you.msc) + you.id.slice(8)

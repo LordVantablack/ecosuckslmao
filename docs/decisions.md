@@ -23,6 +23,7 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V, 27 Dec** No filler text anywhere. Sign-in has "Sign in to use the app" and the button.
 
 ## Opening, sign-in and setup
+- **V, 27 Dec** Pilani mails can sign in too, for now. Vanta will change it later. The content stays Goa's.
 - **V** The opening is the campus library drawing itself in pen, one colour, detailed, with no lamp posts, and the app's name under it. It plays in full the first time, and in about a second after that. Tap to skip.
 - **V, 27 Dec** The full opening should be shorter and much cleaner than it was. It felt clunky. **Ours:** it now takes about 2 seconds, draws outwards from the door in one sweep, and lights the windows in the three colours. The cat and dog on its steps are gone.
 - **V** The app icon is a simpler version of the same library, with no animals.
