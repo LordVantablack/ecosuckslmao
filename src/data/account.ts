@@ -2,6 +2,7 @@ import { NEW_PROFILE, sameCourse, sameDays, sameEval, toItem, type CourseBody, t
 import type { Days } from '../core/breaks'
 import type { Eval } from '../core/evals'
 import { semRank } from '../core/semesters'
+import { taking } from '../core/taking'
 import type { Course } from '../core/types'
 import type { CgDb, Synced } from './db'
 import { call } from './remote'
@@ -12,14 +13,15 @@ import { call } from './remote'
  * `synced` holds what the account last had, so a difference from it means this device
  * changed something. Changes made here win over older ones made elsewhere. Grades and
  * marks aren't part of it: they stay with the course on this device, and a course that
- * has them is never removed from here because another device removed it.
+ * has them is never removed from here because another device removed it. A dropped
+ * course isn't sent: its W is a grade, so the account only sees that the course is gone.
  */
 const keyOf = (i: { kind: Kind; id: string }) => `${i.kind}:${i.id}`
 const hasPrivate = (c: Course) => c.grade !== null || !!c.marks || !!c.expected
 
 async function here(db: CgDb): Promise<Map<string, Item>> {
   const [courses, evals, me, breaks, ignored] = await Promise.all([db.courses.toArray(), db.evals.toArray(), db.settings.get('profile'), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])
-  const all = [...courses.map((c) => toItem('course', c.id, c)), ...evals.map((e) => toItem('eval', e.id, e)), ...breaks.map((b) => toItem('break', b.id, b)), ...ignored.map((i) => toItem('ignore', i.id, i)), me ? toItem('me', 'me', me.value as Profile) : null]
+  const all = [...courses.filter(taking).map((c) => toItem('course', c.id, c)), ...evals.map((e) => toItem('eval', e.id, e)), ...breaks.map((b) => toItem('break', b.id, b)), ...ignored.map((i) => toItem('ignore', i.id, i)), me ? toItem('me', 'me', me.value as Profile) : null]
   return new Map(all.filter((i) => i !== null).map((i) => [keyOf(i), i]))
 }
 const TABLES = (db: CgDb) => [db.courses, db.evals, db.files, db.settings, db.synced, db.ownBreaks, db.ignoredBreaks]
@@ -68,7 +70,7 @@ async function pull(db: CgDb) {
       if (item.body || !had.has(key)) continue
       const local = mine.get(key)
       if (local && JSON.stringify(local.body) !== had.get(key) && had.get(key)) { await db.synced.delete(key); continue } // changed here since, so it goes back
-      const c = local && item.kind === 'course' ? await db.courses.get(item.id) : null
+      const c = item.kind === 'course' ? await db.courses.get(item.id) : null
       if (c && hasPrivate(c)) { await db.synced.put({ key, body: '' } satisfies Synced); continue } // removed elsewhere, but its grade is only here
       await db.synced.delete(key)
       if (item.kind === 'course') await db.courses.delete(item.id)

@@ -14,12 +14,15 @@
   const spoken = (g: Grade) => OTHER.find((o) => o.grade === g)?.label ?? g.replace('-', ' minus')
   const label = $derived(c.grade ? `${name}, ${spoken(c.grade)}. Change` : c.expected ? `${name}, you expect ${spoken(c.expected)}. ${actual ? 'Add the actual grade' : 'Change'}` : actual ? `Add the grade you got in ${name}` : `Pick the grade you expect in ${name}`)
 
+  /** A grade that's already in is what a letter changes. */
+  const real = $derived(actual || c.grade !== null)
+
   /** On a laptop: arrows move, letters grade, minus adjusts. */
   function keys(e: KeyboardEvent) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     const all = [...document.querySelectorAll<HTMLElement>('[data-grade]')].filter((x) => x.offsetParent)
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
-    const now = actual ? c.grade : c.expected ?? null
+    const now = real ? c.grade : c.expected ?? null
     const letter = (g: string) => LETTERS.find((l) => l === g)
     let g: Grade | null | undefined
     if (step) all[all.indexOf(e.currentTarget as HTMLElement) + step]?.focus()
@@ -29,7 +32,7 @@
     else return
     e.preventDefault()
     if (g === undefined) return
-    if (actual) store.setGrade(c, g)
+    if (real) store.setGrade(c, g)
     else if (g === null || isLetter(g)) store.setExpected(c, g)
   }
 </script>

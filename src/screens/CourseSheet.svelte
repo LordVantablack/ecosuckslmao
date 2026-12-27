@@ -1,6 +1,7 @@
 <script lang="ts">
   import { codeKey } from '../core/cgpa'
   import { SEMESTERS, semName } from '../core/semesters'
+  import { taking } from '../core/taking'
   import type { Course } from '../core/types'
   import { validUnits } from '../data/backup'
   import { loadCatalog, search, type Entry } from '../data/catalog'
@@ -23,7 +24,7 @@
   if (!start) loadCatalog().then((l) => (all = l), () => (manual = true))
 
   const hits = $derived(search(all, q))
-  const here = $derived(new Set(store.courses.filter((c) => c.sem === into).map((c) => codeKey(c.code))))
+  const here = $derived(new Set(store.courses.filter((c) => c.sem === into && taking(c)).map((c) => codeKey(c.code))))
   const earlier = $derived(store.courses.find((c) => c.id !== start?.id && c.sem !== sem && code.trim() && codeKey(c.code) === codeKey(code)))
 
   function choose(e: Entry) {

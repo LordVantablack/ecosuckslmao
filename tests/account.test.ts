@@ -92,6 +92,35 @@ it('removing a course elsewhere never removes a grade from this device', async (
   await syncAccount(laptop); await syncAccount(phone)
   expect(await phone.courses.toArray()).toEqual([course('a', 'CS F213', { grade: 'A', units: 5 })])
 })
+it('a dropped course leaves the other devices without its W being sent, and putting it back brings it back', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.bulkPut([course('a', 'CS F213', { picks: { L: 2 } }), course('b', 'MATH F211')])
+  await syncAccount(phone); await syncAccount(laptop)
+  await phone.courses.update('a', { grade: 'W' })
+  expect(await hasChanges(phone)).toBe(true)
+  await syncAccount(phone); await syncAccount(laptop); await syncAccount(phone)
+  expect((await laptop.courses.toArray()).map((c) => c.id)).toEqual(['b'])
+  expect((await phone.courses.get('a'))!.grade).toBe('W')
+  expect(await hasChanges(phone)).toBe(false)
+  expect(JSON.stringify([(await env.DB.prepare('SELECT * FROM items').all()).results, sent])).not.toMatch(/grade|"W"/)
+  await phone.courses.update('a', { grade: null })
+  await syncAccount(phone); await syncAccount(laptop)
+  expect(await laptop.courses.get('a')).toEqual(course('a', 'CS F213', { picks: { L: 2 } }))
+})
+it('a W given on two devices, or before the first sync, stays on both', async () => {
+  const [phone, laptop] = [device(), device()]
+  await phone.courses.put(course('a', 'CS F213'))
+  await syncAccount(phone); await syncAccount(laptop)
+  await phone.courses.update('a', { grade: 'W' }); await laptop.courses.update('a', { grade: 'W' })
+  await syncAccount(phone); await syncAccount(laptop); await syncAccount(phone); await syncAccount(laptop)
+  for (const d of [phone, laptop]) { expect((await d.courses.get('a'))?.grade).toBe('W'); expect(await hasChanges(d)).toBe(false) }
+  const old = device()
+  await old.courses.bulkPut([course('x', 'EEE F111', { grade: 'W' }), course('y', 'BIO F110')])
+  await syncAccount(old); await syncAccount(laptop)
+  expect((await old.courses.get('x'))!.grade).toBe('W')
+  expect((await laptop.courses.toArray()).map((c) => c.id).sort()).toEqual(['a', 'y'])
+})
+
 it('joins the same course or eval added on two devices, and keeps its grade and photos', async () => {
   const [phone, laptop] = [device(), device()]
   await phone.courses.put(course('a', 'CS F213')); await phone.evals.put(quiz('p'))

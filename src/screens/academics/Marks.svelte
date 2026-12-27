@@ -2,6 +2,7 @@
   import { codeKey } from '../../core/cgpa'
   import { marksSoFar, one, versusClass } from '../../core/marks'
   import { semName, semRank } from '../../core/semesters'
+  import { taking } from '../../core/taking'
   import type { Course } from '../../core/types'
   import { academics } from '../../data/academics.svelte'
   import { store } from '../../data/store.svelte'
@@ -14,10 +15,10 @@
   import { gap } from './words'
   let { onopen }: { onopen: (id: string) => void } = $props()
   const sem = $derived(academics.marking)
-  const list = $derived(store.courses.filter((c) => c.sem === sem))
+  const list = $derived(store.courses.filter((c) => c.sem === sem && taking(c)))
   const next = $derived(sem === store.sem ? academics.coming(list)[0] : undefined)
   /** The last semester before this one that has courses. */
-  const older = $derived(store.courses.map((c) => c.sem).filter((s) => semRank(s) < semRank(sem)).sort((a, b) => semRank(b) - semRank(a))[0])
+  const older = $derived(store.courses.filter(taking).map((c) => c.sem).filter((s) => semRank(s) < semRank(sem)).sort((a, b) => semRank(b) - semRank(a))[0])
   function look(s: string) { academics.marking = s; scrollTo(0, 0) }
   const whose = $derived(next && list.find((c) => codeKey(c.code) === codeKey(next.code)))
   let adding = $state(false)
