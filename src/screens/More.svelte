@@ -39,7 +39,8 @@
   const now = $derived(store.courses.filter((c) => c.sem === store.sem))
   let find = $state.raw<Awaited<ReturnType<typeof loadTimetable>>['find'] | null>(null)
   loadTimetable().then((t) => (find = t.find), () => {})
-  const unpicked = $derived(now.filter((c) => { const o = find?.(c.code); return o && undecided(o, c.picks ?? {}).length }).length)
+  /** Lectures, tutorials and labs still to choose, counted as Home counts them. */
+  const unpicked = $derived(now.reduce((n, c) => { const o = find?.(c.code); return n + (o ? undecided(o, c.picks ?? {}).length : 0) }, 0))
   const courses = $derived(!now.length ? 'None yet' : `${now.length} ${now.length === 1 ? 'course' : 'courses'}${unpicked ? `, ${unpicked} ${unpicked === 1 ? 'section' : 'sections'} to pick` : ''}`)
 
   let push = $state<PushState | null>(null)

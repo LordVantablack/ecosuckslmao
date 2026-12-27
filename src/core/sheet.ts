@@ -9,9 +9,14 @@ export interface SheetCourse { sem: string; code: string; title: string; units: 
 export interface Partial { raw: string; sem: string; code: string; title: string; units: number | null }
 export interface Sheet { courses: SheetCourse[]; cgpa: number | null; unread: string[]; /** the unread rows someone can finish by picking a grade */ partial: Partial[] }
 
+/** A semester's heading, and the middle of it. */
+interface Head { sem: string; at: number }
+
 const CODE = /^([A-Z]{2,5})\s{0,3}([A-Z]\d{3}(?:[A-Z](?![A-Za-z]))?(?:-\d)?)/
 const HEADER = /(FIRST|SECOND)\s+SEMESTER\s+(\d{4})\s*-\s*\d{4}|SUMMER\s+TERM\s+(\d{4})\s*-\s*\d{4}/gi
 const TAGS = new Set(['HEL', 'DEL', 'EL', 'R', 'HUEL', 'OPEL', 'CDC'])
+/** Some courses have their grade written out. */
+const WORDS: Record<string, string> = { GOOD: 'GD', POOR: 'PR', CLEARED: 'CLR' }
 const ROW = 3
 
 /**
@@ -27,17 +32,20 @@ export function readSheet(bits: Bit[]): Sheet {
   const all = lines.map((l) => l.map((b) => b.text).join(' '))
   const cg = /CGPA\s*:?\s*(\d{1,2}(?:\.\d{1,3})?)/i.exec(all.join('\n'))
 
-  const years = [...new Set([...all.join('\n').matchAll(HEADER)].map((m) => Number(m[2] ?? m[3])))].sort()
+  // Counted from the first year on the sheet. A year taken off still counts, so later semesters keep their number.
+  const seen = [...new Set([...all.join('\n').matchAll(HEADER)].map((m) => Number(m[2] ?? m[3])))].sort()
+  // The app stops at fifth year. Someone who took longer, with a gap, has the gap closed up instead.
+  const years = seen.at(-1)! - seen[0]! < 5 ? Array.from({ length: 5 }, (_, i) => seen[0]! + i) : seen
   const unread: string[] = []
   const partial: Partial[] = []
   const courses: SheetCourse[] = []
-  let heads: { sem: string; at: number }[] = []
+  let heads: Head[] = []
 
   for (const [i, line] of lines.entries()) {
     const text = all[i]!
     if (/Pending\s+Courses/i.test(text)) break // what's left to take, not what was taken
     const found = headings(line, years)
-    if (found.length) { heads = found; continue }
+    if (found.length) { heads = under(heads, found); continue }
 
     const starts = line.flatMap((b, k) => (codeAt(line, k) ? [k] : []))
     starts.forEach((s, n) => {
@@ -47,11 +55,11 @@ export function readSheet(bits: Bit[]): Sheet {
       const code = `${m[1]} ${m[2]}`
       const rest = raw.slice(m[0].length).trim()
       // name, units, then maybe a grade and a tag
-      const r = /^(.*?)\s*(\d{1,2}(?:\.\d{1,2})?)((?:\s+[A-Z]{1,4}-?)*)$/.exec(rest)
+      const r = /^(.*?)\s*(\d{1,2}(?:\.\d{1,2})?)((?:\s+(?:[A-Z]{1,4}-?|Good|Poor|Cleared|CLEARED))*)$/.exec(rest)
       const head = headFor(heads, piece[0]!.x)
       const lost = (title: string, units: number | null) => { unread.push(raw); if (head) partial.push({ raw, sem: head, code, title, units }) }
       if (!r || !head) return lost(rest, null)
-      const tail = r[3]!.trim().split(/\s+/).filter(Boolean)
+      const tail = r[3]!.trim().split(/\s+/).filter(Boolean).map((t) => WORDS[t.toUpperCase()] ?? t)
       const marks = tail.filter((t) => !TAGS.has(t))
       const grade = marks[0] === undefined ? null : isGrade(marks[0]) ? marks[0] : undefined
       if (grade === undefined || marks.length > 1) return lost(r[1]!.trim(), Number(r[2]))
@@ -103,7 +111,18 @@ function headings(line: Bit[], years: number[]) {
   })
 }
 
+const COLUMN = 80
+/**
+ * The headings in force after a row of them. A heading on its own only takes over its own column, since the table
+ * beside it can be longer. One between two columns is over the whole page.
+ */
+function under(old: Head[], found: Head[]): Head[] {
+  const rest = old.filter((h) => Math.abs(h.at - found[0]!.at) > COLUMN)
+  if (found.length > 1 || (old.length > 1 && rest.length === old.length)) return found
+  return [...rest, ...found].sort((a, b) => a.at - b.at)
+}
+
 /** Headings are centred over their table, so take the first one whose middle is right of the code. */
-function headFor(heads: { sem: string; at: number }[], x: number) {
+function headFor(heads: Head[], x: number) {
   return (heads.find((h) => h.at > x) ?? heads.at(-1))?.sem
 }

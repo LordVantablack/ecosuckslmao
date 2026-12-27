@@ -1,4 +1,4 @@
-Course names, units and class timings come from three open source projects, all under the MIT License. PDF reading is by PDF.js, from Mozilla, under the Apache License 2.0.
+Course names, units and class timings come from three open source projects, all under the MIT License. Some course names and units come from Pointer, under the PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0). PDF reading is by PDF.js, from Mozilla, under the Apache License 2.0.
 
 == Tabulr (github.com/RCR0101/tabulr) ==
 MIT License
@@ -163,3 +163,7 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+== Pointer (github.com/e-iotapi/Pointer) ==
+Required Notice: Copyright (c) 2026 Siddharth Mishra (https://github.com/e-iotapi/Pointer)
+Licensed under the PolyForm Noncommercial License 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0
