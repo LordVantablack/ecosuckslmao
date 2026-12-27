@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity'
   import type { Break } from '../core/breaks'
   import { TYPES, VIEWS, flip, heading, shownIn, step, type Item, type Source, type Type, type View } from '../core/calendar'
   import { say, weekOf } from '../core/dates'
@@ -28,8 +29,12 @@
   let seen = $state(cal.now.date)
   const source = $derived<Source>({ ...cal.source, shown: shownIn(prefs) })
 
+  const wide = new MediaQuery('min-width: 900px')
   let looking = $state<string | null>(null)
-  $effect(() => { if (store.link?.eval) { looking = store.link.eval; store.link = null } })
+  /** Where they clicked. On a laptop, an eval opens beside it. */
+  let hit: DOMRect | null = null
+  let by = $state.raw<DOMRect | null>(null)
+  $effect(() => { if (store.link?.eval) { by = null; looking = store.link.eval; store.link = null } })
   const current = $derived(cal.evals.find((e) => e.id === looking))
   let form = $state.raw<{ e: Eval | null; course?: string } | null>(null)
   let lesson = $state.raw<{ b: Block; date: string } | null>(null)
@@ -51,7 +56,7 @@
   function look(v: View) { store.setCalendar({ ...prefs, view: v }); sheet = false }
   function move(n: number) { if (view !== 'schedule') at = step(view, at, n) }
   function day(d: string) { at = d; if (view !== 'day') look('day') }
-  function openItem(i: Item, date: string) { if (i.type === 'class') lesson = { b: i.block, date }; else looking = i.id }
+  function openItem(i: Item, date: string) { if (i.type === 'class') lesson = { b: i.block, date }; else { by = wide.current ? hit : null; looking = i.id } }
   function keys(e: KeyboardEvent) {
     if (busy || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || (e.target as Element).closest('input, textarea, select')) return
     if (e.key === 'ArrowLeft') move(-1)
@@ -61,13 +66,14 @@
 </script>
 
 <svelte:window onkeydown={keys} />
-<section class="cal">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<section class="cal" onclickcapture={(e) => (hit = (e.target as Element).closest('button')?.getBoundingClientRect() ?? null)}>
   <header>
     <h1><span class="phone">{title}</span><span class="laptop">{long}</span></h1>
     {#if view !== 'schedule'}<div class="arrows"><button aria-label="Earlier" onclick={() => move(-1)}><Icon name="back" /></button><button aria-label="Later" onclick={() => move(1)}><Icon name="next" /></button></div>{/if}
-    {#if away}<button class="btn plain" onclick={() => (at = today)}>Today</button>{/if}
+    {#if away || (wide.current && view !== 'schedule')}<button class="btn plain" onclick={() => (at = today)}>Today</button>{/if}
     <button class="btn view phone" aria-label="Change view, now {VIEWS[view]}" onclick={() => (sheet = true)}>{VIEWS[view]}<Icon name="down" size={20} weight={2.4} /></button>
-    <div class="laptop views"><Tray label="View" options={Object.entries(VIEWS) as [View, string][]} value={view} onpick={look} /></div>
+    <div class="laptop views"><Tray fit label="View" options={Object.entries(VIEWS) as [View, string][]} value={view} onpick={look} /></div>
     <button class="btn main laptop add" onclick={() => (form = { e: null })}><Icon name="plus" size={22} weight={2.4} />Add</button>
   </header>
   {#if cal.failed}<p class="note error" role="alert"><Icon name="alert" /><span>The timetable didn’t load. Reopen the app to try again.</span></p>
@@ -86,7 +92,7 @@
 </section>
 
 {#if sheet}<ViewMenu {view} onpick={look} onclose={() => (sheet = false)} />{/if}
-{#if current && !form}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(e) => { form = { e } }} />{/if}
+{#if current && !form}<EvalSheet e={current} {by} onclose={() => (looking = null)} onedit={(e) => { form = { e } }} />{/if}
 {#if form}<EvalForm e={form.e} course={form.course} day={view === 'day' && at > today ? at : ''} onclose={() => (form = null)} />{/if}
 {#if lesson}<ClassSheet b={lesson.b} date={lesson.date} onadd={() => { form = { e: null, course: lesson!.b.code }; lesson = null }} onsections={() => { sections = { only: lesson!.b.id }; lesson = null }} onclose={() => (lesson = null)} />{/if}
 {#if off}<BreakSheet b={off} onclose={() => (off = null)} />{/if}
@@ -103,6 +109,13 @@
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }
   @media not (min-width: 900px) { .laptop { display: none; } /* swiping does this, and these are for anyone who can't */ .arrows:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (min-width: 900px) {
-    .phone { display: none; } .cal { height: calc(100dvh - var(--s4) - var(--s6)); margin-inline: 0; } header { min-height: 64px; padding: 0; } h1 { flex: none; margin-inline-end: var(--s3); } .views { width: 440px; margin-inline-start: auto; } .add { display: flex; align-items: center; gap: var(--s2); margin-inline-start: var(--s2); padding-inline: 14px 18px; } .note { margin-inline: 0; } footer { height: 52px; padding: 0; gap: var(--s5); }
+    :global(body main:has(.cal)) { padding: 0; } :global(body main:has(.cal) > div) { max-width: none; }
+    .phone { display: none; } .cal { position: relative; height: 100dvh; margin: 0; overflow: visible; }
+    header { min-height: 72px; padding: 0 var(--s4) 0 24px; gap: 6px; } h1 { flex: none; margin-inline-end: 10px; font-size: 1.5rem; } header .plain { padding-inline: 14px; }
+    .arrows { gap: 6px; } .views { margin-inline-start: auto; } .views :global(button) { min-height: 40px; padding-inline: 13px; }
+    header .add { min-height: 48px; display: flex; align-items: center; gap: var(--s2); margin-inline-start: 10px; padding-inline: 14px 18px; } .note { margin-inline: 24px var(--s4); }
+    /* The switches sit at the bottom of the left column. */
+    footer { position: absolute; z-index: 2; left: calc(-1 * var(--side)); bottom: 28px; width: calc(var(--side) - 1px); height: auto; padding: 0 28px; flex-direction: column; align-items: flex-start; gap: 9px; border: 0; }
+    :global(body:has(.cal) .toast:not(.low)) { inset-block-end: var(--s3); }
   }
 </style>

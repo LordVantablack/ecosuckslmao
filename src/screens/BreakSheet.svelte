@@ -23,7 +23,7 @@
 
 {#if editing && record}<BreakForm b={record} everyone={b.everyone} {onclose} />
 {:else}
-  <Sheet title={breakLabel(b)} {onclose}>
+  <Sheet title={breakLabel(b)} {onclose} --title="var(--t-main)" --gap-in="4px" --bottom="20px">
     <div>
       <p>{range(b.first, b.last)}</p>
       <p class="soft">{b.everyone ? 'Set for everyone in Goa.' : 'Only on your calendar.'} {back ? `Your classes come back on ${long(back)}. ` : ''}Evals and reminders stay where they are.</p>
@@ -38,5 +38,5 @@
 
 <style>
   .soft { margin-top: 14px; font-size: 1rem; line-height: 1.4; }
-  .acts { margin-top: var(--s1); display: grid; gap: var(--s2); } .btn { min-height: 52px; }
+  .acts { margin-top: var(--s4); display: grid; gap: var(--s2); } .btn { min-height: 52px; font-size: var(--t-body); }
 </style>

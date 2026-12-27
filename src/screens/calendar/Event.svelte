@@ -17,15 +17,15 @@
   const time = $derived(b ? spanText(item.from!, item.to) : evalTime(e!))
   const none = $derived(e?.kind === 'Reminder' ? 'Any time' : place ? 'Time not out yet' : 'Time and room not out yet')
   const sub = $derived([
-    ...(size === 'line' ? [b && CLASS_WORDS[b.kind], e?.kind === 'Reminder' ? 'Your reminder' : time || none] : size === 'tight' ? [start, place] : [long ? time : start || none, b && b.kind !== 'L' && CLASS_WORDS[b.kind].toLowerCase()]),
-    b?.clash && 'clashes with another class', e && moved(e)?.toLowerCase(),
+    ...(size === 'line' ? [b && CLASS_WORDS[b.kind], e?.kind === 'Reminder' ? 'Your reminder' : time || none] : size === 'tight' ? [start, !(was && was !== place) && place] : [long ? time : start || none, b && b.kind !== 'L' && CLASS_WORDS[b.kind].toLowerCase()]),
+    b?.clash && 'clashes with another class', e && !(size === 'tight' && was) && moved(e)?.toLowerCase(),
   ].filter(Boolean).join(', '))
 </script>
 
 {#snippet room()}{#if was && was !== place}<s>{was}</s>{' '}{/if}{place}{/snippet}
 
 {#if size === 'row' || size === 'line' || size === 'tight'}
-  <span class={['main', size]}><b>{name}</b><span class="sub">{sub}</span></span>
+  <span class={['main', size]}><b>{name}</b><span class="sub">{sub}</span>{#if size === 'tight' && was && was !== place}<b>{@render room()}</b>{/if}</span>
   {#if size !== 'tight'}<b class={['room', size]}>{@render room()}</b>{/if}
 {:else}
   {#if size === 'week'}
@@ -36,7 +36,7 @@
 
 <style>
   .main, .sub { display: block; } .main { flex: 1; }
-  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-note); line-height: 1.24rem; } .line .sub, .tight .sub { line-height: 1.35rem; }
+  .main b { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; } .sub { font-size: var(--t-note); line-height: 1.24rem; } .line .sub, .tight .sub { line-height: 1.35rem; } .tight { margin-inline-end: -8px; }
   .room { flex: none; max-width: 45%; font-size: 1.0625rem; text-align: end; }
   .line b, .tight b, .room.line { font-size: 1.125rem; }
   s { font-weight: 500; }

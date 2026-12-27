@@ -3,7 +3,7 @@
   import { CLASS_WORDS, classesOn, evalTime, fullName, kindWord, moved } from '../core/calendar'
   import { codeKey } from '../core/cgpa'
   import { addDays, say } from '../core/dates'
-  import { calendarFile, googleLink, isPast, timeText, type Eval } from '../core/evals'
+  import { OWN_ALERTS, calendarFile, googleLink, isPast, timeText, type Eval } from '../core/evals'
   import { startOf } from '../core/timetable'
   import { canPost } from '../core/roles'
   import { seatingKey, type Seating } from '../core/seating'
@@ -17,16 +17,19 @@
   import { store } from '../data/store.svelte'
   import { cal } from '../data/week.svelte'
   import type { IconName } from '../ui/Icon.svelte'
+  import Icon from '../ui/Icon.svelte'
   import Page from '../ui/Page.svelte'
+  import Popover from '../ui/Popover.svelte'
   import { grow } from '../ui/motion'
   import Alerts from './calendar/Alerts.svelte'
   import AddSeating from './calendar/AddSeating.svelte'
   import Row from './calendar/Row.svelte'
   import SeatingPage from './calendar/SeatingPage.svelte'
   import { ago } from './calendar/ago'
-  /** Everything about one eval or reminder. */
-  let { e, onclose, onedit }: { e: Eval; onclose: () => void; onedit: (e: Eval) => void } = $props()
+  /** Everything about one eval or reminder. With `by`, where it was clicked, it starts as a small panel beside it. */
+  let { e, by = null, onclose, onedit }: { e: Eval; by?: DOMRect | null; onclose: () => void; onedit: (e: Eval) => void } = $props()
 
+  let full = $state(untrack(() => !by))
   const personal = $derived(e.kind === 'Reminder')
   const shared = $derived(isShared(e) ? store.shared.find((x) => x.id === e.id) : undefined)
   const poster = $derived(!!shared && !!store.me && canPost(store.me, codeKey(e.code)))
@@ -84,15 +87,19 @@
   $effect(() => { if (key && !over) seatingOf(key).then((l) => (plans = l), () => (offline = true)) })
   const seatLine = $derived(offline ? 'Connect to the internet to see them' : !plans ? 'Looking…' : plans.length ? `${plans.length} seating ${plans.length === 1 ? 'plan' : 'plans'}, newest ${ago(Math.max(...plans.map((s) => s.at)))}` : 'Add one if you have it')
 
+  const seatShort = $derived(plans?.length ? `${plans.length} ${plans.length === 1 ? 'plan' : 'plans'}, newest from ${ago(Math.max(...plans.map((s) => s.at))).split(' ').slice(0, plans.some((s) => s.at > Date.now() - 172800000) ? 1 : 2).join(' ')}` : seatLine)
+
   /** Only an eval of your own has its own times. The rest go out to the whole course by one choice. */
   const mine = $derived(!shared && !e.exam)
   let picked = $state(false)
+  const remind = $derived.by(() => { const l = OWN_ALERTS.filter(([m]) => (mine ? e.alerts : store.alerts).includes(m)); return l.length ? `Reminders ${l.map(([m, t]) => (m ? t : t.toLowerCase())).join(' and ')}${l.at(-1)![0] ? ' before' : ''}` : 'No reminders' })
   function alerts(l: number[]) {
     picked = true
     if (mine) return void store.putEval({ ...e, alerts: l })
     void store.setAlerts(l)
     if (store.me) refresh(store.me.pushKey, store.codes, l).catch(() => {})
   }
+  function score() { store.link = { marks: e.code }; onclose(); nav.go('academics') }
   function done() {
     const { done: _, ...rest } = e
     const it = e // closing takes the prop away
@@ -111,20 +118,41 @@
   </section>{/if}
 {/snippet}
 
+{#snippet when()}<span>{#if over}{e.done ? 'Done' : 'Finished'}{:else}{#if was && before && before !== time}<s>{before}</s>{' '}{/if}{time}{/if}</span>{#if !over}<span class="room">{#if was?.place && was.place !== e.place}<s>{was.place}</s>{' '}{/if}{e.place}</span>{/if}{/snippet}
+{#snippet changes()}
+  {#if was && was.date !== e.date && !over}<p class="moved">It was on {day(was.date)}.</p>{/if}
+  {#if change && !over}<p class="moved"><span class="changed">{change}{shared ? ` ${ago(shared.at, true)}` : ''}</span></p>{/if}
+{/snippet}
 {#snippet head()}
   <div class="hero">
     <p class="day">{over && !e.done ? `Was on ${day(e.date)}` : `${near}${day(e.date)}`}</p>
     <h1>{name}</h1>
-    <p class="big"><span>{#if over}{e.done ? 'Done' : 'Finished'}{:else}{#if was && before && before !== time}<s>{before}</s>{' '}{/if}{time}{/if}</span>{#if !over}<span class="room">{#if was?.place && was.place !== e.place}<s>{was.place}</s>{' '}{/if}{e.place}</span>{/if}</p>
-    {#if was && was.date !== e.date && !over}<p class="moved">It was on {day(was.date)}.</p>{/if}
-    {#if change && !over}<p class="moved"><span class="changed">{change}{shared ? ` ${ago(shared.at, true)}` : ''}</span></p>{/if}
+    <p class="big">{@render when()}</p>
+    {@render changes()}
   </div>
 {/snippet}
 {#snippet end()}<button class="edit" onclick={() => onedit(shared && !poster ? mineOf() : (shared ?? e))}>Edit</button>{/snippet}
 
+{#if by && !full}
+<Popover label={name} {by} {onclose}>
+  <div class={['peek', over ? 'quiet' : personal ? 'reminder' : 'eval']}>
+    <div class="top"><p>{over && !e.done ? `Was on ${day(e.date)}` : `${near}${day(e.date)}`}</p><button aria-label="Close" onclick={onclose}><Icon name="close" size={22} /></button></div>
+    <h1>{name}</h1>
+    <p class="big">{@render when()}</p>
+    {@render changes()}
+  </div>
+  <div class="brief">
+    {#if over && !personal}{@render row('plus', 'Add your score', 'It never leaves this device', score)}
+    {:else if key}{@render row('seat', plans?.length ? 'Find your seat' : 'No seating plan yet', seatShort, seat, plans && !plans.length ? 'plus' : 'next')}{/if}
+    {#if e.note}<p class="note">{e.note}</p>{/if}
+    <p class="soft last"><span>{over ? '' : remind}</span><button onclick={() => (full = true)}>More</button></p>
+    {#if personal}<button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button>{/if}
+  </div>
+</Popover>
+{:else}
 <Page title={name} icon="close" bare kind={over ? 'quiet' : personal ? 'reminder' : 'eval'} {end} {head} {onclose} --row="64px" --arrow="48px">
   <div class="body fill">
-    {#if over && !personal}{@render row('plus', 'Add your score', 'Goes in Marks. It never leaves this phone', () => { store.link = { marks: e.code }; onclose(); nav.go('academics') }, 'next', true)}
+    {#if over && !personal}{@render row('plus', 'Add your score', 'Goes in Marks. It never leaves this phone', score, 'next', true)}
     {:else if key && !bare}{@render row('seat', plans?.length ? 'Find your seat' : 'No seating plan yet', seatLine, seat, plans && !plans.length ? 'plus' : 'next', !!plans?.length)}{/if}
     {#if e.note}<section><h2>{personal ? 'Notes' : 'Syllabus'}</h2>{#if own?.note && shared && own.note !== shared.note}{#if shared.note}<p class="note">{shared.note}</p>{/if}<p class="note"><b>Your own note:</b> {own.note}</p>{:else}<p class="note">{e.note}</p>{/if}</section>{/if}
     {@render attached('notice', 'Notice', e.link)}
@@ -151,6 +179,7 @@
     {#if personal}<div class="foot"><button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button></div>{/if}
   </div>
 </Page>
+{/if}
 {#if seats === 'list' && key && plans}<SeatingPage of={key} {name} {course} bind:list={plans} onclose={() => (seats = null)} />
 {:else if seats === 'add' && key}<AddSeating of={key} {name} {course} onadd={(l) => { plans = l; seats = 'list' }} onclose={() => (seats = null)} />{/if}
 
@@ -166,4 +195,9 @@
   .stack { margin-top: var(--s4); gap: var(--s2); } .two { margin-top: var(--s5); display: flex; gap: var(--s2); } .two > * { flex: 1 1 0; padding-inline: var(--s2); display: grid; place-items: center; text-align: center; text-decoration: none; color: var(--ink); font-size: 1rem; }
   .by { margin-top: var(--s5); font-size: 0.9375rem; line-height: 1.4; } .by button { padding: 10px 0; margin: -10px 0; font-weight: 700; color: var(--ink); text-decoration: underline; }
   .foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); } .foot .main { min-height: 56px; font-size: 1.125rem; }
+  .peek { padding: 14px var(--s4) var(--s4); } .peek.quiet { background: var(--panel); }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; } .top button { flex: none; width: 32px; height: 32px; margin: -4px -6px -4px 0; padding: 0; display: grid; place-items: center; }
+  .peek h1 { font-size: 1.625rem; line-height: 1.08; letter-spacing: 0; } .peek .big { margin-top: 14px; font-size: 1.25rem; line-height: 1.2; }
+  .brief { padding: 0 var(--s4) 14px; display: grid; } .brief .note { margin-top: var(--s3); font-size: 1rem; }
+  .last { margin-top: 10px; display: flex; justify-content: space-between; gap: var(--s3); font-size: 0.9375rem; line-height: 1.2; } .last button { padding: 10px 0 10px var(--s3); margin: -10px 0; font-weight: 700; color: var(--ink); text-decoration: underline; } .brief .main { margin-top: var(--s4); }
 </style>

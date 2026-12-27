@@ -76,7 +76,7 @@
   }
   let extra = $state('')
   /** typing the code of a course they look after but don't take */
-  let finding = $state(everyone && !codes.length)
+  let finding = $state(false)
   /** Posting shows the time as one line once it's picked, to leave room for what everyone will see. */
   let timing = $state(false)
   // svelte-ignore state_referenced_locally
@@ -119,6 +119,7 @@
   }
 </script>
 
+{#snippet finder()}<input id="ev-find" aria-label="The course’s code" list="ev-courses" bind:value={() => search, find} autocomplete="off" autocapitalize="characters" placeholder="CS F111" /><datalist id="ev-courses">{#each looksAfter as c}<option value={c}>{cal.titleOf(c)}</option>{/each}</datalist>{/snippet}
 {#snippet picker(role: 'notice' | 'seating', label: string)}
   <div class="stack">
     {#each files.filter((x) => x.role === role) as x (x.id)}<div class="file" transition:grow><Icon name={x.blob.type === 'application/pdf' ? 'doc' : 'photo'} /><span>{x.name}</span><button type="button" class="btn" onclick={() => drop(x)}>Remove</button></div>{/each}
@@ -130,9 +131,9 @@
   {#if couldShare}<fieldset><legend>Who sees it?</legend><Tray label="Who sees it?" options={[['me', 'Just me'], ['all', 'Everyone']]} value={share ? 'all' : 'me'} onpick={(v) => (share = v === 'all')} />
     {#if share && f.code && !mayShare}<p class="small soft" transition:grow>You can’t post for {cal.titleOf(f.code)}, so only you will see it.</p>{/if}</fieldset>{/if}
   <fieldset><legend>Course</legend>
-    {#if codes.length || extra}<div class="chips">{#each extra ? [...codes, extra] : codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} disabled={!!start?.exam && f.code !== c} onclick={() => choose(c)}>{cal.titleOf(c)}</button>{/each}{#if share && looksAfter.length && !start?.exam}<button type="button" class="btn" aria-pressed={finding} onclick={() => (finding = !finding)}>Other</button>{/if}</div>
+    {#if codes.length || extra}<div class="chips">{#each extra ? [...codes, extra] : codes as c (c)}<button type="button" class="btn" aria-pressed={f.code === c} disabled={!!start?.exam && f.code !== c} onclick={() => choose(c)}>{cal.titleOf(c)}</button>{/each}</div>
     {:else if !share}<p class="soft">Add this semester’s courses in Academics first.</p>{/if}
-    {#if share && finding && !start?.exam}<div transition:grow><label>Its code<input id="ev-find" list="ev-courses" bind:value={() => search, find} autocomplete="off" autocapitalize="characters" placeholder="CS F111" /></label><datalist id="ev-courses">{#each looksAfter as c}<option value={c}>{cal.titleOf(c)}</option>{/each}</datalist></div>{/if}
+    {#if share && !codes.length && !extra}{@render finder()}{/if}
   </fieldset>
   <fieldset><legend>Type</legend>
     <div class="chips">
@@ -160,6 +161,7 @@
     {#if sharing && !posted && f.code && f.date}
       <fieldset class="will" transition:grow><legend>What they’ll see</legend><div class="block eval see"><span><b>{cal.titleOf(f.code)} {(f.title || kindWord(f.kind)).toLowerCase()}</b><span>{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}</span></span><b>{f.place}</b></div></fieldset>
     {/if}
+    {#if share && looksAfter.length && codes.length && !start?.exam}<Extra icon="search" title="Another course" sub="Any you look after but don’t take" bind:open={finding}>{@render finder()}</Extra>{/if}
     <Extra icon="book" title="Name" sub={f.title || `Optional, such as ${kindWord(f.kind)} 2`} filled={!!f.title} bind:open={rows.title}><input id="ev-title" aria-label="Name" bind:value={f.title} maxlength="120" autocomplete="off" placeholder="{kindWord(f.kind)} 2" /></Extra>
     <Extra icon="photo" title="Notice or seating plan" sub={extras || 'Optional'} filled={!!extras} bind:open={more}>
       <label>Link to the notice<input id="ev-link" type="text" inputmode="url" bind:value={f.link} autocomplete="off" autocapitalize="none" /></label>
