@@ -78,7 +78,8 @@ export function show({ points, units }: Tally): string {
 }
 
 /** The 2026 curriculum (codes like "CS U101") counts credit hours; older ones count units. */
+export const inHours = (code: string) => /^[A-Z]+U\d/.test(codeKey(code))
 export function mixesUnitsAndHours(courses: Course[]): boolean {
-  const revised = courses.filter((c) => /^[A-Z]+U\d/.test(codeKey(c.code))).length
+  const revised = courses.filter((c) => inHours(c.code)).length
   return revised > 0 && revised < courses.length
 }

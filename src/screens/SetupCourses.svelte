@@ -7,19 +7,20 @@
 
 <script lang="ts">
   import { flip as move } from 'svelte/animate'
+  import { inHours as isNew } from '../core/cgpa'
   import { nowParts } from '../core/evals'
   import { isOut, waiting } from '../core/home'
+  import { MOST_UNITS, loadOf, loadText, tooMany } from '../core/load'
   import { branchName, flip, nth, suggested, type Option } from '../core/setup'
   import { search, type Entry } from '../data/catalog'
   import { term } from '../data/term.svelte'
+  import Icon from '../ui/Icon.svelte'
   import Mark from '../ui/Mark.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
   let { options = $bindable(), added = $bindable(), all, you, sem, filled = false, onback, none = 'No courses this semester', done = 'Finish and go to Home', onnext, onlater }: {
     options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** their earlier semesters are about to be filled in */ filled?: boolean; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>; /** leaves the courses for another time */ onlater?: () => Promise<void>
   } = $props()
-  /** Courses of the 2026 curriculum count credit hours instead of units. */
-  const isNew = (code: string) => / U\d/.test(code)
   let q = $state('')
   let busy = $state(false)
   let nudge = $state(false)
@@ -37,11 +38,16 @@
   const unset = $derived(chosen.filter((o) => o.units === null))
   /** Once the timetable is out, their sections are the next thing the app needs. */
   const choose = $derived(isOut(term.name, term.until, sem, nowParts().date) && !!waiting(chosen.flatMap((c) => { const o = term.find(c.code); return o ? [{ id: c.code, code: c.code, offering: o, picks: {} }] : [] })).length)
-  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? none : choose ? 'Next: choose your sections' : done)
+  /** The usual lists for some dual degrees are too long to register for, and so can an added course's units be. */
+  const over = $derived(Math.max(0, loadOf(chosen) - MOST_UNITS))
+  const word = $derived(over ? `Remove ${over} ${over === 1 ? 'unit' : 'units'} to go on` : unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? none : choose ? 'Next: choose your sections' : done)
 
   function tap(o: Option) {
-    if (known.has(o.code)) options = flip(options, o.code)
-    else added = added.some((a) => a.code === o.code) ? added.filter((a) => a.code !== o.code) : [...added, { ...o, on: true }]
+    const mine = known.has(o.code) ? flip(options, o.code) : options
+    const others = known.has(o.code) ? added : added.some((a) => a.code === o.code) ? added.filter((a) => a.code !== o.code) : [...added, { ...o, on: true }]
+    error = tooMany(chosen, [...mine, ...others].filter((x) => x.on), o.title)
+    if (error) return
+    options = mine; added = others
   }
   function setUnits(code: string, units: number) {
     const put = (l: Option[]) => l.map((o) => (o.code === code ? { ...o, units } : o))
@@ -53,6 +59,7 @@
   }
   async function next() {
     if (busy) return
+    if (over) return void (error = `That’s ${loadOf(chosen)} units. BITS allows ${MOST_UNITS} a semester. Tap a course to remove it.`)
     if (unset.length) {
       q = ''
       nudge = false
@@ -68,7 +75,7 @@
   <button class="course flat" aria-pressed={o.on} onclick={() => tap(o)}>
     <Mark code={o.code} as={pattern(o.code)} />
     <span class="what"><b>{o.title}</b><span class="soft">{o.code}{o.or.length && !usual.includes(o) ? `, instead of ${o.or.join(' or ')}` : ''}</span></span>
-    <span class={['state', { on: o.on }]}>{o.on ? 'Added' : 'Add'}</span>
+    <span class={['state', { on: o.on }]}>{#if o.on}Added<Icon name="close" size={14} weight={2.6} />{:else}Add{/if}</span>
   </button>
   {#if o.on && [...options, ...added].some((x) => x.code === o.code && x.units === null)}
     <div class={['ask', { nudge }]} transition:grow role="group" aria-label="{isNew(o.code) ? 'Credit hours' : 'Units'} for {o.title}"><span>{isNew(o.code) ? 'Credit hours?' : 'Units?'}</span>{#each isNew(o.code) ? [3, 6, 7, 9, 10, 12] : [1, 2, 3, 4, 5] as u}<button class="unit" onclick={() => setUnits(o.code, u)}>{u}</button>{/each}</div>
@@ -92,7 +99,7 @@
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
     <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:fade>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
-  <footer>{#if error}<p role="alert">{error}</p>{/if}<button class={['btn main go', { not: unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button>{#if onlater}<button class="later" onclick={wait}>Set up later</button>{/if}</footer>
+  <footer>{#if error}<p role="alert">{error}</p>{:else if chosen.length && loadText(chosen)}<p class="soft">{loadText(chosen)}</p>{/if}<button class={['btn main go', { not: over || unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button>{#if onlater}<button class="later" onclick={wait}>Set up later</button>{/if}</footer>
 </div>
 
 <style>
@@ -110,7 +117,7 @@
   .what { flex: 1; }
   .what b { display: block; font-size: 1.125rem; line-height: 1.15; font-weight: 700; }
   .what .soft { display: block; margin-top: 2px; font-size: 0.875rem; line-height: 17px; }
-  .state { transition: background-color var(--quick), color var(--quick); flex: none; min-width: 72px; height: 36px; padding: 0 10px; border-radius: var(--r-button); display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 700; background: var(--panel); }
+  .state { transition: background-color var(--quick), color var(--quick); flex: none; min-width: 88px; height: 36px; padding: 0 10px; gap: 4px; border-radius: var(--r-button); display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 700; background: var(--panel); }
   .state.on { background: var(--ink); color: var(--bg); }
   .ask { display: flex; align-items: center; gap: 5px; padding: 0 var(--s5) 12px; }
   .ask span { flex: 1; font-weight: 700; }

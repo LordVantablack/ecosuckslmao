@@ -9,7 +9,7 @@
   import Icon from '../ui/Icon.svelte'
   import Page from '../ui/Page.svelte'
   import { fade, grow } from '../ui/motion'
-  /** "Set up timetable": only the classes that have a choice. With `only`, a course's id, it's that course alone and can drop it. */
+  /** "Set up timetable": only the classes that have a choice. With `only`, a course's id, it's that course alone, and can remove or drop it. */
   let { only, back = 'Home', onclose }: { only?: string; /** where it was opened from */ back?: string; onclose: () => void } = $props()
 
   /** Past this many, a list is too long to scan, and people know their number from ERP. */
@@ -35,19 +35,19 @@
   const fixed = $derived(only && taken.some((t) => t.id === only) ? chosen(mine(only).offering, {}) : [])
 
   function finish() { if (!only) store.see(`sections ${term.name}`); onclose() }
-  function drop() {
+  function leave(how: 'drop' | 'remove') {
     const c = me
     onclose()
-    if (c) store.drop(c)
+    if (c) store[how](c)
   }
 </script>
 
 {#snippet line(s: Section)}<b class="n">{s[0]}{s[1]}</b><span class="t">{slotsText(s[3])}</span><b>{s[4]}</b>{/snippet}
 
 {#snippet foot()}
-  {#if only}<p class="note">Dropping it takes its classes and evals off Home and Calendar. It stays in CGPA as a W, which doesn’t count.</p>{/if}
+  {#if only}<p class="note">Both take it off Home and Calendar. A dropped course stays in CGPA as a W, which doesn’t count.</p>{/if}
   <button class="btn main go" onclick={finish}>{only ? 'Save' : skipped ? `Show my classes, skip ${skipped}` : 'Show my classes'}</button>
-  {#if only}<button class="btn drop" onclick={drop}>Drop this course</button>{/if}
+  {#if only}<div class="two"><button class="btn" onclick={() => leave('remove')}>Remove</button><button class="btn" onclick={() => leave('drop')}>Drop with a W</button></div>{/if}
 {/snippet}
 
 <Page title={only ? me?.title || me?.code || '' : 'Choose your sections'} {back} under={only ? (me?.title ? me.code : '') : 'Skip any you don’t know yet.'} {onclose} {foot}>
@@ -85,5 +85,5 @@
   .warn { scroll-margin-bottom: 110px; } .clash { margin-top: var(--s2); padding: 10px 14px; display: flex; gap: 10px; border: 2px solid var(--ink); font-size: 0.9375rem; line-height: 1.35; }
   .already { margin-bottom: var(--s4); font-size: 0.9375rem; line-height: 1.4; color: var(--ink-soft); }
   .note { margin-bottom: var(--s2); font-size: 0.9375rem; line-height: 1.35; color: var(--ink-soft); }
-  .go { width: 100%; min-height: 54px; font-size: 1.125rem; } .drop { width: 100%; margin-block: var(--s2) calc(-1 * var(--s2)); font-size: 1rem; }
+  .go { width: 100%; min-height: 54px; font-size: 1.125rem; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-block: var(--s2) calc(-1 * var(--s2)); } .two .btn { font-size: 1rem; }
 </style>

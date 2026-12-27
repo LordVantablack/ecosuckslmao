@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
+  import { loadText } from '../core/load'
   import { semName } from '../core/semesters'
   import { kindsOf, undecided, type Taken } from '../core/timetable'
   import { taking } from '../core/taking'
@@ -27,7 +28,7 @@
 </script>
 
 <MorePage title="My courses" {onclose}>
-  <h2 class="big">{store.sem[0] === 'S' ? semName(store.sem) : `Semester ${store.sem}`}</h2>
+  <div class="head"><h2 class="big">{store.sem[0] === 'S' ? semName(store.sem) : `Semester ${store.sem}`}</h2>{#if list.length}<span class="soft">{loadText(list)}</span>{/if}</div>
   {#if list.length}
     <ul>
       {#each list as c (c.id)}
@@ -41,11 +42,15 @@
       {/each}
     </ul>
   {:else}<p>Nothing for this semester yet.</p>{/if}
-  <button class="btn with" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.2} />Add a course</button>
-  <p class="note">Tap a course to change its section or drop it.</p>
+  <button class="btn with" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.2} />Add or remove courses</button>
+  <p class="note">Tap a course to change its section, or to remove or drop it.</p>
 
   {#snippet over()}
     {#if adding}<CourseSheet course={null} onclose={() => (adding = false)} />{/if}
     {#if at}<Sections only={at} back="My courses" onclose={() => (at = '')} />{/if}
   {/snippet}
 </MorePage>
+
+<style>
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); } .head .soft { flex: none; font-size: 0.9375rem; }
+</style>

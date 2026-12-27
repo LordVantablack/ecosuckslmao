@@ -23,10 +23,10 @@
   const from = before && [before.day !== b.day && (m!.date ? long(dateFor(before.day, b.origin!)) : `${DAYNAMES[before.day]}s`), (before.day !== b.day || before.from !== b.from) && startOf(before.from)].filter(Boolean).join(', ')
   const back = before && (from ? `Put it back to ${before.day !== b.day ? `${DAYNAMES[before.day]}, ` : ''}${startOf(before.from)}` : `Put it back in ${before.room || 'its room'}`)
 
-  function drop() {
+  function leave(how: 'drop' | 'remove') {
     const c = store.courses.find((x) => x.id === b.id)
     onclose()
-    if (c) store.drop(c)
+    if (c) store[how](c)
   }
   function putBack() { onclose(); store.move(`${title} is back as it was`, [], [m!.id]) }
   /** The same place as before, on top of what the timetable says now. */
@@ -55,7 +55,8 @@
     <div class={['rows', { less: m }]}>
       {#if m}<Row icon="clock" title="Change it again" onclick={onchange} />
       {:else}<Row icon="clock" title="Change the time or room" sub="This class, or every {day}" onclick={onchange} />
-        <Row icon="close" title="Drop this course" sub="Off your timetable, with a W in CGPA" onclick={drop} />{/if}
+        <Row icon="close" title="Drop this course" sub="Off your timetable, with a W in CGPA" onclick={() => leave('drop')} />{/if}
+      <Row icon="minus" title="Remove this course" sub="Gone everywhere, CGPA too" onclick={() => leave('remove')} />
     </div>
     <div class="stack">
       {#if m}<button class="btn main" onclick={putBack}>{back}</button>{/if}

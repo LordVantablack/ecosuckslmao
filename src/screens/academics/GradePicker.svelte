@@ -34,7 +34,8 @@
     onclose()
   }
   function putBack() {
-    const was = course
+    const was = course, full = store.full(was)
+    if (full) return store.say(full)
     store.setGrade(was, null)
     store.say(`${name} is back in your schedule`, () => store.put(was))
     onclose()
@@ -61,7 +62,8 @@
     <button class="btn clear" onclick={putBack}>Put it back in my schedule</button>
     <button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>Remove it from CGPA too</button>
   {:else if now}<button class="btn clear" onclick={() => pick(null)}>{kind === 'actual' ? 'Clear this grade' : 'Leave it blank'}</button>{/if}
-  {#if past && taking(course)}<button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>I didn’t take this</button>{/if}
+  {#if past && taking(course)}<button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>I didn’t take this</button>
+  {:else if taking(course)}<button class="btn clear bad" onclick={() => { store.remove(course); onclose() }}>Remove this course</button>{/if}
 </Sheet>
 
 <style>
