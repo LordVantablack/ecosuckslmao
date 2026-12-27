@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../../core/id'
   import { addDays, say, weekday } from '../../core/dates'
   import { OWN_ALERTS, cleanEval, safeUrl, type Eval } from '../../core/evals'
   import { store } from '../../data/store.svelte'
@@ -27,7 +28,7 @@
     if (!f.title.trim()) return void (error = 'What should it remind you to do?')
     if (!f.date) return void (error = 'Pick a day.')
     if (safeUrl(f.link) === null) return void (error = 'That link doesn’t look right. Paste the full web address.')
-    const c = cleanEval({ ...(start ?? { id: crypto.randomUUID(), end: '', place: '', seatLink: '' }), ...f, kind: 'Reminder', title: f.title.trim(), note: f.note.trim(), alerts, done: false })
+    const c = cleanEval({ ...(start ?? { id: newId(), end: '', place: '', seatLink: '' }), ...f, kind: 'Reminder', title: f.title.trim(), note: f.note.trim(), alerts, done: false })
     if (!c) return void (error = 'Something here doesn’t look right. Check the date and time.')
     await store.putEval(c)
     store.say(start ? 'Reminder changed' : 'Reminder saved')

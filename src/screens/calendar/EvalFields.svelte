@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../../core/id'
   import { CLASS_WORDS, kindWord, nextClasses } from '../../core/calendar'
   import { codeKey } from '../../core/cgpa'
   import { say } from '../../core/dates'
@@ -27,7 +28,7 @@
   if (start?.code && !codes.includes(start.code)) codes.unshift(start.code)
   /** Set when changing a post that everyone in the course sees. */
   const posted = start && isShared(start) ? start : undefined
-  const id = start && !start.official ? start.id : crypto.randomUUID()
+  const id = start && !start.official ? start.id : newId()
   const startText = (t: string) => timeText({ start: t, end: '' } as Eval)
   const pad = (n: number) => String(n).padStart(2, '0')
   // svelte-ignore state_referenced_locally
@@ -86,7 +87,7 @@
 
   async function attach(role: Attachment['role'], el: HTMLInputElement) {
     error = ''
-    try { for (const x of el.files ?? []) { const p = await prepare(x); files = [...files, { id: crypto.randomUUID(), evalId: id, role, ...p }] } } catch (err) { error = (err as Error).message }
+    try { for (const x of el.files ?? []) { const p = await prepare(x); files = [...files, { id: newId(), evalId: id, role, ...p }] } } catch (err) { error = (err as Error).message }
     el.value = ''
   }
   function drop(x: Attachment) { files = files.filter((y) => y !== x); dropped.push(x.id) }

@@ -43,7 +43,11 @@
     document.querySelector<HTMLElement>(`[data-step=${to}] h1`)?.focus({ preventScroll: true })
   }
   let y = 0
+  /** A second tap while it leaves must not add everything twice. */
+  let finished = false
   async function finish() {
+    if (finished) return
+    finished = true
     y = scrollY
     await store.startSem(sem, have ? [] : ticked(options, added))
     await store.setProfile({ name: you.name.trim() === niceName(store.me!.name) ? '' : you.name.trim(), nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../../core/id'
   import { badDays, cleanDays, type OwnBreak, type SharedBreak } from '../../core/breaks'
   import { effectOf, kindWord } from '../../core/calendar'
   import { addDays, say, weekOf } from '../../core/dates'
@@ -34,7 +35,7 @@
     const d = cleanDays({ ...f })
     if (error || !d) return
     if (!forAll) {
-      const was = start as OwnBreak | null, id = start?.id ?? crypto.randomUUID()
+      const was = start as OwnBreak | null, id = start?.id ?? newId()
       store.putBreak(d, id)
       store.say(was ? 'Days changed' : `Classes hidden for ${count(days, 'day')}`, () => (was ? store.putBreak(was, id) : store.dropBreak({ ...d, id })))
       return onclose()

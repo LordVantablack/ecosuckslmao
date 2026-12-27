@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../core/id'
   import { cgpa, history, show } from '../core/cgpa'
   import { device } from '../core/device'
   import { LETTERS, OTHER, pretty } from '../core/grades'
@@ -34,7 +35,7 @@
     try {
       const [s, list] = await Promise.all([openSheet(f), loadCatalog()])
       const names = new Map(list.map((e) => [e[0], e[1]]))
-      found = s.courses.filter((c) => validUnits(c.units)).map((c, i) => ({ ...c, id: crypto.randomUUID(), title: names.get(c.code) ?? c.title, order: i + 1 }))
+      found = s.courses.filter((c) => validUnits(c.units)).map((c, i) => ({ ...c, id: newId(), title: names.get(c.code) ?? c.title, order: i + 1 }))
       read = { ...s, unread: [...s.unread, ...s.courses.filter((c) => !validUnits(c.units)).map((c) => `${c.code} ${c.title}`)] }
     } catch (e) { error = (e as Error).message }
     busy = false
@@ -58,7 +59,7 @@
   const graded = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem) && c.grade).length)
   function finish(grade: Grade) {
     const x = fixing!, u = x.units ?? Number(units)
-    found = [...found, { id: crypto.randomUUID(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
+    found = [...found, { id: newId(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
     read = { ...read!, unread: read!.unread.filter((r) => r !== x.raw) }
     fixing = null
   }
