@@ -22,22 +22,31 @@ Watch the network tab while adding grades and marks. Nothing about them should b
 
 In `scripts/checks`. **Only run them against your own computer: they create, change and delete accounts and data.** Start the app with `npm run server`, then from that folder:
 - `node roles.mjs`: about 345 permission and bad-input checks. On a second run, "scheme rep2 got 409" is expected.
-- `node vol.mjs` and `node vol2.mjs`: volunteering. Lines starting BYPASS are the open problems in `status.md`.
+- `node vol.mjs` and `node vol2.mjs`: volunteering, its limits, and two people taking the same course at once.
 - `node m2.cjs`: a room change reaching a student, and seating plans. "home marks other change" can fail once many test evals have piled up.
 - `node mv.cjs`: moving a class and dropping a course, on two devices. Its "gone from" lines can fail because the message still names the course.
+- `node race.cjs`: setup finishing on two devices at the same moment.
 - `node wipe.mjs student rep1`: clears those pretend accounts first.
 
 The `.cjs` ones need Playwright with Chromium, which isn't in `package.json`.
 
+### Many people at once
+`npm run load` puts a campus-sized day through the real server code and compares it with Cloudflare's free limits. It uses a throwaway database. It shows counts, not Cloudflare's real speed or how strictly it applies its processor limit.
+
 ## Passed on 27 December 2026
-- 345 direct calls to the server as every role, with hostile files, bad links and junk.
+On a0f0d2b:
+- 345 direct calls to the server as every role, with hostile files, bad links and junk, and 20 attempts to get round the volunteering limits.
 - CGPA for 30,000 made-up students and 20,000 marks cases, against a separate calculation and [the BITS regulations](https://www.bits-pilani.ac.in/wp-content/uploads/AR_28_04_2023.pdf).
-- The journeys above, on phone and laptop sizes, light and dark, up to the features added that morning.
+- The journeys above, on phone and laptop sizes, light and dark, including dark at 320 wide.
+- The new opening, setup as a second and third year, choosing sections, and earlier semesters starting at an A.
+- Moving a class once and every week, dropping a course and Undo, the volunteering screens, the grades file reminder, and the light and dark switch.
+- 400 new students joining, 100 at a time, 60 uploads at once, 40 saves at once from one account, and 20 people sending the same file. Nothing was lost.
+- 1,500 files and 1,100 evals on a slowed-down phone: every screen opened in under 0.2 seconds.
+- A connection dropped partway through loading, and the server refusing everything, as it would once Cloudflare's free limit is used up. People already signed in keep using the app.
 
 ## Not checked yet
-- Moving a class every week, and Undo after dropping a course.
-- The volunteering screens and the grades file reminder. Only the server side of volunteering was tested.
-- Dark mode at 320 wide.
+- The timetable changing after someone has moved a class in it.
+- Volunteers on the owner's People page.
 
 ## Only a person can check these
 - Real BITS sign-in, and whether BITS lets its accounts sign in to outside apps.
@@ -46,4 +55,5 @@ The `.cjs` ones need Playwright with Chromium, which isn't in `package.json`.
 - A real ERP performance sheet.
 - A real sheet with a repeated course: does the old semester's SGPA still include the old grade? The app assumes so.
 - The Wi-Fi login address, on campus. Whether hour 1 starts at 8:00 AM.
-- Screen readers, and many people at once.
+- Screen readers.
+- Cloudflare's real speed and limits with many people at once.
