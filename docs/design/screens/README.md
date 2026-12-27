@@ -2,7 +2,7 @@
 
 What each screen should look like, 390 by 844 on phones. Open the picture to see it. The markup beside it has the exact sizes, spacing and words. It's a record to read, not a page to open: use `src/ui` and the tokens when you build.
 
-These were drawn on 26 and 27 December 2026 with made-up people and courses. The professor page with contact details isn't here, because this repo is public. What's still to come after them: the past semesters' starting A in CGPA, more colour, and the shorter opening. `docs/decisions.md` wins over any drawing.
+These were drawn on 26 and 27 December 2026 with made-up people and courses. The professor page with contact details isn't here, because this repo is public. Decided after them: the past semesters' starting A in CGPA, more colour ([before and after](../colour/before-after-1.webp)), and the shorter opening. So course tiles are blue and the student's own things are yellow, even where a drawing is black and white. `docs/decisions.md` wins over any drawing.
 
 ## Opening, sign-in and setup
 

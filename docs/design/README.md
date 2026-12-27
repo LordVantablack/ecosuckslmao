@@ -8,11 +8,15 @@ In the code, the tokens are in `src/tokens.css`, the shared pieces in `src/base.
 `screens/` has the drawing of each screen, by part of the app. **They are the target: build to them.** Some decisions came after a drawing was made, and those win. Known differences are listed in `screens/README.md`.
 
 ## Colour
-- **A colour says what something is.** Blue (`--class`) is a class, red (`--eval`) is an eval, yellow (`--reminder`) is the person's own reminder. Nothing else is coloured.
+- **A colour says what something is.** Vanta approved this on 27 December ("yes i love this"), from [these](colour/before-after-1.webp) [pictures](colour/before-after-2.webp).
+  - **Blue** (`--class`) is classes and courses: a class, a course's pattern tile, the top of a course page.
+  - **Red** (`--eval`) is evals and nothing else, including "14/20 for your goal of 140", a total the student sets.
+  - **Yellow** (`--reminder`) is the student's own things: reminders, their name, CGPA and target. Use `.mine` for a yellow area.
+  - **An empty screen gets one quilt** of course patterns in all three colours (`src/ui/Quilt.svelte`). It's decoration and means nothing.
 - **Use them as fills only**, with their `--on-` text colour. Never as text, icons, outlines or thin lines: they are too weak on white or on black.
-- **Everything else is ink and paper:** buttons, selected, today, the time now, grades, CGPA, charts, Materials, More, sign-in, the library.
-- **Anything about an eval is red,** including "14/20 for your goal of 140", a total the student sets. The next class is a big blue block; if an eval comes first, it's a big red one.
-- **Errors are ink,** with an icon and words. Red always means an eval.
+- **Buttons, text, errors, selected, today and the time now are ink,** black in light and white in dark. Errors have an icon and words. Red always means an eval.
+- The next class is a big blue block; if an eval comes first, it's a big red one.
+- **Light and dark** follow the phone unless someone picks one in More.
 - **Never rely on colour alone.** Say "quiz", "reminder" or the room in words too. Calendar views carry the Classes, Evals, Reminders key, and tapping one shows or hides that kind (`src/ui/Key.svelte`). 
 - **Finished classes** go grey (`--panel`) and shrink to a thin strip.
 - The brass nametags on the animals and the drawings of the animals keep their own colours.
@@ -33,14 +37,14 @@ If a drawing can't use CSS variables, copy these:
 | reminder, text on it | #ffe275, #131313 | same |
 
 ## Courses
-- A course has a **pattern, not a colour**. It keeps the same one on every screen. Patterns go in the order courses are added: `course-1` to `course-8`, then start again.
+- Courses are told apart by **pattern, not colour**. Every pattern sits on blue. A course keeps the same one on every screen. Patterns go in the order courses are added: `course-1` to `course-8`, then start again.
 - Show it at 36px beside the name in lists, and larger in the corner of the big block on Home. Leave it out where there's no room, such as calendar blocks. The name always does the real work.
 - In samples: Data Structures 1, Microprocessors 2, Economics 3, Databases 4, Symbolic Logic 5, Mathematics III 6.
 
 ## Shape and type
 - **Buttons have 10px corners** (`--r-button`): main and quiet actions, chips, picker tiles, plus and minus, and the round-looking + on Calendar. The tray behind joined buttons is 14px (`--r-tray`) with 4px padding.
 - **Everything else is square**, with no shadows: blocks, calendar days, fields, course patterns. Stacked blocks sit 5px apart. Side margin 20px.
-- **Type:** Gabarito 500, 700, 800, tabular figures. Sizes: 82 big number, 40 heading, 28 main item, 19 row title, 17 body, 14 detail. Nothing smaller than 12, and 12 only in the week view.
+- **Type:** Gabarito 500, 700, 800, tabular figures. Sizes are the `--t-` tokens. Use those, never a number. Nothing smaller than 12, and 12 only in the week view.
 - **Changed room or time:** old value struck through, the new one beside it, and the words "Room changed" on a black tag.
 - **Grade marks:** earned = big plain letter; not in yet = dashed box with a plus; expected = outlined box, always the student's own pick and never the app's; NC, W and so on = small plain text.
 - **Room is as prominent as the time** on the current or next class.

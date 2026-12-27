@@ -83,7 +83,8 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 
 ## Look and movement
 - **V** Black ink on white, with BITS's blue, red and yellow as highlighters. Blue is a class, red is an eval, yellow is the student's own reminder.
-- **V, 27 Dec** Screens without classes look too plain. Add splashes of the three colours, starting with setup and empty screens, without adding clutter. **Ours, not seen by Vanta yet:** blue for courses as well as classes, yellow for the student's own things (their name, their CGPA), and a small quilt of course patterns on empty screens. Buttons stay black and text is never coloured.
+- **V, 27 Dec** Screens without classes look too plain. Add splashes of the three colours, starting with setup and empty screens, without adding clutter. Vanta saw before and after pictures and said "yes i love this": blue for classes and courses, red for evals only, yellow for the student's own things (reminders, name, CGPA, target), and one small quilt of course patterns on an empty screen. Buttons, text and errors stay black, or white in dark mode.
+- **V, 27 Dec** More has a switch for the look: Same as phone, Light or Dark. It starts on Same as phone and is remembered on that device only.
 - **V** Buttons have 10px corners.
 - **V** The relaxed speed: a sheet opens in about half a second. Vanta tried three.
 - **V, 27 Dec** More and People use the calmer look: no lines between rows, a second line only when it says something, quiet group headings, grey for repeated buttons. To check keeps its boxed cards and black main buttons. **Ours:** the change log, My courses, Account, Notifications, Import from ERP and Move grades follow the calmer look too.
