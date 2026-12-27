@@ -6,8 +6,10 @@
   import type { Course } from '../core/types'
   import { validUnits } from '../data/backup'
   import { loadCatalog, search, type Entry } from '../data/catalog'
+  import { clashesIn } from '../data/clashes'
   import { store } from '../data/store.svelte'
   import Sheet from '../ui/Sheet.svelte'
+  import Notice from './Notice.svelte'
   let { course, into = store.sem, onclose }: { course: Course | null; /** the semester a new course goes in */ into?: string; onclose: () => void } = $props()
 
   // svelte-ignore state_referenced_locally
@@ -31,6 +33,8 @@
   const hits = $derived(q.trim() ? search(all, q) : now.filter((c) => c.code).map((c): Entry => [c.code, c.title, c.units]))
   const here = $derived(new Map(now.map((c) => [codeKey(c.code), c])))
   const load = $derived(hasLimit(into, store.sem) ? loadText(now) : '')
+  /** Only for the semester they're in, which is the one the timetable is for. */
+  const clashes = () => (into === store.sem ? clashesIn(takenIn(store.courses, into), into) : [])
   const earlier = $derived(store.courses.find((c) => c.id !== start?.id && c.sem !== sem && code.trim() && codeKey(c.code) === codeKey(code)))
 
   /** The same course, already in that semester. Twice would count its units twice. */
@@ -62,8 +66,11 @@
     const c = { code: code.trim().toUpperCase(), title: title.trim(), units: u, sem }
     error = store.full({ ...c, id: start?.id })
     if (error) return
+    const before = clashes()
     if (start) store.put({ ...start, ...c })
     else store.add({ ...c, grade: null })
+    const clash = clashes().find((x) => !before.includes(x))
+    if (clash) store.say(clash)
     onclose()
   }
 </script>
@@ -83,6 +90,7 @@
         <p class="soft">{q.trim() ? 'No course like that in the list.' : 'Search for a course to add it.'}</p>
       {/each}
     </div>
+    {#each clashes() as c (c)}<Notice>{c}</Notice>{/each}
     {#if error}<p role="alert" class="err">{error}</p>{:else if load}<p class="soft">{load}</p>{/if}
     <button class="btn" onclick={() => { manual = true; title = q; error = '' }}>Type it in myself</button>
   {:else}

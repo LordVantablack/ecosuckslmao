@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Seating } from '../core/seating'
   import { prepare } from '../data/files'
+  import ConfirmSheet from './ConfirmSheet.svelte'
   import { addSeating, flagSeating, removeSeating, seatingOf, seatingUrl } from '../data/remote'
   /** Seating plans for one exam, by the key from seatingKey. Anyone signed in can add one. */
   let { of }: { of: string } = $props()
@@ -9,6 +10,8 @@
   let error = $state('')
   let said = $state('')
   let busy = $state(false)
+  let gone = $state<Seating | null>(null)
+  async function drop(id: string) { await removeSeating(id); list = await seatingOf(of); said = 'Removed for everyone.' }
   let wrong = $state<{ id: string; reason: string } | null>(null)
   async function go(run: () => Promise<unknown>) {
     busy = true; error = said = ''
@@ -31,7 +34,7 @@
         <a href={seatingUrl(s.id)} target="_blank" rel="noopener">{s.name}</a><span class="small soft">Added by {s.mine ? 'you' : s.by}</span>
         {#each s.reports ?? [] as r}<p class="small">Reported: {r}</p>{/each}
         {#if wrong?.id === s.id}<form class="stack" onsubmit={(e) => { e.preventDefault(); go(async () => { await flagSeating(s.id, wrong!.reason); wrong = null; said = 'Thanks. Someone will check it.' }) }}><label>What’s wrong?<input id="st-why" bind:value={wrong.reason} maxlength="300" required autocomplete="off" /></label><button class="btn" disabled={busy}>Send</button></form>
-        {:else}<button class="small soft" disabled={busy} onclick={() => (s.mine || s.reports ? go(() => removeSeating(s.id)) : (wrong = { id: s.id, reason: '' }))}>{s.mine || s.reports ? 'Remove' : 'Something’s wrong'}</button>{/if}
+        {:else}<button class="small soft" disabled={busy} onclick={() => (s.mine || s.reports ? (gone = s) : (wrong = { id: s.id, reason: '' }))}>{s.mine || s.reports ? 'Remove' : 'Something’s wrong'}</button>{/if}
       </li>
     {/each}</ul>{:else}<p class="soft">None yet.</p>{/if}
     <label class="btn up">{busy ? 'Adding…' : 'Add a seating plan'}<input id="st-file" type="file" accept="image/*,.pdf,application/pdf" multiple disabled={busy} onchange={(e) => add(e.currentTarget)} /></label>
@@ -40,6 +43,7 @@
   {#if said}<p role="status">{said}</p>{/if}
   {#if error}<p role="alert" class="err">{error}</p>{/if}
 </div>
+{#if gone}<ConfirmSheet title="Remove {gone.name}?" text="It’s deleted for everyone, and this can’t be undone." yes="Remove for everyone" onyes={() => drop(gone!.id)} onclose={() => (gone = null)} />{/if}
 
 <style>
   h3 { font-size: var(--t-small); font-weight: 400; color: var(--ink-soft); }

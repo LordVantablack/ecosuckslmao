@@ -13,10 +13,12 @@
   import { MOST_UNITS, loadOf, loadText, tooMany } from '../core/load'
   import { branchName, flip, nth, suggested, type Option } from '../core/setup'
   import { search, type Entry } from '../data/catalog'
+  import { clashesIn } from '../data/clashes'
   import { term } from '../data/term.svelte'
   import Icon from '../ui/Icon.svelte'
   import Mark from '../ui/Mark.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
+  import Notice from './Notice.svelte'
   import type { You } from './SetupYou.svelte'
   let { options = $bindable(), added = $bindable(), all, you, sem, filled = false, onback, none = 'No courses this semester', done = 'Finish and go to Home', onnext, onlater }: {
     options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** their earlier semesters are about to be filled in */ filled?: boolean; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>; /** leaves the courses for another time */ onlater?: () => Promise<void>
@@ -99,7 +101,7 @@
       <input id="find" class="field" type="search" bind:value={q} placeholder="Course name or code" autocomplete="off" enterkeyhint="search" onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
     <ul>{#each found as o (o.code)}<li animate:move={shuffle()} in:fade>{@render row(o)}</li>{:else}{#if q.trim()}<li class="none">No course like that. You can type it in later, in Academics.</li>{/if}{/each}</ul>
   </main>
-  <footer>{#if error}<p role="alert">{error}</p>{:else if chosen.length && loadText(chosen)}<p class="soft">{loadText(chosen)}</p>{/if}<button class={['btn main go', { not: over || unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button>{#if onlater}<button class="later" onclick={wait}>Set up later</button>{/if}</footer>
+  <footer>{#each clashesIn(chosen, sem) as c (c)}<Notice>{c}</Notice>{/each}{#if error}<p role="alert">{error}</p>{:else if chosen.length && loadText(chosen)}<p class="soft">{loadText(chosen)}</p>{/if}<button class={['btn main go', { not: over || unset.length || !chosen.length }]} aria-busy={busy} onclick={next}>{word}</button>{#if onlater}<button class="later" onclick={wait}>Set up later</button>{/if}</footer>
 </div>
 
 <style>
@@ -131,7 +133,7 @@
   li.none { padding-top: 16px; }
 
   footer { position: sticky; bottom: 0; padding: 12px var(--s5) calc(20px + env(safe-area-inset-bottom)); background: var(--bg); }
-  footer p { padding-bottom: 12px; }
+  footer :global(p) { padding-bottom: 12px; }
   .later { width: 100%; min-height: 48px; margin-bottom: -14px; font-size: 1rem; font-weight: 600; }
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink); }

@@ -20,6 +20,7 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 3. **The 100 MB limit** on uploads per person (300 MB with R2). Built, never confirmed.
 4. **The calmer look** on the change log, My courses, Account, Notifications, Import from ERP and Move grades. Built to match More, not commented on yet.
 5. **At most three volunteer roles each**, and nobody removed by someone else can volunteer until they're added back. Our choices, easy to change.
+6. **Undo, Remove and warnings** (27 Dec): pictures in `docs/design/gaps`. Also suggested, not built: hiding a posted eval just for yourself, and changing your name or ID after setup.
 
 ## Needed from Vanta
 - What first-years take in their second semester. Until then setup lists the new courses for them to tap.

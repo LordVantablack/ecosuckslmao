@@ -2,8 +2,9 @@
   import { newId } from '../../core/id'
   import { CLASS_WORDS, kindWord, nextClasses } from '../../core/calendar'
   import { codeKey } from '../../core/cgpa'
+  import { isOut } from '../../core/home'
   import { say } from '../../core/dates'
-  import { EVAL_KINDS, OWN_ALERTS, cleanEval, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
+  import { EVAL_KINDS, OWN_ALERTS, cleanEval, dateNote, isSame, safeUrl, timeText, type Eval, type EvalKind } from '../../core/evals'
   import { canPost } from '../../core/roles'
   import { seatingKey } from '../../core/seating'
   import { isShared } from '../../core/shared'
@@ -20,7 +21,7 @@
   import Extra from './Extra.svelte'
   import Form from './Form.svelte'
   import Row from './Row.svelte'
-  let { e, day = '', course = '', everyone = false, onclose }: { e: Eval | null; day?: string; course?: string; everyone?: boolean; /** true when something new was added */ onclose: (added?: boolean) => void } = $props()
+  let { e, day = '', course = '', everyone = false, onclose, onopen }: { e: Eval | null; day?: string; course?: string; everyone?: boolean; /** true when something new was added */ onclose: (added?: boolean) => void; /** opens one that's there already, */ onopen: (id: string, code: string) => void } = $props()
 
   // svelte-ignore state_referenced_locally
   const start = e
@@ -86,6 +87,14 @@
   let busy = $state(false)
   const sharing = $derived(!!posted || (share && mayShare))
 
+  /**
+   * The same eval, if it's there already. Changing one never looks for another, except to post your own for everyone.
+   * Your own copy doesn't stop you posting it: the two are joined.
+   */
+  const twin = $derived(f.code && f.date && !start?.exam && !posted && (!start || sharing) ? cal.evalsOf(f.code).find((x) => x.id !== id && (!sharing || isShared(x) || x.official) && isSame(f, x)) : undefined)
+  const late = $derived(f.date === start?.date ? '' : dateNote(f.date, cal.now.date, isOut(cal.term, cal.until, store.sem, cal.now.date) ? cal.until : ''))
+  const long = (d: string) => say(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
+
   async function attach(role: Attachment['role'], el: HTMLInputElement) {
     error = ''
     try { for (const x of el.files ?? []) { const p = await prepare(x); files = [...files, { id: newId(), evalId: id, role, ...p }] } } catch (err) { error = (err as Error).message }
@@ -95,11 +104,12 @@
   /** Runs something on the server. Closes if it worked, and says why if it didn't. */
   async function online(run: () => Promise<void>) {
     busy = true
-    try { await run(); onclose() } catch (err) { error = (err as Error).message }
+    try { await run(); onclose() } catch (err) { if (!twin) error = (err as Error).message } // someone may have posted it just before
     busy = false
   }
   async function save() {
     error = ''
+    if (twin) return onopen(twin.id, twin.code)
     if (!f.code) return void (error = 'Choose a course.')
     if (!f.date) return void (error = custom ? 'Pick a date.' : 'Pick when it is.')
     if (f.end && (!f.start || f.end <= f.start)) return void (error = 'The end time has to be after the start time.')
@@ -113,6 +123,8 @@
         store.say(posted ? 'Changed for everyone' : `Posted for everyone in ${cal.titleOf(c.code)}`)
         try { for (const x of files) await addSeating(seatingKey(saved)!, x.name, x.blob) } catch (err) { store.say(`Shared, but not the seating plan: ${(err as Error).message}`) }
         if (start && !start.official && !posted) await store.dropEval(start.id) // it's the shared one now
+        const own = store.evals.find((x) => !x.exam && isSame(saved, x))
+        if (own) await store.putEval({ ...own, exam: saved.exam ?? saved.id }) // shows once, with their own notes kept
       })
     }
     await store.putEval(c, [...files], dropped)
@@ -129,7 +141,7 @@
   </div>
 {/snippet}
 
-<Form {save} {error} {busy} note={posted ? `Everyone taking ${cal.titleOf(f.code)} will see this change.` : sharing ? '' : 'Only you see this.'} button={posted ? 'Save for everyone' : sharing ? `Post for everyone in ${cal.titleOf(f.code)}` : start ? 'Save' : `Save ${kindWord(f.kind).toLowerCase()}`}>
+<Form {save} {error} {busy} warn={twin ? `${cal.titleOf(twin.code)} ${(twin.title || kindWord(twin.kind)).toLowerCase()} on ${long(twin.date)} is already there. If yours is a different one, give it a name.` : late} note={twin ? '' : posted ? `Everyone taking ${cal.titleOf(f.code)} will see this change.` : sharing ? '' : 'Only you see this.'} button={twin ? 'Open the one that’s there' : posted ? 'Save for everyone' : sharing ? `Post for everyone in ${cal.titleOf(f.code)}` : start ? 'Save' : `Save ${kindWord(f.kind).toLowerCase()}`}>
   {#if couldShare}<fieldset><legend>Who sees it?</legend><Tray label="Who sees it?" options={[['me', 'Just me'], ['all', 'Everyone']]} value={share ? 'all' : 'me'} onpick={(v) => (share = v === 'all')} />
     {#if share && f.code && !mayShare}<p class="small soft" transition:grow>You can’t post for {cal.titleOf(f.code)}, so only you will see it.</p>{/if}</fieldset>{/if}
   <fieldset><legend>Course</legend>
@@ -173,15 +185,13 @@
     </Extra>
     {#if !sharing && !start?.exam}<Extra icon="clock" title="Remind me" sub={words} filled bind:open={rows.alerts}><Alerts plain chosen={alerts} onpick={(l) => (alerts = l)} /></Extra>{/if}
   </div>
-  {#if posted}<button type="button" class="btn gone" disabled={busy} onclick={() => online(async () => { await store.unpostEval(posted); store.say('Removed for everyone') })}>Remove for everyone</button>
-  {:else if start && !start.official}<button type="button" class="btn gone" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
 </Form>
 
 <style>
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
   .when { padding-top: var(--s4); } .when h2 { font-size: 0.9375rem; line-height: normal; }
-  .extras { margin-top: 6px; } .when + .extras { margin-top: 0; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
+  .extras { margin-top: 6px; } .when + .extras { margin-top: 0; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); }
   .see { font-size: 1rem; min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span > b { display: block; } .see span span { font-size: var(--t-note); }
   .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 </style>

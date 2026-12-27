@@ -7,6 +7,7 @@
   import { allEvals, nowParts, timeText, type Eval } from '../core/evals'
   import { className, dayName, evalName, home, inDays, isOut, stage, termName, waiting } from '../core/home'
   import { fit } from '../core/moves'
+  import { lastWith, semName } from '../core/semesters'
   import { spaced } from '../core/resources'
   import { seatingKey } from '../core/seating'
   import { choices } from '../core/sections'
@@ -57,8 +58,11 @@
   const next = $derived(newSem(store.profile, store.sem, new Date(`${now.date}T12:00`), term.ready && !term.failed ? list.map((c) => term.find(c.code)?.c?.[0] ?? '').sort().at(-1) : null))
   /** Courses they've already added for it, in Academics, are the ones they want. */
   function moveOn() {
-    if (store.courses.some((c) => c.sem === next)) { store.setSem(next!); store.say(`You’re in ${next} now`) } else open.semester = next
+    if (store.courses.some((c) => c.sem === next)) store.goTo(next!); else open.semester = next
   }
+
+  /** Where their courses are, when this semester has none. They may have changed semester by mistake. */
+  const back = $derived(list.length ? null : lastWith(store.courses, store.sem))
 
   const title = (code: string) => store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || (code && spaced(codeKey(code)))
   const nameOf = (b: { code: string; kind: Block['kind'] }) => className(title(b.code), b.kind)
@@ -157,7 +161,7 @@
     {:else if !list.length && store.unset}
       <section class="block card class"><h2>Finish setting up</h2><p>Add your {store.profile.be || store.profile.msc ? '' : 'branch and '}courses, and your day shows here.</p><button class="btn main" onclick={() => (open.setup = true)}>Finish setup</button></section>
     {:else if !list.length}
-      <section class="block card class"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
+      <section class="block card class"><h2>{back ? `Nothing in ${semName(store.sem)} yet` : 'Your day will show here'}</h2><p>Add this semester’s courses first{back ? `, or go back if you’re still in ${semName(back)}` : ''}.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button>{#if back}<button class="btn" onclick={() => store.goTo(back)}>Go back to {semName(back)}</button>{/if}</section>
     {:else if term.failed}
       <section class="block card"><p class="error"><Icon name="alert" />The timetable didn’t load. Close the app and open it again.</p></section>
     {:else if at === 'none'}

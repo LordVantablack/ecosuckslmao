@@ -6,6 +6,7 @@
   import Page from '../../ui/Page.svelte'
   import { grow } from '../../ui/motion'
   import { ago } from './ago'
+  import ConfirmSheet from '../ConfirmSheet.svelte'
   import AddSeating from './AddSeating.svelte'
   import SeatTop from './SeatTop.svelte'
   import { raise } from '../../ui/Toast.svelte'
@@ -15,6 +16,8 @@
   let error = $state('')
   let busy = $state(false)
   let adding = $state(false)
+  let gone = $state<Seating | null>(null)
+  async function drop(id: string) { await removeSeating(id); list = await seatingOf(of); store.say('Removed for everyone') }
   let wrong = $state<{ id: string; reason: string } | null>(null)
   async function go(run: () => Promise<unknown>, said = '') {
     busy = true; error = ''
@@ -30,7 +33,7 @@
     {#each list.toSorted((a, b) => b.at - a.at) as s (s.id)}
       <div class="plan" transition:grow>
         <a href={seatingUrl(s.id)} target="_blank" rel="noopener" class="press flat"><Icon name={s.type === 'application/pdf' ? 'doc' : s.type === 'link' ? 'link' : 'photo'} /><span><span class="name"><b>{s.name}</b>{#if list.length > 1 && s.at === newest}<i>Newest</i>{/if}</span><span>{s.type === 'application/pdf' ? 'PDF' : s.type === 'link' ? 'Link' : 'Photo'}</span><span class="soft">{s.mine ? 'You' : s.by}, {ago(s.at)}</span></span></a>
-        {#if s.mine || s.reports}<button class="btn" disabled={busy} onclick={() => go(() => removeSeating(s.id), 'Removed')}>Remove</button>
+        {#if s.mine || s.reports}<button class="btn" disabled={busy} onclick={() => (gone = s)}>Remove</button>
         {:else}<button class="flag" aria-label="Report {s.name}" disabled={busy} onclick={() => (wrong = wrong?.id === s.id ? null : { id: s.id, reason: '' })}><Icon name="flag" size={22} /></button>{/if}
         {#each s.reports ?? [] as r}<p class="small">Reported: {r}</p>{/each}
         {#if wrong?.id === s.id}<form class="stack" transition:grow onsubmit={(e) => { e.preventDefault(); const w = wrong!; go(async () => { await flagSeating(w.id, w.reason); wrong = null }, 'Thanks. Someone will check it.') }}><label>What’s wrong with it?<input id="st-why" bind:value={wrong.reason} maxlength="300" required autocomplete="off" placeholder="It’s last year’s" /></label><button class="btn main" disabled={busy}>Send</button></form>{/if}
@@ -42,6 +45,7 @@
   </div>
 </Page>
 {#if adding}<AddSeating {of} {name} {course} onadd={(l) => { list = l; adding = false }} onclose={() => (adding = false)} />{/if}
+{#if gone}<ConfirmSheet title="Remove {gone.name}?" text="It’s deleted for everyone, and this can’t be undone." yes="Remove for everyone" onyes={() => drop(gone!.id)} onclose={() => (gone = null)} />{/if}
 
 <style>
   .body { display: flex; flex-direction: column; }

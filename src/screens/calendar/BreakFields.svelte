@@ -8,6 +8,7 @@
   import Icon from '../../ui/Icon.svelte'
   import Tray from '../../ui/Tray.svelte'
   import { grow } from '../../ui/motion'
+  import ConfirmSheet from '../ConfirmSheet.svelte'
   import Form from './Form.svelte'
   /** The part of BreakForm that's also under Add on the calendar. */
   let { b, everyone = false, day = '', onclose }: { b: OwnBreak | SharedBreak | null; everyone?: boolean; day?: string; onclose: () => void } = $props()
@@ -47,8 +48,10 @@
     try { await run(); onclose() } catch (e) { error = (e as Error).message }
     busy = false
   }
+  let sure = $state(false)
+  async function removeForAll() { await store.unshareBreak(start as SharedBreak); store.say('Removed for everyone'); onclose() }
   function remove() {
-    if (forAll) return online(async () => { await store.unshareBreak(start as SharedBreak); store.say('Removed for everyone') })
+    if (forAll) return void (sure = true)
     store.dropBreak(start as OwnBreak); onclose()
   }
 </script>
@@ -74,6 +77,7 @@
   {/if}
   {#if start}<button type="button" class="btn gone" disabled={busy} onclick={remove}>{forAll ? 'Remove for everyone' : 'Remove'}</button>{/if}
 </Form>
+{#if sure}<ConfirmSheet title="Remove these days for everyone?" text="Everyone’s classes on these days show again, with their reminders." yes="Remove for everyone" onyes={removeForAll} onclose={() => (sure = false)} />{/if}
 
 <style>
   .days { padding-top: var(--s4); gap: 6px; } .days legend { padding-bottom: 2px; } .name { padding-top: var(--s4); } .gone { margin-top: var(--s4); } fieldset .two { gap: 6px; }

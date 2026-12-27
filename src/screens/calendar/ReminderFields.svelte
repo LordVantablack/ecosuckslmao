@@ -1,7 +1,7 @@
 <script lang="ts">
   import { newId } from '../../core/id'
   import { addDays, say, weekday } from '../../core/dates'
-  import { OWN_ALERTS, cleanEval, safeUrl, type Eval } from '../../core/evals'
+  import { OWN_ALERTS, cleanEval, dateNote, safeUrl, type Eval } from '../../core/evals'
   import { store } from '../../data/store.svelte'
   import { cal } from '../../data/week.svelte'
   import { grow } from '../../ui/motion'
@@ -23,6 +23,7 @@
   const codes = [...new Set([...(start?.code ? [start.code] : []), ...store.codes])]
   const words = $derived(OWN_ALERTS.filter(([m]) => alerts.includes(m)).map(([m, t]) => (m ? `${t} before` : t)).join(', ') || 'No reminders')
   let error = $state('')
+  const late = $derived(f.date === start?.date ? '' : dateNote(f.date, today))
 
   async function save() {
     if (!f.title.trim()) return void (error = 'What should it remind you to do?')
@@ -36,7 +37,7 @@
   }
 </script>
 
-<Form loose {save} {error} button="Save reminder" note="Only you see this.">
+<Form loose {save} {error} warn={late} button="Save reminder" note="Only you see this.">
   <label class="field first">Remind me to<input id="rm-what" bind:value={f.title} maxlength="120" autocomplete="off" placeholder="Finish SOP draft" /></label>
   <fieldset><legend>Which day?</legend>
     <div class="three">
@@ -58,7 +59,6 @@
     <Extra icon="doc" title="Notes" sub={f.note.trim() || 'Optional'} filled={!!f.note.trim()}><textarea id="rm-note" aria-label="Notes" rows="3" maxlength="4000" bind:value={f.note}></textarea></Extra>
     <Extra icon="clock" title="Remind me" sub={!f.start && words === 'At the time' ? 'At 8 AM that day' : words} filled><Alerts plain personal chosen={alerts} onpick={(l) => (alerts = l)} note={f.start ? '' : 'With no time set, “at the time” is 8 AM and “before” is 8 PM the evening before.'} /></Extra>
   </div>
-  {#if start}<button type="button" class="btn gone" onclick={() => { store.removeEval(start); onclose() }}>Remove</button>{/if}
 </Form>
 
-<style>.first { padding-top: var(--s4); } .extras { margin-top: var(--s2); } .gone { margin-top: var(--s4); }</style>
+<style>.first { padding-top: var(--s4); } .extras { margin-top: var(--s2); }</style>

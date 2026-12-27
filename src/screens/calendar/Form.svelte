@@ -4,14 +4,18 @@
   import { grow } from '../../ui/motion'
   import { raise } from '../../ui/Toast.svelte'
   /** The calendar's forms: spacing, and a main button held at the bottom with what went wrong just above it. */
-  let { save, error = '', note = '', button, busy = false, loose = false, children }: { save: () => void; error?: string; note?: string; button: string; busy?: boolean; /** a little more space between the parts, for a short form */ loose?: boolean; children: Snippet } = $props()
+  let { save, error = '', warn = '', note = '', button, busy = false, loose = false, children }: { save: () => void; error?: string; /** something they should know before saving, which doesn't stop them */ warn?: string; note?: string; button: string; busy?: boolean; /** a little more space between the parts, for a short form */ loose?: boolean; children: Snippet } = $props()
+  let form: HTMLFormElement
+  /** The warning takes room from the form, so what they're typing in is kept in sight above it. */
+  $effect(() => { if (warn && form.contains(document.activeElement)) { const el = document.activeElement!, t = setTimeout(() => el.scrollIntoView({ block: 'center' }), 250); return () => clearTimeout(t) } })
 </script>
 
-<form class={['fill', { loose }]} onsubmit={(e) => { e.preventDefault(); save() }} novalidate>
+<form bind:this={form} class={['fill', { loose }]} onsubmit={(e) => { e.preventDefault(); save() }} novalidate>
   {@render children()}
   <div class="gap"></div>
   <div class="foot" {@attach raise()}>
     <div role="alert">{#if error}<p class="error" transition:grow><Icon name="alert" /><span>{error}</span></p>{/if}</div>
+    <div role="status">{#if warn}<p class="error" transition:grow><Icon name="warn" /><span>{warn}</span></p>{/if}</div>
     {#if note}<p class="soft">{note}</p>{/if}
     <button class="btn main" disabled={busy}>{button}</button>
   </div>

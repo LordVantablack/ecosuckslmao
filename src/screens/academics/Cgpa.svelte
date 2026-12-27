@@ -107,7 +107,7 @@
     {#if next && !here}<button class="btn main both" onclick={() => { go(next); scrollTo(0, 0) }}>Set my past grades</button>{/if}
     {#if empty}<button class="btn main both" onclick={fill}>Fill in my earlier semesters</button>{/if}
     <button class="btn both" onclick={() => (choosing = true)}>Another semester</button>
-    {#if semRank(sem) > semRank(store.sem)}<button class="btn both" onclick={() => { store.setSem(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
+    {#if sem !== store.sem}<button class="btn both" onclick={() => { store.goTo(sem); academics.seen = sem }}>Make {semName(sem)} my current semester</button>{/if}
   </div>
 </section>
 

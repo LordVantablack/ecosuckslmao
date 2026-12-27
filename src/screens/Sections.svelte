@@ -34,6 +34,10 @@
   /** The parts of this course with nothing to choose. */
   const fixed = $derived(only && taken.some((t) => t.id === only) ? chosen(mine(only).offering, {}) : [])
 
+  // Undoing a change of semester from here leaves nothing to choose.
+  const sem = store.sem
+  $effect(() => { if (store.sem !== sem) onclose() })
+
   function finish() { if (!only) store.see(`sections ${term.name}`); onclose() }
   function leave(how: 'drop' | 'remove') {
     const c = me

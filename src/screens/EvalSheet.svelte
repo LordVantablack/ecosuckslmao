@@ -23,6 +23,7 @@
   import { grow } from '../ui/motion'
   import Alerts from './calendar/Alerts.svelte'
   import AddSeating from './calendar/AddSeating.svelte'
+  import ConfirmSheet from './ConfirmSheet.svelte'
   import Row from './calendar/Row.svelte'
   import SeatingPage from './calendar/SeatingPage.svelte'
   import { ago } from './calendar/ago'
@@ -106,6 +107,23 @@
     void store.setAlerts(l)
     if (store.me) refresh(db, store.me.pushKey, store.codes, l).catch(() => {})
   }
+  /**
+   * What Remove would take. `all` is the whole thing, for them or for everyone. `extra` is only what they added to an exam
+   * in the timetable or to someone else's post, which stays. Null when there's nothing of theirs here.
+   */
+  const removes = $derived(shared ? (poster ? 'all' : own ? 'extra' : null) : e.official ? null : e.exam?.includes(':') ? 'extra' : 'all')
+  let sure = $state(false)
+  function remove() {
+    if (shared && poster) return void (sure = true)
+    const it = own ?? e, said = removes === 'extra' ? 'Removed what you added' : `Removed ${name}` // closing takes the prop away
+    onclose()
+    void store.removeEval(it, said)
+  }
+  async function removeForAll() {
+    await store.unpostEval(shared!)
+    store.say('Removed for everyone')
+    onclose()
+  }
   function score() { store.link = { marks: e.code }; onclose(); nav.go('academics') }
   function done() {
     const { done: _, ...rest } = e
@@ -138,7 +156,7 @@
     {@render changes()}
   </div>
 {/snippet}
-{#snippet end()}<button class="edit" onclick={() => onedit(shared && !poster ? mineOf() : (shared ?? e))}>Edit</button>{/snippet}
+{#snippet end()}{#if removes === 'all'}<button class="edit" onclick={remove}>Remove</button>{/if}<button class="edit" onclick={() => onedit(shared && !poster ? mineOf() : (shared ?? e))}>Edit</button>{/snippet}
 
 {#if by && !full}
 <Popover label={name} {by} {onclose}>
@@ -152,7 +170,7 @@
     {#if over && !personal}{@render row('plus', 'Add your score', 'It never leaves this device', score)}
     {:else if key}{@render row('seat', plans?.length ? 'Find your seat' : 'No seating plan yet', seatShort, seat, plans && !plans.length ? 'plus' : 'next')}{/if}
     {#if e.note}<p class="note">{e.note}</p>{/if}
-    <p class="soft last"><span>{over ? '' : remind}</span><button onclick={() => (full = true)}>More</button></p>
+    <p class="soft last"><span>{over ? '' : remind}</span>{#if removes === 'all'}<button onclick={remove}>Remove</button>{/if}<button onclick={() => (full = true)}>More</button></p>
     {#if personal}<button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button>{/if}
   </div>
 </Popover>
@@ -183,15 +201,18 @@
     </p>
     {#if reason !== null}<form class="stack" transition:grow onsubmit={report}><label>What’s wrong?<input id="ev-flag" bind:value={reason} maxlength="300" required autocomplete="off" placeholder="It’s in LT2, not LT1" /></label><button class="btn main" disabled={sending}>Send</button></form>{/if}
     {#if !over}<div class="two">{#if !__PREVIEW__}<button class="btn" onclick={() => saveText(calendarFile([e]), 'eval.ics', 'text/calendar')}>Phone calendar</button>{/if}<a class="btn" href={googleLink(e)} target="_blank" rel="noopener noreferrer">Google Calendar</a></div>{/if}
+    {#if removes === 'extra'}<button class="btn extra" onclick={remove}>Remove what I added</button>{/if}
     {#if personal}<div class="foot" {@attach raise()}><button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button></div>{/if}
   </div>
 </Page>
 {/if}
 {#if seats === 'list' && key && plans}<SeatingPage of={key} {name} {course} what={kindWord(e.kind).toLowerCase()} bind:list={plans} onclose={() => (seats = null)} />
 {:else if seats === 'add' && key}<AddSeating of={key} {name} {course} onadd={(l) => { plans = l; seats = 'list' }} onclose={() => (seats = null)} />{/if}
+{#if sure && shared}<ConfirmSheet title="Remove it for everyone?" text={shared.exam ? `Everyone taking ${course} goes back to what the timetable says. This can’t be undone.` : `Everyone taking ${course} loses it. This can’t be undone.`} yes="Remove for everyone" onyes={removeForAll} onclose={() => (sure = false)} />{/if}
 
 <style>
-  .edit { min-height: var(--tap); margin-inline-end: -12px; padding: 0 var(--s3); font-size: 1.0625rem; font-weight: 700; }
+  .extra { margin-top: var(--s2); }
+  .edit { min-height: var(--tap); } .edit:last-child { margin-inline-end: -12px; } .edit { padding: 0 var(--s3); font-size: 1.0625rem; font-weight: 700; }
   .hero { padding-bottom: var(--s1); } .day { margin-top: 6px; line-height: normal; font-weight: 600; } h1 { margin-top: 4px; font-size: 2.25rem; line-height: 1.04; letter-spacing: -0.015em; overflow-wrap: anywhere; }
   .big { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); font-size: 1.75rem; font-weight: 700; line-height: 1.1; } s { font-weight: 500; }
   .moved { margin-top: var(--s2); font-size: 0.9375rem; font-weight: 600; } .moved .changed { font-size: 0.9375rem; line-height: 1.2; background: #131313; color: #fff; }
