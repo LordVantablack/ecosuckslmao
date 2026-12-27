@@ -78,7 +78,7 @@
   .row.arrow { padding-inline-start: 10px; }
   .icon { width: var(--arrow, 44px); height: 44px; }
   .row :is(h1, p) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row h1 { font-size: var(--row-title, var(--t-title)); line-height: 1.2; }
+  .row h1 { font-size: var(--row-title, var(--t-title)); line-height: normal; }
   .row p { font-weight: 600; }
   .back { flex: none; min-height: 44px; margin-inline-start: 12px; padding: 0; display: flex; align-items: center; gap: 6px; font-size: var(--t-button); font-weight: 700; }
   .end { flex: none; margin-inline-start: auto; }

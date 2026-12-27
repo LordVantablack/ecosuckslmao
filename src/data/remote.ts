@@ -41,8 +41,10 @@ export const flag = (id: string, reason: string) => call<{}>('POST', `posts/${id
 /** Days with no classes for everyone. Only the owner can change them. `old` is the one it replaces. */
 export const saveBreak = (d: Days, old?: SharedBreak) => call<SharedBreak>(old ? 'PUT' : 'POST', old ? `breaks/${old.id}` : 'breaks', { ...d, version: old?.version })
 export const removeBreak = (b: SharedBreak) => call<{}>('DELETE', `breaks/${b.id}`, { version: b.version })
-export interface Appointed extends HeldRole { email: string; at: number; /** null until they first sign in */ name: string | null }
+export interface Appointed extends HeldRole { email: string; at: number; /** they took it on themselves */ volunteer: number; /** null until they first sign in */ name: string | null }
 export const people = () => call<Appointed[]>('GET', 'roles')
+export const openRoles = (courses: string[], branches: string[]) => call<{ open: HeldRole[] }>('GET', `roles/open?courses=${courses.map(encodeURIComponent).join()}&branches=${branches.join()}`)
+export const volunteer = (r: HeldRole) => call<{}>('POST', 'roles/volunteer', r)
 export const appoint = (r: HeldRole & { email: string }) => call<{}>('POST', 'roles', r)
 export const unappoint = (r: HeldRole & { email: string }) => call<{}>('DELETE', 'roles', r)
 /** Whose address this is. Null if they haven't signed in yet. */

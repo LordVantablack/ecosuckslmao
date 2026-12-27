@@ -4,7 +4,7 @@ Grades, targets and timetable for BITS Goa. Academics only. Phone first, works o
 
 ## Your grades are never saved by us
 - **Grades, marks, expected grades and CGPA never leave your device.** They aren't sent to the server, so nobody running it can see, store or share them.
-- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
+- The app needs a BITS Goa sign-in. That saves your courses, sections, your own evals, your own days with no classes, classes you've moved and your profile, so they're there on any device. That list is in [`src/core/account.ts`](src/core/account.ts), and the server refuses anything with another field in it, such as a grade. Tests check both sides.
 - So grades don't follow you to a new phone by themselves. Move them with a file you save yourself, in More.
 - If your BITS mail stops working, the sign-in screen still lets you download the grades on that device.
 - You can delete your account in More. What you posted for others stays, and so does a note of which courses you could review, so nobody can review one twice. Reviews with your name on them are deleted. Anonymous ones stay, because nothing says which are yours.
@@ -21,7 +21,7 @@ With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
 
     docker compose up --build
 
-Then open http://localhost:8787. Sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
+Then open http://127.0.0.1:8787. Sign in as a pretend admin, president, rep, student or outsider. To be two people at once, open the second in a private window. Ctrl+C stops it and keeps your data; `docker compose down -v` erases it.
 
 To try it on a phone, run `docker compose --profile phone up --build` and open the `trycloudflare.com` address it prints. Anyone with that address can sign in as anyone, so stop it when you're done.
 

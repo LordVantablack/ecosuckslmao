@@ -8,5 +8,5 @@
 
 <style>
   button { width: 100%; min-height: 64px; padding: var(--s2) 0; display: flex; align-items: center; gap: 14px; text-align: start; line-height: 1.25; border-bottom: 1px solid var(--line); }
-  button > span { flex: 1; } b, .soft { display: block; } b { font-size: 1.0625rem; } .strong b { font-size: 1.1875rem; } .soft { font-size: 0.9375rem; }
+  button > span { flex: 1; font-size: 1rem; } b { display: block; font-size: 1.0625rem; } .strong b { font-size: 1.1875rem; } .soft { font-size: 0.9375rem; }
 </style>

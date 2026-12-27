@@ -6,6 +6,7 @@
   import { label, spaced, whenOf } from '../core/resources'
   import { withShared } from '../core/shared'
   import { DAYS, KINDS, chosen, startOf, undecided, type Offering, type Taken, type Timetable } from '../core/timetable'
+  import { taking } from '../core/taking'
   import { browse } from '../data/browse.svelte'
   import { loadCatalog } from '../data/catalog'
   import { SIGN_IN } from '../data/remote'
@@ -34,7 +35,7 @@
   let { code, onclose }: { code: string; onclose: () => void } = $props()
 
   const own = $derived([...store.courses].reverse().find((c) => codeKey(c.code) === code))
-  const now = $derived(own && own.sem === store.sem && own.grade !== 'W' && own.grade !== 'RC' ? own : undefined)
+  const now = $derived(own && own.sem === store.sem && taking(own) ? own : undefined)
   let info = $state.raw<{ title: string; units: number | null }>({ title: '', units: null })
   let table = $state.raw<Timetable | null>(null)
   let offering = $state.raw<Offering | undefined>()

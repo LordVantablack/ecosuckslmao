@@ -65,6 +65,6 @@
 <style>
   .kinds { display: flex; gap: 6px; } .kinds .btn { position: relative; flex: 1 1 0; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 1rem; line-height: 1.2; color: var(--ink); cursor: pointer; }
   .kinds :is(.on, [aria-pressed='true']) { background: var(--ink); color: var(--bg); } .kinds label:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; } .kinds input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
-  .file { margin-top: var(--s4); padding: 14px var(--s4); border: 2px solid var(--ink); display: flex; align-items: center; gap: 14px; line-height: 1.3; } .file > span { flex: 1; overflow-wrap: anywhere; } .file b { display: block; font-size: 1.0625rem; } .file .soft { font-size: 0.9375rem; }
+  .file { margin-top: var(--s4); padding: 14px var(--s4); border: 2px solid var(--ink); display: flex; align-items: center; gap: 14px; font-size: 1rem; line-height: 1.3; } .file > span { flex: 1; overflow-wrap: anywhere; } .file b { display: block; font-size: 1.0625rem; } .file .soft { font-size: 0.9375rem; }
   .at { padding-top: var(--s4); } .rooms { padding-top: var(--s5); } .why { margin-top: var(--s4); font-size: 0.9375rem; line-height: 1.4; }
 </style>
