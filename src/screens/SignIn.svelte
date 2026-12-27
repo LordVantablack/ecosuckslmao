@@ -54,6 +54,7 @@
             <button class="btn plain" onclick={closer}>Use it in the browser</button>
           {:else}<button class="btn main big" onclick={closer}>Next: sign in</button>{/if}
         </div>
+        <p class="maker">Made by LordVantablack, 2024B3A71053G</p>
       {:else if view === 'other'}
         <h1 class="small-head">Someone else’s courses are here</h1>
         <p role="alert">They belong to <b>{store.other}</b>. Loading yours removes theirs, grades included, and grades aren’t saved anywhere else. If they still need them, sign out so they can sign in and download a backup first.</p>
@@ -70,6 +71,7 @@
           {#if arriving}<p role="status" class="waiting">Signing you in…</p>
           {:else}<a class="btn big" href={SIGN_IN}>{wrong ? 'Pick another account' : 'Sign in with BITS mail'}</a>{/if}
           {#if store.courses.length}<button class="btn plain" onclick={save}>Download the grades on this phone</button>{/if}
+          <a class="privacy" href="/privacy" target="_blank" rel="noopener">Privacy</a>
         </div>
       {/if}
       {#if error}<p role="alert">{error}</p>{/if}
@@ -110,11 +112,13 @@
   @media (prefers-reduced-motion: reduce) { mark { animation: none; } }
   .below > p { margin-top: 14px; line-height: 1.4; overflow-wrap: anywhere; }
   .below.yours > p { font-size: 1.125rem; line-height: 1.35; }
+  .below > .maker { margin-top: 12px; text-align: center; font-size: var(--t-tiny); line-height: 1.2; color: var(--ink-soft); }
   .act { margin-top: auto; padding-top: var(--s4); display: grid; }
   .big { display: grid; place-items: center; min-height: 56px; font-size: 1.125rem; text-decoration: none; }
   .yours .big, .yours .big:active { min-height: 60px; background: var(--on-reminder); color: var(--on-eval); }
   .plain, .plain:active { background: none; color: var(--ink-soft); font-size: 1rem; font-weight: 500; }
   .yours .plain { color: inherit; }
+  .privacy { justify-self: center; min-height: 44px; margin-top: 4px; padding-inline: 12px; display: grid; place-items: center; color: inherit; font-size: var(--t-small); text-underline-offset: 3px; }
   .waiting { min-height: 60px; display: grid; place-items: center; }
   .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
   .wrong b { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; line-height: 1.2; }

@@ -6,6 +6,7 @@
   import { placed } from '../core/moves'
   import type { Eval } from '../core/evals'
   import type { Block } from '../core/timetable'
+  import { open } from '../data/open.svelte'
   import { store } from '../data/store.svelte'
   import { cal } from '../data/week.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -87,6 +88,7 @@
   </header>
   {#if cal.failed}<p class="note error" role="alert"><Icon name="alert" /><span>The timetable didn’t load. Reopen the app to try again.</span></p>
   {:else if cal.open.length && !(cal.until && today > cal.until)}<button class="note sections class" transition:grow onclick={() => (sections = {})}><span>{cal.open.length === cal.taken.length ? 'Choose your sections to see your classes' : `${cal.open.length} ${cal.open.length === 1 ? 'course needs' : 'courses need'} a section`}</span><b>Choose</b></button>
+  {:else if cal.term && !store.codes.length && store.unset}<button class="note sections class" transition:grow onclick={() => (open.setup = true)}><span>Finish setup to see your classes and exams</span><Icon name="next" size={18} weight={2.4} /></button>
   {:else if cal.term && !store.codes.length}<p class="note class">Add this semester’s courses in Academics, and your classes and exams appear here.</p>
   {:else if cal.taken.length && cal.until && today > cal.until}<p class="note class">Your classes appear here once the new timetable is out.</p>{/if}
   {#if cal.sample && cal.taken.length}<p class="note soft">Sample classes, until the real timetable is out.</p>{/if}

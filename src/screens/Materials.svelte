@@ -48,7 +48,7 @@
   })
   const profs = $derived(findProfessors(people, q, q || !browse.profBranch ? undefined : browse.within(browse.profBranch, browse.profYear)))
   // A search covers every course's evals, for the same reason it covers every course's files.
-  const pool = $derived(browse.evalsOf === 'mine' && !q ? mine : browse.evalsOf === 'all' || browse.evalsOf === 'mine' ? every : every.filter((e) => browse.within(browse.evalsOf, '')(codeKey(e.code))))
+  const pool = $derived(browse.evalReach === 'mine' ? mine : browse.evalReach === 'all' ? every : every.filter((e) => browse.within(browse.evalReach, '')(codeKey(e.code))))
   const evals = $derived(findEvals(pool, q, browse.evalKind, titleOf).filter((e) => !isPast(e, now)))
 
   const counts = $derived<Record<Tab, number>>({ files: files.length, courses: courses.length, professors: profs.length, evals: evals.length })
