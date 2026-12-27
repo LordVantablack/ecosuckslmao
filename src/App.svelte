@@ -7,7 +7,8 @@
   import { nav } from './data/nav.svelte'
   import Icon from './ui/Icon.svelte'
   import Nav from './ui/Nav.svelte'
-  import { cover, lift, place } from './ui/motion'
+  import { into } from './arrive'
+  import { cover, place } from './ui/motion'
   import Academics from './screens/Academics.svelte'
   import Calendar from './screens/Calendar.svelte'
   import CoursePage from './screens/CoursePage.svelte'
@@ -34,8 +35,8 @@
   }
   /** They've signed in since the app opened, so setup starts from the sign-in page still on screen. */
   const arrived = arriving
-  /** Setup covers the sign-in page. For someone who has done it before, the page lifts off Home. */
-  const leave = (el: Element) => (loaded && !store.profile.done ? { ...cover(el, 0, { direction: 'out' }), css: () => 'position: fixed; inset: 0; z-index: 0' } : lift(el))
+  /** Setup covers the sign-in page. For someone who has done it before, its lower half becomes Home's top block. */
+  const leave = (el: HTMLElement) => (loaded && !store.profile.done ? { ...cover(el, 0, { direction: 'out' }), css: () => 'position: fixed; inset: 0; z-index: 0' } : into(el, { from: '.below' }))
   async function begin() {
     const back = new URLSearchParams(location.search).get('signin')
     const came = location.href

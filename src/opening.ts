@@ -2,6 +2,8 @@
  * The library that draws itself when the app opens. It's in index.html already (see src/opening.html),
  * so this only decides when it leaves: once it's drawn or tapped, and the app behind it is ready.
  */
+import { arrive, topBlock } from './arrive'
+
 const el = document.getElementById('opening')
 const app = document.getElementById('app')!
 /** The drawing outlives the opening: the sign-in screen carries on with the same one. */
@@ -9,10 +11,10 @@ export const library = el?.querySelector('svg') ?? null
 /** They've come back from Google, to the sign-in page they left. */
 const back = !!el?.classList.contains('back')
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-/** Milliseconds for the drawing, matching --sp in opening.html. */
-const DRAW = 1700
+/** Milliseconds until the last window is lit, matching library.svg: drawing it, or on later visits only the windows. */
+const DRAW = 1600, LIGHT = 460
 /** Then the finished drawing stays a moment, or nobody would get to read the name. */
-const HOLD = 300
+const HOLD = 240, GLANCE = 60
 
 let drawn: () => void
 const finished = new Promise<void>((r) => (drawn = r))
@@ -23,7 +25,7 @@ function skip() {
 if (el) {
   app.inert = true // nothing behind it can be reached with a keyboard yet
   // It started when the page did, not when this script arrived.
-  const left = (el.classList.contains('short') ? DRAW * 0.35 : DRAW) + HOLD - performance.now()
+  const left = (el.classList.contains('short') ? LIGHT + GLANCE : DRAW + HOLD) - performance.now()
   setTimeout(() => drawn(), calm || back ? 0 : left)
   el.addEventListener('click', skip)
   addEventListener('keydown', skip, { once: true })
@@ -43,10 +45,16 @@ export async function leaveOpening(ready: Promise<unknown>, waiting = '') {
   const slot = document.querySelector<HTMLElement>('[data-library]')
   if (slot) return handOver(slot)
   if (calm) return el.remove()
-  library!.animate({ transform: ['none', 'scale(1.06)'] }, { duration: 260, easing: 'ease-in', fill: 'forwards' })
-  await el.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished
-  library!.getAnimations().forEach((a) => a instanceof CSSAnimation || a.effect?.getTiming().fill !== 'forwards' || a.cancel())
+  const lead = await topBlock()
+  if (lead) return arrive(lead, windowLike(lead), library!.getBoundingClientRect(), () => el.remove())
+  // Opened from a notification, or Home has nothing to show yet.
+  await el.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' }).finished
   el.remove()
+}
+/** The window it grows out of: the red one for an exam, a blue one for a class. */
+function windowLike(lead: HTMLElement) {
+  const kind = lead.classList.contains('eval') ? 'eval' : 'class'
+  return library!.querySelector(`.lib-pane[fill*="--${kind}"]`)!.getBoundingClientRect()
 }
 /** The library doesn't leave, it walks to where the sign-in screen wants it. */
 function handOver(slot: HTMLElement) {

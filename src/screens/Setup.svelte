@@ -6,7 +6,8 @@
   import { loadCatalog, type Entry } from '../data/catalog'
   import { open } from '../data/open.svelte'
   import { store } from '../data/store.svelte'
-  import { cover, lift } from '../ui/motion'
+  import { into } from '../arrive'
+  import { cover } from '../ui/motion'
   import SetupCourses from './SetupCourses.svelte'
   import SetupYou, { type You } from './SetupYou.svelte'
   let { arrived = false }: { arrived?: boolean } = $props()
@@ -45,6 +46,8 @@
   }
   const past = $derived.by(() => { const taken = new Set(store.courses.map((c) => codeKey(c.code))); return pastCourses(you.be, you.msc, readId(you.id).joined || you.joined, sem, all, (c) => taken.has(codeKey(c))) })
   let y = 0
+  /** Choosing sections comes next, and slides over this. */
+  let choosing = false
   /** A second tap while it leaves must not add everything twice. */
   let finished = false
   async function finish() {
@@ -71,11 +74,11 @@
   let arriving = $state(arrived && !prefersReducedMotion.current)
 </script>
 
-<div class={['steps', { arriving }]} out:lift|global={() => y}>
+<div class={['steps', { arriving }]} out:into|global={{ from: 'footer .btn', next: () => choosing, scrolled: () => y }}>
   {#if step === 'you'}
     <div class="step" data-step="you" transition:push={{ from: -25 }}><SetupYou bind:you {mail} {arriving} last={have} onarrived={() => (arriving = false)} onnext={next} /></div>
   {:else}
-    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} filled={past.length > 0} onback={() => go('you')} onnext={async (choose) => { await finish(); open.sections = choose }} /></div>
+    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} filled={past.length > 0} onback={() => go('you')} onnext={async (choose) => { choosing = choose; await finish(); open.sections = choose }} /></div>
   {/if}
 </div>
 

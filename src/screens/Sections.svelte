@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { codeKey } from '../core/cgpa'
   import { className, isOut } from '../core/home'
   import { choices, clashAt, clashOf, filled, open as left, picked, slotsText, toggle, type Choice } from '../core/sections'
@@ -8,9 +9,10 @@
   import { term } from '../data/term.svelte'
   import Icon from '../ui/Icon.svelte'
   import Page from '../ui/Page.svelte'
+  import { leavePage } from '../arrive'
   import { fade, grow } from '../ui/motion'
   /** "Set up timetable": only the classes that have a choice. With `only`, a course's id, it's that course alone and can drop it. */
-  let { only, back = 'Home', onclose }: { only?: string; /** where it was opened from */ back?: string; onclose: () => void } = $props()
+  let { only, first = false, back = 'Home', onclose }: { only?: string; /** straight after setup, so its button brings them to Home */ first?: boolean; /** where it was opened from */ back?: string; onclose: () => void } = $props()
 
   /** Past this many, a list is too long to scan, and people know their number from ERP. */
   const MANY = 5
@@ -34,7 +36,16 @@
   /** The parts of this course with nothing to choose. */
   const fixed = $derived(only && taken.some((t) => t.id === only) ? chosen(mine(only).offering, {}) : [])
 
-  function finish() { if (!only) store.see(`sections ${term.name}`); onclose() }
+  let leaving = false
+  async function finish(e: MouseEvent & { currentTarget: HTMLElement }) {
+    if (leaving) return
+    const button = e.currentTarget
+    if (!only) store.see(`sections ${term.name}`)
+    if (!first) return onclose()
+    leaving = true
+    await tick()
+    leavePage(button, onclose)
+  }
   function drop() {
     const c = me
     onclose()

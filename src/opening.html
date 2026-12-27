@@ -2,7 +2,9 @@
 <style>
   #opening { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; background: light-dark(#ffffff, #0f0f0f); background: var(--bg, light-dark(#ffffff, #0f0f0f)); color-scheme: light dark; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #opening .lib-lib { --lib-ink: var(--ink, light-dark(#131313, #f4f4f0)); --lib-paper: var(--bg, light-dark(#ffffff, #0f0f0f)); width: min(350px, 90vw) !important; }
-  #opening.short .lib-lib { --sp: .35; }
+  /* Later visits: it's standing there already, and only the windows light up. */
+  #opening.short :is(.lib-pen path, .lib-art, .lib-name) { animation: none; }
+  #opening.short .lib-pane { animation-duration: .2s; animation-delay: calc(.02s + var(--t) * .7); }
   #opening.drawn .lib-lib { --sp: .001; }
   /* Back from Google: the sign-in page again, as they left it (see SignIn.svelte), and the app carries on from there. */
   #opening.back { --top: calc(320px + env(safe-area-inset-top)); --ground: var(--reminder, #ffe275); background: linear-gradient(var(--bg, light-dark(#ffffff, #0f0f0f)) var(--top), var(--ground) 0); }
@@ -18,7 +20,7 @@
 </style>
 <div id="opening">%LIBRARY%<p role="status"></p></div>
 <script>
-  // In full the first time and quick after that. On the way back from Google it doesn't play at all.
+  // In full the first time, already drawn after that. On the way back from Google it doesn't play at all.
   if (/[?&]signin=/.test(location.search)) document.getElementById('opening').className = 'back'
   else try { if (localStorage.getItem('opened')) document.getElementById('opening').className = 'short' } catch {}
 </script>
