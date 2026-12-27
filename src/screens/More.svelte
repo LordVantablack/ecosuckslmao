@@ -13,6 +13,8 @@
   import { saved } from '../data/saved.svelte'
   import { store } from '../data/store.svelte'
   import { loadTimetable } from '../data/timetable'
+  import { look as theme } from '../data/look.svelte'
+  import Tray from '../ui/Tray.svelte'
   import Icon from '../ui/Icon.svelte'
   import { grow } from '../ui/motion'
   import './more.css'
@@ -101,6 +103,10 @@
     <MoreRow title="Move grades to a new {device()}" h={52} onclick={() => (at = 'move')} />
     {#if !__PREVIEW__ && store.me && !store.me.admin}<MoreRow title="Look after a course" h={52} onclick={() => (at = 'after')} />{/if}
   </div>
+  <div class="names look">
+    <h2>Light or dark</h2>
+    <Tray label="Light or dark" fit options={[['auto', `Same as ${device()}`], ['light', 'Light'], ['dark', 'Dark']] as const} value={theme.value} onpick={theme.set} />
+  </div>
   <div class="names">
     <h2>Outside the app</h2>
     <div class="links">{#each LINKS as [n, u]}<a class="press" href={u} target="_blank" rel="noreferrer">{n}<Icon name="out" size={16} weight={2.2} /></a>{/each}</div>
@@ -137,6 +143,7 @@
   .keep > div { padding: 14px; display: flex; align-items: center; gap: 12px; background: var(--panel); }
   .keep p { flex: 1; display: grid; gap: 2px; line-height: 1.25; }
   .keep p span { font-size: 0.9375rem; color: var(--ink-soft); }
+  .look > :global([role='group']) { margin-top: 6px; }
   .links { padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .links a { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--r-button); background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
   .about { justify-self: start; height: 44px; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
