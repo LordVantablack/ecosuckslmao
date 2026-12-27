@@ -7,7 +7,6 @@
   import { undecided } from '../core/timetable'
   import { taking } from '../core/taking'
   import { checks } from '../data/checks.svelte'
-  import credits from '../data/credits.txt?raw'
   import { pushState, type PushState } from '../data/push'
   import { open } from '../data/open.svelte'
   import { people, type Appointed } from '../data/remote'
@@ -20,6 +19,7 @@
   import { grow } from '../ui/motion'
   import './more.css'
   import Account from './Account.svelte'
+  import Credits from './Credits.svelte'
   import Check from './Check.svelte'
   import ImportSheet from './ImportSheet.svelte'
   import LookAfter from './LookAfter.svelte'
@@ -31,7 +31,7 @@
   import Notifications from './Notifications.svelte'
   import People from './People.svelte'
 
-  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'breaks' | 'after' | 'about'>('')
+  let at = $state<'' | 'account' | 'courses' | 'notifications' | 'erp' | 'move' | 'check' | 'people' | 'breaks' | 'after' | 'credits'>('')
   const close = () => { at = ''; look() }
 
   const name = $derived(store.profile.nick.trim() || store.name)
@@ -118,7 +118,7 @@
     <div class="links">{#each LINKS as [n, u]}<a class="press" href={u} target="_blank" rel="noreferrer">{n}<Icon name="out" size={16} weight={2.2} /></a>{/each}</div>
   </div>
   <div class="quiet">
-    <button class="about" onclick={() => (at = 'about')}>About, credits and licence</button>
+    <button class="about" onclick={() => (at = 'credits')}>Credits and licence</button>
     <a class="about" href="https://github.com/LordVantablack/ecosuckslmao/issues/new/choose" target="_blank" rel="noreferrer">Something wrong?</a>
   </div>
 </section>
@@ -132,15 +132,7 @@
 {#if at === 'people'}<People onclose={close} />{/if}
 {#if at === 'after'}<LookAfter onclose={close} />{/if}
 {#if at === 'breaks'}<NoClasses onclose={close} />{/if}
-{#if at === 'about'}
-  <MorePage title="About" onclose={close}>
-    <p>Made by LordVantablack, 2024B3A71053G, for students at BITS Goa. It isn’t run by the institute.</p>
-    <p>The code is open to read at <a href="https://github.com/LordVantablack/ecosuckslmao" target="_blank" rel="noreferrer">github.com/LordVantablack/ecosuckslmao</a>. You can use it and change it, but not sell it.</p>
-    {#if !__PREVIEW__}<p><a href="/privacy" target="_blank">Privacy</a></p>{/if}
-    <h2 class="big">Made with</h2>
-    <pre class="small">{credits}</pre>
-  </MorePage>
-{/if}
+{#if at === 'credits'}<Credits onclose={close} />{/if}
 
 <style>
   /* Groups are held apart by space alone. */
@@ -158,6 +150,4 @@
   .links a { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--r-button); background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
   .quiet { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 24px; }
   .about { height: 44px; display: flex; align-items: center; padding: 0; color: var(--ink-soft); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
-  p a { color: inherit; overflow-wrap: anywhere; }
-  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; color: var(--ink-soft); }
 </style>
