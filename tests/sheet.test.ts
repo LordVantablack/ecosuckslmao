@@ -43,6 +43,14 @@ describe('performance sheet', () => {
     const b = lay([...HEADS, ...row(20, 70, 'HSS F234', 'SOCIOLOGY', '3.0', 'A', 'HEL'), ...row(20, 82, 'BITS K101', 'PE', '0.5', 'GD'), ...row(20, 94, 'CS F320', 'Z', '3.0', 'NC', 'DEL'), ...row(20, 106, 'BITS F421T', 'THESIS', '16.0', 'A', 'R')])
     expect(short(b)).toEqual([['1-1', 'HSS F234', 3, 'A'], ['1-1', 'BITS K101', 0.5, 'GD'], ['1-1', 'CS F320', 3, 'NC'], ['1-1', 'BITS F421T', 16, 'A']])
   })
+  it('keeps what each tag says a course counts as', () => {
+    const tags = ['CDC', 'DEL', 'HEL', 'HUEL', 'EL', 'OPEL', 'R', '']
+    const s = readSheet(lay([...HEADS, ...tags.flatMap((t, i) => row(20, 70 + 12 * i, `CS F2${10 + i}`, 'X', '3.0', 'A', t))]))
+    expect(s.courses.map((c) => c.counts)).toEqual(['core', 'del', 'hel', 'hel', 'open', 'open', undefined, undefined])
+    // A course still being taken has a tag and no grade, and a repeat can have both tags.
+    expect(readSheet(lay([...HEADS, ...row(20, 70, 'CS F320', 'X', '3.0', '', 'DEL'), ...row(20, 82, 'CS F321', 'X', '3.0', 'B', 'R DEL')])).courses).toMatchObject([{ grade: null, counts: 'del' }, { grade: 'B', counts: 'del' }])
+    expect(readSheet(lay([...HEADS, ...row(20, 70, 'CS F320', 'X', '3.0', 'QQ', 'DEL')])).partial).toMatchObject([{ units: 3, counts: 'del' }])
+  })
   it('numbers years and summers from the first year on the sheet', () => {
     const b = lay([[90, 50, 'FIRST SEMESTER 2023-2024'], ...row(20, 60, 'AA F101', 'X', '3', 'A'), [90, 80, 'SUMMER TERM 2024-2025'], ...row(20, 90, 'AA F102', 'X', '3', 'A'), [90, 110, 'SECOND SEMESTER 2025-2026'], ...row(20, 120, 'AA F103', 'X', '3', 'A')])
     expect(short(b).map((c) => c[0])).toEqual(['1-1', 'S2', '3-2'])

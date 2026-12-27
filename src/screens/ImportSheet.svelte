@@ -59,7 +59,7 @@
   const graded = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem) && c.grade).length)
   function finish(grade: Grade) {
     const x = fixing!, u = x.units ?? Number(units)
-    found = [...found, { id: newId(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
+    found = [...found, { id: newId(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, ...(x.counts && { counts: x.counts }), order: found.length + 1 }]
     read = { ...read!, unread: read!.unread.filter((r) => r !== x.raw) }
     fixing = null
   }

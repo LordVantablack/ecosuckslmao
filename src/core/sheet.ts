@@ -1,12 +1,12 @@
 import { codeKey } from './cgpa'
 import { isGrade } from './grades'
-import type { Grade } from './types'
+import type { Counts, Grade } from './types'
 
 /** A piece of text and where it sits. y grows downwards. */
 export interface Bit { text: string; x: number; y: number; w: number; page: number }
-export interface SheetCourse { sem: string; code: string; title: string; units: number; grade: Grade | null }
+export interface SheetCourse { sem: string; code: string; title: string; units: number; grade: Grade | null; /** from its tag, when it has one */ counts?: Counts }
 /** A row that couldn't be read in full, with what could. Units are null when even those are missing. */
-export interface Partial { raw: string; sem: string; code: string; title: string; units: number | null }
+export interface Partial { raw: string; sem: string; code: string; title: string; units: number | null; counts?: Counts }
 export interface Sheet { courses: SheetCourse[]; cgpa: number | null; unread: string[]; /** the unread rows someone can finish by picking a grade */ partial: Partial[] }
 
 /** A semester's heading, and the middle of it. */
@@ -14,7 +14,8 @@ interface Head { sem: string; at: number }
 
 const CODE = /^([A-Z]{2,5})\s{0,3}([A-Z]\d{3}(?:[A-Z](?![A-Za-z]))?(?:-\d)?)/
 const HEADER = /(FIRST|SECOND)\s+SEMESTER\s+(\d{4})\s*-\s*\d{4}|SUMMER\s+TERM\s+(\d{4})\s*-\s*\d{4}/gi
-const TAGS = new Set(['HEL', 'DEL', 'EL', 'R', 'HUEL', 'OPEL', 'CDC'])
+/** What a tag says a course counts as. R marks a repeat, which says nothing about that. */
+const TAGS = new Map<string, Counts | null>([['CDC', 'core'], ['DEL', 'del'], ['HEL', 'hel'], ['HUEL', 'hel'], ['EL', 'open'], ['OPEL', 'open'], ['R', null]])
 /** Some courses have their grade written out. */
 const WORDS: Record<string, string> = { GOOD: 'GD', POOR: 'PR', CLEARED: 'CLR' }
 const ROW = 3
@@ -57,13 +58,15 @@ export function readSheet(bits: Bit[]): Sheet {
       // name, units, then maybe a grade and a tag
       const r = /^(.*?)\s*(\d{1,2}(?:\.\d{1,2})?)((?:\s+(?:[A-Z]{1,4}-?|Good|Poor|Cleared|CLEARED))*)$/.exec(rest)
       const head = headFor(heads, piece[0]!.x)
-      const lost = (title: string, units: number | null) => { unread.push(raw); if (head) partial.push({ raw, sem: head, code, title, units }) }
+      const lost = (title: string, units: number | null, as = {}) => { unread.push(raw); if (head) partial.push({ raw, sem: head, code, title, units, ...as }) }
       if (!r || !head) return lost(rest, null)
       const tail = r[3]!.trim().split(/\s+/).filter(Boolean).map((t) => WORDS[t.toUpperCase()] ?? t)
+      const kind = tail.map((t) => TAGS.get(t)).find((k) => k)
+      const as = kind ? { counts: kind } : {}
       const marks = tail.filter((t) => !TAGS.has(t))
       const grade = marks[0] === undefined ? null : isGrade(marks[0]) ? marks[0] : undefined
-      if (grade === undefined || marks.length > 1) return lost(r[1]!.trim(), Number(r[2]))
-      courses.push({ sem: head, code, title: r[1]!.trim(), units: Number(r[2]), grade })
+      if (grade === undefined || marks.length > 1) return lost(r[1]!.trim(), Number(r[2]), as)
+      courses.push({ sem: head, code, title: r[1]!.trim(), units: Number(r[2]), grade, ...as })
     })
   }
   return { courses: once(courses), cgpa: cg && Number(cg[1]) <= 10 ? Number(cg[1]) : null, unread, partial }

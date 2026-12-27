@@ -31,6 +31,10 @@ it('importing an ERP sheet keeps what you expected', () => {
   const [now] = carryOver([{ ...c('1-1', 'CS F111', 4, null), expected: 'B' }], [c('1-1', 'CS F111', 4, 'A')])
   expect(now).toMatchObject({ grade: 'A', expected: 'B' })
 })
+it('keeps what a course counts as on a new import, unless the sheet says otherwise', () => {
+  const old = [{ ...c('1-1', 'CS F111', 4, null), counts: 'open' as const }, { ...c('1-1', 'CS F211', 4, null), counts: 'open' as const }]
+  expect(carryOver(old, [c('1-1', 'CS F111', 4, 'A'), { ...c('1-1', 'CS F211', 4, 'A'), counts: 'del' }]).map((x) => x.counts)).toEqual(['open', 'del'])
+})
 
 it('sharing how a course is marked sends no scores, and nothing else about the course', async () => {
   const sent: string[] = []
