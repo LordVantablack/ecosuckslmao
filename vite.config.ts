@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => ({
           registerType: 'autoUpdate',
           injectRegister: 'script-defer',
           workbox: {
-            navigateFallbackDenylist: [/^\/api\//], // sign-in must reach the server
+            navigateFallbackDenylist: [/^\/api\//, /^\/privacy/], // sign-in must reach the server, and the privacy page is its own page
             importScripts: ['push-sw.js'],
             globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
             globIgnores: ['pdf/**', 'push-sw.js'], // 1.8 MB most people never need; kept after first use

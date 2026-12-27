@@ -51,5 +51,9 @@ export async function deleteAccount(env: Env, u: User, now: number) {
     env.DB.prepare('DELETE FROM device_courses WHERE device IN (SELECT id FROM devices WHERE user_id = ?)').bind(u.id),
     env.DB.prepare('DELETE FROM devices WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
+    // The name and mail go too, unless something they posted for others still shows them. Signing in again puts them back.
+    env.DB.prepare(`UPDATE users SET name = '', email = id WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM posts WHERE created_by = ?1 OR updated_by = ?1)
+      AND NOT EXISTS (SELECT 1 FROM post_history WHERE updated_by = ?1) AND NOT EXISTS (SELECT 1 FROM schemes WHERE updated_by = ?1) AND NOT EXISTS (SELECT 1 FROM scheme_history WHERE updated_by = ?1)
+      AND NOT EXISTS (SELECT 1 FROM resources WHERE created_by = ?1 AND state = 'live')`).bind(u.id),
   ])
 }

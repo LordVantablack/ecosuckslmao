@@ -1,0 +1,16 @@
+name: Something's wrong
+description: Something in the app doesn't work or looks off
+body:
+  - type: markdown
+    attributes:
+      value: "**Anyone can read this.** Leave out grades, ID numbers and mail addresses, and check your screenshots for them."
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What you did, what you expected, and what you saw. }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Phone or laptop, and browser, placeholder: iPhone 14, Safari }
+  - type: textarea
+    id: picture
+    attributes: { label: Screenshot, description: If it helps. }

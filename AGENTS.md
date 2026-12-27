@@ -11,9 +11,10 @@ This file is for any AI agent or person working on this repo. It carries the ins
 | `docs/userflow.md` | What each screen shows and where it leads | Before adding or moving anything on a screen |
 | `CONTRIBUTING.md` | First steps for someone new, with or without AI | When someone asks how to help |
 | `docs/testing.md` | How to check the app properly, and what only a person can check | Before saying something works |
-| `README.md` | How every part of the code works | Before changing that part |
+| `docs/code.md` | How every part of the code works | Before changing that part |
+| `README.md` | Using it, running it, putting it online, fixing it when it breaks | When any of those change |
 
-If two of them disagree: what the person you're working with says now, then `docs/decisions.md`, then the drawings, then the README. Fix the one that's wrong.
+If two of them disagree: what the person you're working with says now, then `docs/decisions.md`, then the drawings, then `docs/code.md`. Fix the one that's wrong.
 
 ## What this is
 A phone-first academics app for BITS Pilani, Goa campus students, which also works well on a laptop: grades, marks, targets, calendar, evals, course material and reviews. It's free, noncommercial and academics only.
@@ -109,7 +110,7 @@ Things people get wrong:
 4. Database: Dexie versions 1 to 9 are on main, so the next is 10. Server migrations on main go up to 0019 (0018 was set aside for Home and may be unused), so the next is 0020. Check both before you pick.
 5. Rules in `src/core` get a test. A bug fix gets a test that fails without it, where that's possible.
 6. Run `npm test`, `npm run check` and `npm run build`. Then use the changed screen in a browser at 390 by 844 and on a laptop, light and dark, and look at the screenshots.
-7. In the same branch, update `docs/status.md`, add a line to `docs/decisions.md` if something was decided, and fix the README if how it works has changed.
+7. In the same branch, update `docs/status.md`, add a line to `docs/decisions.md` if something was decided, and fix `docs/code.md` or the README if how it works has changed.
 8. Open a pull request into `main` with before and after pictures for anything visible. Merge once the checks pass and, for a visible change, the owner has seen it.
 
 Don't skip or loosen a test to get it to pass. Don't rewrite `main`'s history.

@@ -23,15 +23,15 @@ Check for newer work first: `git fetch`, then `git branch -r --sort=-committerda
 
 ## Needed from Vanta
 - What first-years take in their second semester. Until then setup lists the new courses for them to tap.
-- The second semester 2026-27 timetable and course lists. The README says how to load them.
+- The second semester 2026-27 timetable and course lists. `docs/code.md` says how to load them.
 - One real ERP performance sheet as a PDF, with the name and ID removed. The import has only seen made-up ones. **Never commit it.**
-- A Cloudflare account and a Google sign-in ID, when it's time to go online. The README's Server section has the steps.
+- A Cloudflare account and a Google sign-in ID, when it's time to go online. The README's "Put it online" has the steps.
 
 ## Before it goes online
-- `npm run deploy` needs what the README's Server section lists: a D1 database, the `cg-files` R2 bucket, the `cg-jobs` queue, `GOOGLE_CLIENT_ID`, `VAPID_PUBLIC_KEY`, `SITE` and the real `database_id` in `wrangler.jsonc`, and `ADMIN_EMAILS`, `VAPID_PRIVATE_KEY` and `REVIEW_KEY` as secrets. Cloudflare may ask for a card before it turns R2 on, even on the free plan.
-- Keep `REVIEW_KEY` somewhere safe. Changing it cancels every review pass.
-- `private/professors.sql` isn't in the repo. Run `python3 scripts/professors.py` to make it again.
+- Follow "Put it online" in the README. `npm run host` has only been rehearsed against a pretend Cloudflare.
+- Vanta has to approve the words on `public/privacy.html`.
 - Never tried: real BITS sign-in, notifications on a real phone, Cloudflare's own limits.
+- `npm run load` says about 700 new people can join in one day on the free plan, and 2,500 can use it 4 times a day. If a launch might pass that, invite people branch by branch.
 
 ## Known problems
 - On Vanta's Mac, `http://localhost:8787` showed nothing while `http://0.0.0.0:8787` worked. Nobody knows why yet. Try `http://127.0.0.1:8787`. The app and its messages now point there.

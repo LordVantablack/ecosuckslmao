@@ -14,6 +14,8 @@
     "server": "npm run build:try && node docker/start.mjs",
     "deploy": "npm run build && wrangler d1 migrations apply cg --remote && wrangler deploy",
     "host": "node scripts/host.mjs",
+    "backup": "node scripts/backup.mjs",
+    "undo": "wrangler rollback",
     "load": "esbuild scripts/checks/load.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/load.mjs --log-level=error && node node_modules/.cache/load.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p server",
     "predev": "node scripts/copy-pdf.mjs",

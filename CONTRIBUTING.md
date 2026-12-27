@@ -26,7 +26,7 @@ No accounts, passwords or keys are needed. If you'd rather use Docker, `docker c
 
 ## Make a change
 1. Make a branch: `git switch -c what-it-does`
-2. Read the part of [README.md](README.md) about what you're changing. For a screen, also read [docs/design](docs/design/README.md), which has a drawing of each one, and [docs/decisions.md](docs/decisions.md), so you don't undo something on purpose.
+2. Read the part of [docs/code.md](docs/code.md) about what you're changing. For a screen, also read [docs/design](docs/design/README.md), which has a drawing of each one, and [docs/decisions.md](docs/decisions.md), so you don't undo something on purpose.
 3. Keep it to one thing. A small change gets looked at sooner.
 4. Run `npm test`, `npm run check` and `npm run build`. Warnings are fine, errors aren't.
 5. Look at it in the browser at phone size and laptop size, in light and dark. [docs/testing.md](docs/testing.md) says what else to try.

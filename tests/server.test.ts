@@ -590,3 +590,21 @@ it('marks a post as changed when its time or room moves, until it has been seen'
   expect(await change({ start: '17:00' })).toMatchObject({ place: 'LT1', start: '16:00' }) // still what they last saw
   expect(await change({ place: 'LT1', start: '16:00' })).toBeUndefined()
 })
+
+it('forgets the name and mail of someone who leaves, unless what they posted still shows them', async () => {
+  const { prez, student } = await cast()
+  await prez('POST', 'posts', quiz)
+  await student('DELETE', 'account'); await prez('DELETE', 'account')
+  const { results } = await env.DB.prepare('SELECT id, email, name FROM users ORDER BY id').all()
+  expect(results.filter((u: any) => u.id !== 'g-vanta')).toEqual([{ id: 'g-prez', email: `prez@${DOMAIN}`, name: 'prez' }, { id: 'g-student', email: 'g-student', name: '' }])
+  const again = await user('student')
+  expect((await again('GET', 'me')).data).toMatchObject({ name: 'student', email: `student@${DOMAIN}` })
+})
+
+it('says whether it can work, for an uptime checker', async () => {
+  expect((await send('/api/health')).status).toBe(503) // no keys here
+  const old = env
+  env = { ...env, VAPID_PUBLIC_KEY: 'a', VAPID_PRIVATE_KEY: 'b', REVIEW_KEY: 'c' }
+  expect(await (await send('/api/health')).json()).toEqual({ ok: true })
+  env = old
+})

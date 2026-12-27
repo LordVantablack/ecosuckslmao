@@ -2,7 +2,7 @@
 
 The rules for every screen. The theme is **black ink on white, with the BITS colours as highlighters**, which Vanta approved on 26 December 2026.
 
-In the code, the tokens are in `src/tokens.css`, the shared pieces in `src/base.css` and `src/ui`, and movement in `src/ui/motion.ts`. The README's "Look and motion" says how to use them. Where a number here and the code differ, the code wins.
+In the code, the tokens are in `src/tokens.css`, the shared pieces in `src/base.css` and `src/ui`, and movement in `src/ui/motion.ts`. "Look and motion" in `docs/code.md` says how to use them. Where a number here and the code differ, the code wins.
 
 ## The drawings
 `screens/` has the drawing of each screen, by part of the app. **They are the target: build to them.** Some decisions came after a drawing was made, and those win. Known differences are listed in `screens/README.md`.

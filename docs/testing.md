@@ -18,6 +18,8 @@ Run `npm run server` and go through it as each pretend person:
 Watch the network tab while adding grades and marks. Nothing about them should be sent.
 
 ## Scripts that do some of this
+`npm run load` checks a campus-sized day against Cloudflare's free limits. It makes its own database, so it's safe to run any time.
+
 In `scripts/checks`. **Only run them against your own computer: they create, change and delete accounts and data.** Start the app with `npm run server`, then from that folder:
 - `node roles.mjs`: about 345 permission and bad-input checks. On a second run, "scheme rep2 got 409" is expected.
 - `node vol.mjs` and `node vol2.mjs`: volunteering. Lines starting BYPASS are the open problems in `status.md`.

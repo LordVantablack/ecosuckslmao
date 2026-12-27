@@ -16,6 +16,11 @@ import { addPost, editPost, flagPost, listFlags, listPosts, removePost } from '.
 export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = googleKeys, now = Date.now()): Promise<Response> {
   const url = new URL(req.url)
   const route = `${req.method} ${url.pathname}`
+  // For an uptime checker. It says whether the app can work, and nothing else.
+  if (route === 'GET /api/health') {
+    const ok = await env.DB.prepare('SELECT 1 FROM users LIMIT 1').all().then(() => !!(env.GOOGLE_CLIENT_ID && env.ADMIN_EMAILS && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.REVIEW_KEY), () => false)
+    return json({ ok }, ok ? 200 : 503)
+  }
   if (route === 'GET /api/auth/start') return startSignIn(req, env)
   if (route === 'POST /api/auth/callback') return finishSignIn(req, env, keys, now)
   try {
