@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import catalog from '../src/data/catalog.json'
 import charts from '../src/data/usual.json'
 import timetable from '../src/data/timetable.json'
+import { pastCourses } from '../src/core/setup'
 import { maybe, semesterNow, usual } from '../src/data/usual'
 
 const codes = (b: string[], s: string) => usual(b, s).map((x) => x.join('/'))
@@ -40,5 +41,26 @@ describe('usual courses', () => {
     expect(semesterNow(2025, new Date(2027, 0, 11))).toBe('2-2')
     expect(semesterNow(2025, new Date(2026, 7, 5))).toBe('2-1')
     expect(semesterNow(2019, new Date(2027, 0, 11))).toBe(null)
+  })
+  const all = catalog as [string, string, number | null][]
+  const past = (be: string, msc: string, joined: number, sem: string, has: string[] = []) => pastCourses(be, msc, joined, sem, all, (c) => has.includes(c))
+  it('fills in every semester before this one, with units, and nothing from this one on', () => {
+    const l = past('A7', '', 2024, '3-2')
+    expect([...new Set(l.map((c) => c.sem))]).toEqual(['1-1', '1-2', '2-1', '2-2', 'S2', '3-1'])
+    expect(l.filter((c) => c.sem[0] === '1').reduce((n, c) => n + c.units, 0)).toBe(37)
+    expect(new Set(l.map((c) => c.code)).size).toBe(l.length)
+    expect(l.every((c) => c.units > 0)).toBe(true)
+    expect(past('A7', '', 2026, '1-1')).toEqual([])
+    expect(past('', '', 2024, '3-1')).toEqual([])
+  })
+  it('uses the first year each batch had, the same courses whichever half came first', () => {
+    const year = (be: string, msc: string, joined: number) => past(be, msc, joined, '2-1').map((c) => c.code).sort()
+    for (const j of [2024, 2025]) expect(year('A7', '', j)).toEqual(year('A7', 'B3', j))
+    expect(past('A7', '', 2025, '2-1').reduce((n, c) => n + c.units, 0)).toBe(36)
+    expect(year('A7', '', 2026)).toContain('CS U111')
+  })
+  it('leaves out courses they already have, and takes one of a choice', () => {
+    expect(past('A7', '', 2024, '3-1').filter((c) => /^(ECON|MGTS) F211/.test(c.code)).map((c) => c.code)).toEqual(['ECON F211'])
+    expect(past('A7', '', 2024, '3-1', ['MGTS F211', 'CS F211']).map((c) => c.code)).not.toEqual(expect.arrayContaining(['ECON F211']))
   })
 })

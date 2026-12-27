@@ -15,6 +15,8 @@ export interface Course {
   grade: Grade | null
   /** what you think you'll get. Kept after the real grade arrives, to compare. Never leaves the device, like grade and marks. */
   expected?: Letter
+  /** The app filled this course in, with an expected A to start from. Gone once the real grade is in. Never leaves the device either. */
+  guess?: true
   /** position within its semester */
   order: number
   /** lecture, tutorial and practical section, for the timetable */

@@ -1,13 +1,14 @@
 import { newId } from '../core/id'
 import { liveQuery } from 'dexie'
 import type { Course, Grade, Letter } from '../core/types'
-import { niceName } from '../core/setup'
+import { niceName, type Past } from '../core/setup'
 import { NEW_PROFILE, type Profile } from '../core/account'
 import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBreak, type SharedBreak } from '../core/breaks'
 import { NEW_PREFS, cleanPrefs, type Prefs } from '../core/calendar'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
-import { codeKey } from '../core/cgpa'
+import { codeKey, isGuess } from '../core/cgpa'
+import { semName, semRank } from '../core/semesters'
 import { taking } from '../core/taking'
 import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
@@ -351,6 +352,11 @@ class Store {
     return this.put({ ...c, id: newId(), order })
   }
   setGrade(c: Course, grade: Grade | null) {
+    if (c.guess && grade !== null) {
+      // The A was the app's, so it isn't kept as what they expected.
+      const { guess: _, expected: __, ...rest } = c
+      return this.put({ ...rest, grade })
+    }
     return this.put({ ...c, grade })
   }
   setExpected(c: Course, g: Letter | null) {
@@ -401,6 +407,26 @@ class Store {
     const last = Math.max(0, ...this.courses.map((c) => c.order))
     await this.putMany(list.map((c, i) => ({ ...c, id: newId(), sem, grade: null, order: last + i + 1 })))
     this.setSem(sem)
+  }
+  /** Whether anything before this semester has a grade, or one they expect. */
+  hasPast(sem = this.sem) { return this.courses.some((c) => semRank(c.sem) < semRank(sem) && (c.grade !== null || c.expected)) }
+  /**
+   * Fills in the semesters before this one, each course with an expected A to start from. Only semesters with nothing in them
+   * get courses. If nothing at all has a grade yet, as on a second device, the courses already there start from an A too.
+   */
+  fillPast(list: Past[], sem = this.sem) {
+    const last = Math.max(0, ...this.courses.map((c) => c.order))
+    const full = new Set(this.courses.map((c) => c.sem)), have = new Set(this.courses.map((c) => codeKey(c.code)))
+    const start = { grade: null, expected: 'A', guess: true } as const
+    const bare = this.hasPast(sem) ? [] : this.courses.filter((c) => semRank(c.sem) < semRank(sem))
+    return this.putMany([...bare.map((c) => ({ ...c, ...start })),
+      ...list.filter((c) => !full.has(c.sem) && !have.has(codeKey(c.code))).map((c, i) => ({ ...c, ...start, id: newId(), order: last + i + 1 }))])
+  }
+  /** What's still a guess in this semester was right. */
+  keepGuesses(sem: string) {
+    const was = this.courses.filter((c) => c.sem === sem && isGuess(c))
+    this.say(`${semName(sem)} is done`, () => this.putMany(was))
+    return this.putMany(was.map(({ guess: _, expected, ...c }) => ({ ...c, grade: expected! })))
   }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
