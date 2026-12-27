@@ -63,9 +63,8 @@
   const course = (key: string) => [spaced(key), titles.get(key)].filter(Boolean).join(' ')
   /** 'Midsem paper, 2025' or the name they gave it. */
   const nameOf = (r: Handled) => (r.kind === 'paper' || r.kind === 'handout' ? `${label(r)}, ${r.kind === 'paper' ? r.year : yearText(r.year)}` : label(r))
-  const day = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
   /** Whose courses these are: 'Second-year Computer Science'. */
-  const scope = store.me!.roles.filter((r) => !r.cover && r.role !== 'course').map((r) => `${r.role === 'rep1' ? 'First' : 'Second'}-year ${branchName(r.value)}`).join(' and ')
+  const scope = store.me!.roles.filter((r) => !r.cover).map((r) => r.role === 'course' ? spaced(r.value) : `${r.role === 'rep1' ? 'First' : 'Second'}-year ${branchName(r.value)}`).join(' and ')
   /** The branches with a president. Only the owner sees them all, and is told when a review came to them for want of one. */
   let led = $state.raw<string[] | null>(null)
   if (store.me!.admin) people().then((l) => (led = teams(l).filter((t) => t.seats.president).map((t) => t.value)), () => {})
@@ -73,15 +72,15 @@
 </script>
 
 {#snippet reports(l: string[] | undefined, n = l?.length ?? 0)}
-  {#if n}<div class="said"><b>Reported by {n} {n === 1 ? 'person' : 'people'}</b>{#each l ?? [] as t}<span>“{t}”</span>{/each}</div>{/if}
+  {#if n}<div class="said"><span class="small soft">Reported by {n} {n === 1 ? 'person' : 'people'}</span>{#each l ?? [] as t}<p>“{t}”</p>{/each}</div>{/if}
 {/snippet}
-{#snippet file(name: string, line: string, by: string)}
-  <div class="lead"><Icon name="file" weight={1.8} /><div class="head"><b>{name}</b><span class="small soft">{line}</span><span class="small soft">{by}</span></div></div>
+{#snippet file(name: string, line: string, by: string, href: string)}
+  <a class="lead press" {href} target="_blank" rel="noopener noreferrer" aria-label="Open {name}"><span class="head"><b>{name}</b><span class="small soft">{line}{by ? `, by ${by}` : ''}</span></span><Icon name="out" size={18} weight={2.2} /></a>
 {/snippet}
 {#snippet about(r: QueuedReview)}
-  <div class="head"><b>{course(r.course)}</b><span class="small soft">{[r.by ? `${niceName(r.by.name)}, ${r.by.id}` : 'Anonymous', nobody(r)].filter(Boolean).join('. ')}</span>{#if r.prof}<span class="small soft">Professor: {r.prof}</span>{/if}</div>
-  {#if RATES.some(([k]) => r[k])}<div class="rates">{#each RATES.filter(([k]) => r[k]) as [k, t]}<span>{t}<br /><b class="num">{r[k]}</b> of 5</span>{/each}</div>{/if}
+  <div class="head"><b>{course(r.course)}</b><span class="small soft">{[r.by ? `${niceName(r.by.name)}, ${r.by.id}` : 'Anonymous', r.prof && `about ${r.prof}`].filter(Boolean).join(', ')}{nobody(r) ? `. ${nobody(r)}` : ''}</span></div>
   {#if r.text}<p class="text">{r.text}</p>{/if}
+  {#if RATES.some(([k]) => r[k])}<div class="rates" aria-label="Out of 5">{#each RATES.filter(([k]) => r[k]) as [k, t]}<span>{t} <b class="num">{r[k]}</b></span>{/each}</div>{/if}
 {/snippet}
 
 <MorePage title="To check" gap={items.length ? 12 : 16} {onclose}>
@@ -94,27 +93,27 @@
       {#each items as x (x.id)}
         <li animate:flip={shuffle()} transition:grow><article>
           {#if 'file' in x}
-            {@render file(nameOf(x.file), x.file.courses.map(course).join(', '), `Posted${x.file.by ? ` by ${shortName(x.file.by)}` : ''} on ${day(x.file.at)}`)}
+            {@render file(nameOf(x.file), x.file.courses.map(course).join(', '), x.file.by ? shortName(x.file.by) : '', fileUrl(x.file))}
             {@render reports(said.get(x.id), x.file.flags)}
-            <div class="acts"><a class="btn with" href={fileUrl(x.file)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => store.handle(() => decideResource(x.file, 'live')), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (down = x.file)}>Take down</button></div>
+            <div class="two"><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => store.handle(() => decideResource(x.file, 'live')), 'Kept, and the reports are cleared')}>Keep</button><button class="btn" onclick={() => (down = x.file)}>Take down</button></div>
           {:else if 'plan' in x}
-            {@render file(`Seating plan, ${exam(x.plan)}`, x.plan.name, `Posted by ${shortName(x.plan.by)} on ${day(x.plan.at)}`)}
+            {@render file(`Seating plan, ${exam(x.plan)}`, x.plan.name, shortName(x.plan.by), seatingUrl(x.id))}
             {@render reports(x.plan.reports)}
-            <div class="acts"><a class="btn with" href={seatingUrl(x.id)} target="_blank" rel="noopener noreferrer">Open</a><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => keepSeating(x.id), 'Kept, and the reports are cleared')}>Keep</button><button class="btn main" onclick={() => (plan = x.plan)}>Take down</button></div>
+            <div class="two"><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => keepSeating(x.id), 'Kept, and the reports are cleared')}>Keep</button><button class="btn" onclick={() => (plan = x.plan)}>Take down</button></div>
           {:else}
             {@const up = x.review.state === 'shown'}
             {@render about(x.review)}
             {@render reports(x.review.reports)}
-            <div class="two"><button class="btn" onclick={() => (turn = x.review)}>{up ? 'Take down' : 'Turn down'}</button><button class="btn main" disabled={busy === x.id} onclick={() => tap(x.id, () => decide(x.review, up ? 'keep' : 'approve'), up ? 'Kept, and the reports are cleared' : 'Approved. Everyone can see it now.')}>{up ? 'Keep' : 'Approve'}</button></div>
+            <div class="two"><button class="btn" onclick={() => (turn = x.review)}>{up ? 'Take down' : 'Turn down'}</button><button class="btn" disabled={busy === x.id} onclick={() => tap(x.id, () => decide(x.review, up ? 'keep' : 'approve'), up ? 'Kept, and the reports are cleared' : 'Approved. Everyone can see it now.')}>{up ? 'Keep' : 'Approve'}</button></div>
           {/if}
         </article></li>
       {/each}
     </ul>
   {:else if checks.loaded}
-    <div class="clear"><span class="huge">Nothing to check</span><p>New {checks.leads ? 'reviews and reports' : `reports for ${scope[0]?.toLowerCase()}${scope.slice(1)}`} show up here, and as a number in More.</p></div>
+    <div class="clear"><span class="huge">Nothing to check</span><p>New {checks.leads ? 'reviews and reports' : `reports for ${scope.replace(/^(First|Second)/, (w) => w.toLowerCase())}`} show up here, and as a number in More.</p></div>
   {/if}
 
-  {#if !checks.leads}<div><MoreRow title="Post an eval for everyone" sub="Opens the add form in Calendar" h={60} plain onclick={() => (posting = true)}>{#snippet end()}<Icon name="plus" size={22} weight={2.2} />{/snippet}</MoreRow></div>{/if}
+  {#if !checks.leads}<div><MoreRow title="Post an eval for everyone" plain onclick={() => (posting = true)}>{#snippet end()}<Icon name="plus" size={22} weight={2.2} />{/snippet}</MoreRow></div>{/if}
   {#if store.handling.gone.length}<details><summary>Files taken down lately ({store.handling.gone.length})<Icon name="down" size={18} /></summary><ul>
     {#each store.handling.gone as r (r.id)}<li animate:flip={shuffle()} transition:grow><MoreRow title={nameOf(r)} sub="{r.courses.map(spaced).join(', ')}. {r.reason}">{#snippet end()}<button class="btn low" onclick={() => (back = r)}>Put back</button>{/snippet}</MoreRow></li>{/each}
   </ul></details>{/if}
@@ -140,22 +139,18 @@
 </MorePage>
 
 <style>
-  /* Padding rather than a gap, so a card leaving takes its own space with it. */
-  .cards { margin-bottom: -12px; }
-  .cards li { padding-bottom: 12px; }
-  article { border: 2px solid var(--ink); padding: 14px; display: grid; gap: 10px; overflow-wrap: anywhere; }
-  .lead { display: flex; gap: 10px; }
-  .head { display: grid; gap: 2px; }
-  .head b { font-size: var(--t-body); line-height: 1.2; }
-  .said { background: var(--panel); padding: 10px 12px; display: grid; gap: 4px; }
-  .said b { font-size: 0.875rem; }
-  .said span { font-size: 0.9375rem; line-height: 1.3; }
-  .rates { display: flex; }
-  .rates > span { flex: 1; font-size: 0.875rem; color: var(--ink-soft); }
-  .rates b { font-size: 1.1875rem; color: var(--ink); }
+  /* Padding rather than a gap, so one leaving takes its own space with it. A line apart, not boxes. */
+  .cards li + li { border-top: 1px solid var(--line); }
+  article { padding: 20px 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
+  .cards li:first-child article { padding-top: 8px; }
+  .lead { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+  .head { flex: 1; display: grid; gap: 3px; }
+  .head b { font-size: 1.1875rem; line-height: 1.2; }
+  .said { display: grid; gap: 4px; }
+  .said p { line-height: 1.3; }
+  .rates { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.9375rem; color: var(--ink-soft); }
+  .rates b { color: var(--ink); }
   .text { white-space: pre-wrap; }
-  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .acts .btn { padding: 0 8px; }
   .clear { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .clear p { font-size: var(--t-body); color: var(--ink-soft); }
   .huge { font-size: var(--t-head); line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; }
