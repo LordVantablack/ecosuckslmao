@@ -43,6 +43,7 @@
     scrollTo(0, 0)
     document.querySelector<HTMLElement>(`[data-step=${to}] h1`)?.focus({ preventScroll: true })
   }
+  const past = $derived.by(() => { const taken = new Set(store.courses.map((c) => codeKey(c.code))); return pastCourses(you.be, you.msc, readId(you.id).joined || you.joined, sem, all, (c) => taken.has(codeKey(c))) })
   let y = 0
   /** A second tap while it leaves must not add everything twice. */
   let finished = false
@@ -53,8 +54,7 @@
     try {
       await catalog
       await store.startSem(sem, have ? [] : ticked(options, added))
-      const taken = new Set(store.courses.map((c) => codeKey(c.code)))
-      await store.fillPast(pastCourses(you.be, you.msc, readId(you.id).joined || you.joined, sem, all, (c) => taken.has(codeKey(c))))
+      await store.fillPast(past)
       await store.setProfile({ name: you.name.trim() === niceName(store.me!.name) ? '' : you.name.trim(), nick: you.nick.trim(), be: you.be, msc: you.msc, bitsId: you.id, joined: readId(you.id).joined || you.joined, done: true })
     } catch (e) {
       finished = false
@@ -75,7 +75,7 @@
   {#if step === 'you'}
     <div class="step" data-step="you" transition:push={{ from: -25 }}><SetupYou bind:you {mail} {arriving} last={have} onarrived={() => (arriving = false)} onnext={next} /></div>
   {:else}
-    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} onback={() => go('you')} onnext={async (choose) => { await finish(); open.sections = choose }} /></div>
+    <div class="step" data-step="courses" transition:push={{ from: 100 }}><SetupCourses bind:options bind:added {all} {you} {sem} filled={past.length > 0} onback={() => go('you')} onnext={async (choose) => { await finish(); open.sections = choose }} /></div>
   {/if}
 </div>
 

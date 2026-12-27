@@ -67,7 +67,7 @@ describe('courses to tick', () => {
   it('leaves out what they already took', () => {
     expect(on(options('A7', '', '2-2', ['ECON F211', 'CS F241']))).toEqual(['CS F211', 'CS F212'])
   })
-  it('is empty for a branch with no chart', () => expect(options('AJ', '', '2-2')).toEqual([]))
+  it('is empty for a branch with no chart', () => expect(options('A2', '', '2-2')).toEqual([]))
 })
 
 describe('moving to the next semester', () => {

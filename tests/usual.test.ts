@@ -33,8 +33,16 @@ describe('usual courses', () => {
     expect(maybe(['A7'], '1-2')).toContain('CHEM U101')
     expect(maybe(['A7'], '1-2')).not.toContain('EEE U111')
   })
+  it('has the charts of the newer branches, with units for every course', () => {
+    expect(codes(['AJ'], '2-2')).toEqual(['ECON F211/MGTS F211', 'ENVS F221', 'ENVS F222', 'ENVS F223', 'ENVS F224'])
+    expect(codes(['B7'], '2-2')).toEqual(['ECON F211/MGTS F211', 'SNS F241', 'SNS F242', 'SNS F243', 'SNS F244'])
+    const units = (codes: string[]) => codes.reduce((n, c) => n + Number(catalog.find((x) => x[0] === c)![2]), 0)
+    // the bulletin's totals for each year's core courses
+    expect(units(['3-1', '3-2'].flatMap((s) => codes(['AJ'], s)))).toBe(24)
+    expect(units(['3-1', '3-2'].flatMap((s) => codes(['B7'], s)))).toBe(19)
+  })
   it('is empty where there is no chart', () => {
-    expect(usual(['AJ'], '2-2')).toEqual([])
+    expect(usual(['A2'], '2-2')).toEqual([])
     expect(usual([], '2-1')).toEqual([])
   })
   it('works out the semester from the joining year', () => {

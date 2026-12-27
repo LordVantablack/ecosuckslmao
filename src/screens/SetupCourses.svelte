@@ -15,8 +15,8 @@
   import Mark from '../ui/Mark.svelte'
   import { fade, grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
-  let { options = $bindable(), added = $bindable(), all, you, sem, onback, none = 'Skip, add courses later', done = 'Finish and go to Home', onnext }: {
-    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>
+  let { options = $bindable(), added = $bindable(), all, you, sem, filled = false, onback, none = 'Skip, add courses later', done = 'Finish and go to Home', onnext }: {
+    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** their earlier semesters are about to be filled in */ filled?: boolean; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; /** the button when there's nothing left to choose */ done?: string; /** `choose` when some of these have sections to pick, which come next */ onnext: (choose: boolean) => Promise<void>
   } = $props()
   /** Courses of the 2026 curriculum count credit hours instead of units. */
   const isNew = (code: string) => / U\d/.test(code)
@@ -77,6 +77,7 @@
     <div class="who"><span>{nth(Number(sem[0]))} year{branch ? `, ${branch}` : ''}</span><button class="link" onclick={onback}>Change</button></div>
   </header>{/if}
   <main>
+    {#if filled}<p class="none">Your earlier semesters start as all A’s. Change them to your real grades in Academics.</p>{/if}
     {#if sem === '1-2' && options.length}<p class="none">First year has new courses, and the second-semester list isn’t out yet. Tap the ones you’re taking.</p>{/if}
     {#if options.length}
       <ul>{#each usual as o (o.code)}<li>{@render row(o)}</li>{/each}</ul>

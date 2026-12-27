@@ -71,6 +71,12 @@ for code, v in goa.items(): names.setdefault(code, v['t'])
 # Courses of the 2026 curriculum count credit hours, not units, so the lists above are wrong for them. From BITS's registration package of
 # 31 July 2026, and MATH U113 from the B.E. Pharma chart. ME U103 is Goa's code for BITS U103. No figure found for CHEM U102.
 HOURS = {"BIO U101": 9, "BITS U103": 12, "BITS U104": 6, "CHEM U101": 7, "CHEM U110": 3, "CS U111": 12, "EEE U111": 10, "MATH U101": 10, "MATH U110": 10, "MATH U113": 12, "ME U103": 12, "MGTS U102": 3, "PHY U101": 7, "PHY U102": 7, "PHY U110": 3, "CHEM U102": None}
+# The newer branches, from the 2025-26 bulletin's charts (pages IV-13 and IV-26), where the lists above are missing courses or out of date.
+names.update({
+    'ENVS F212': 'Environmental Chemistry and Biotechnology', 'ENVS F221': 'Water and Wastewater Treatment and Management',
+    'ENVS F222': 'Transport Phenomena for Environmental Systems', 'ENVS F311': 'Environmental Modelling', 'ENVS F322': 'Solid and Hazardous Waste Management',
+})
+HOURS |= {'ENVS F221': 3, 'ENVS F222': 3, 'SNS F243': 4, 'SNS F313': 4}
 rows = [[c, names[c], HOURS[c] if c in HOURS else goa.get(c, {}).get('u') or sure(c) or spare(c)] for c in sorted(names)]
 json.dump(rows, open('src/data/catalog.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'courses,', sum(r[2] is not None for r in rows), 'with units')
