@@ -1,11 +1,11 @@
 <script lang="ts">
   import { branchName, type Seat } from '../core/people'
   import { ROLES } from '../core/roles'
-  import { callName, niceName } from '../core/setup'
-  import { appoint, nameFor } from '../data/remote'
+  import { branchName as degree, callName, niceName, setupSem } from '../core/setup'
+  import { appoint, nameFor, type Known } from '../data/remote'
   import { store } from '../data/store.svelte'
-  import Page from '../ui/Page.svelte'
   import { grow } from '../ui/motion'
+  import MorePage from './MorePage.svelte'
   import Notice from './Notice.svelte'
   let { role, value, onadded, onclose }: { role: Seat; value: string; onadded: () => Promise<unknown>; onclose: () => void } = $props()
 
@@ -20,14 +20,16 @@
   const email = $derived.by(() => { const t = typed.trim().toLowerCase(); return t && !t.includes('@') ? `${t}@${domain}` : t })
   const whole = $derived(email.endsWith(`@${domain}`) && /^[a-z]\d{8}@|^[a-z0-9._-]{3,}@/.test(email))
   /** Whose mail that is: null if they've never signed in, undefined until we know. */
-  let found = $state.raw<{ email: string; name: string | null } | undefined>()
+  let found = $state.raw<({ email: string } & Known) | undefined>()
   const who = $derived(found?.email === email ? found : undefined)
   $effect(() => {
     const e = email
     if (!whole) return
-    const t = setTimeout(() => nameFor(e).then((r) => (found = { email: e, name: r.name }), () => {}), 350)
+    const t = setTimeout(() => nameFor(e).then((r) => (found = { email: e, ...r }), () => {}), 350)
     return () => clearTimeout(t)
   })
+  /** 'Computer Science, first year' */
+  const what = $derived(who && [[who.msc, who.be].filter(Boolean).map((d) => degree(d!)).join(' and '), who.joined ? `${['', 'first', 'second', 'third', 'fourth', 'fifth'][Number(setupSem(who.joined, new Date())[0])]} year` : ''].filter(Boolean).join(', '))
   let error = $state('')
   let busy = $state(false)
   const title = $derived(ROLES[role].name.toLowerCase())
@@ -41,21 +43,22 @@
   }
 </script>
 
-<Page title="Add a {title}" above={branchName(value)} {onclose}>
+<MorePage title="Add a {title}" gap={20} {onclose}>
+  <p class="note">{branchName(value)}</p>
   <form onsubmit={add}>
     <!-- svelte-ignore a11y_autofocus -->
-    <label>Their BITS mail<input id="ap-email" bind:value={typed} oninput={() => (error = '')} type="text" inputmode="email" placeholder="f20260311" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="done" autofocus /></label>
-    {#if who}<div transition:grow><p class="block" role="status"><b>{who.name ? niceName(who.name) : who.email}</b><br /><span class="small soft">{who.name ? who.email : 'Hasn’t signed in yet, so check the spelling. It starts when they do.'}</span></p></div>{/if}
+    <label class="field">Their BITS mail<input id="ap-email" bind:value={typed} oninput={() => (error = '')} type="text" inputmode="email" placeholder="f20260311" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="done" autofocus /></label>
+    {#if who}<div transition:grow><div class="box" role="status"><b>{who.name ? niceName(who.name) : 'Hasn’t signed in yet'}</b><span>{who.name ? what || who.email : `Check the spelling: ${who.email}`}</span></div></div>{/if}
     {#if error}<Notice>{error}</Notice>{/if}
-    <div class="stack"><h2>They’ll be able to</h2><ul>{#each CAN[role] as t}<li>{t}</li>{/each}</ul></div>
-    <div class="stack"><h2>They won’t see</h2><ul><li>Anyone’s grades or marks. Nobody can, not even the owner</li><li>Who wrote an anonymous review</li></ul></div>
-    <p class="small soft">This goes in the change log.</p>
-    <button class="btn main" disabled={busy}>{who?.name ? `Make ${callName('', who.name)} ${short}` : `Add as ${short}`}</button>
+    <div class="group"><h2 class="big">They’ll be able to</h2>{#each CAN[role] as t}<p>{t}</p>{/each}</div>
+    <div class="group"><h2 class="big">They won’t see</h2><p>Anyone’s grades or marks. Nobody can, not even the owner</p><p>Who wrote an anonymous review</p></div>
+    <div class="end"><p class="note">If they haven’t signed in yet, it starts when they do. This goes in the change log.</p>
+      <button class="btn main" disabled={busy}>{who?.name ? `Make ${callName('', who.name)} ${short}` : `Make them ${short}`}</button></div>
   </form>
-</Page>
+</MorePage>
 
 <style>
-  form { display: grid; gap: var(--s5); }
-  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
-  .block b { font-size: var(--t-title); }
+  form { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+  .box b { font-size: 1.1875rem; }
+  .box span { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
 </style>

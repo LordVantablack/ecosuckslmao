@@ -5,8 +5,8 @@
   import { aboutBackup, makeBackup, readBackup, readEvals } from '../data/backup'
   import { readPasses } from '../data/passes'
   import { store } from '../data/store.svelte'
-  import Page from '../ui/Page.svelte'
   import Sheet from '../ui/Sheet.svelte'
+  import MorePage from './MorePage.svelte'
   import MoreRow from './MoreRow.svelte'
   import Notice from './Notice.svelte'
   let { onclose }: { onclose: () => void } = $props()
@@ -18,6 +18,8 @@
   let pasted = $state('')
   let got = $state.raw<{ text: string; courses: Course[]; savedAt: Date | null; marks: number } | null>(null)
   const many = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
+  /** The ones with a grade, which is what moving is for. The rest of the list goes along. */
+  const graded = (l: Course[]) => l.filter((c) => c.grade).length || l.length
   const marks = $derived(store.courses.filter((c) => c.marks).length)
   const none = $derived(!store.courses.length && !store.evals.length)
   const text = () => makeBackup(store.courses, store.evals, undefined, store.passes)
@@ -28,7 +30,7 @@
     a.download = `ecosuckslmao-grades-${new Date().toLocaleDateString('en-CA')}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    store.say('Grades file saved')
+    store.say(store.evals.length ? 'Saved. Photos on your evals aren’t in it.' : 'Grades file saved')
   }
   async function copy() {
     const t = text()
@@ -50,32 +52,29 @@
 
 {#snippet step(n: number)}<span class="step num">{n}</span>{/snippet}
 
-<Page title="Move grades" {onclose}>
-  <p>Your grades live only on this {here}, so a new one starts without them. Carry them over in a file. It’s also your backup.</p>
+<MorePage title="Move grades" gap={18} {onclose}>
+  <p class="lead">Your grades live only on this {here}, so a new {here} starts without them. Carry them over in a file.</p>
   <div>
-    <MoreRow title="Save the file here" sub={none ? 'Nothing to save yet' : `${many(store.courses.length)}${marks ? `, and marks in ${marks}` : ''}`}>{#snippet lead()}{@render step(1)}{/snippet}</MoreRow>
-    <MoreRow title="Send it to your new phone or laptop" sub="By mail, Drive or however you like">{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
-    <MoreRow title="Sign in there and open it" sub="In More, on this same page">{#snippet lead()}{@render step(3)}{/snippet}</MoreRow>
+    <MoreRow title="Save the file here" sub={none ? 'Nothing to save yet' : `${many(graded(store.courses))}${marks ? `, and marks in ${marks}` : ''}`} first h={60}>{#snippet lead()}{@render step(1)}{/snippet}</MoreRow>
+    <MoreRow title="Send it to your new {here}" sub="By mail, Drive or however you like" h={60}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
+    <MoreRow title="On the new {here}, sign in and open it" sub="In More, on this same page" h={60}>{#snippet lead()}{@render step(3)}{/snippet}</MoreRow>
   </div>
-  <div class="stack">
-    {#if !__PREVIEW__}<button class="btn main" disabled={none} onclick={save}>Save grades file</button>{/if}
-    <button class="act" disabled={none} onclick={copy}>Copy it as text instead</button>
-    {#if copied}<label>Copy this text<textarea id="copyout" rows="4" readonly value={copied} onfocus={(e) => e.currentTarget.select()}></textarea></label>{/if}
-  </div>
+  {#if __PREVIEW__}<button class="btn main" disabled={none} onclick={copy}>Copy your grades as text</button>
+  {:else}<button class="btn main" disabled={none} onclick={save}>Save grades file</button>{/if}
+  {#if copied}<label class="field">Copy this text<textarea id="copyout" rows="4" readonly value={copied} onfocus={(e) => e.currentTarget.select()}></textarea></label>{/if}
   <Notice alert={false}>Don’t share this file. It has your grades, and it lets whoever has it edit your anonymous reviews.</Notice>
-  <p class="small soft">Photos and files you added to your own evals aren’t in it.</p>
 
-  <div class="stack new">
-    <h2>Is this the new one?</h2>
-    <label class="btn file">Open a grades file<input id="file" type="file" accept=".json,application/json" onchange={async (e) => { const el = e.currentTarget; const f = el.files?.[0]; if (f) look(await f.text()); el.value = '' }} /></label>
-    <button class="act" onclick={() => (pasting = true)}>Paste text instead</button>
+  <div class="end new">
+    <h2 class="big">This is the new {here}?</h2>
+    {#if __PREVIEW__}<button class="btn" onclick={() => (pasting = true)}>Paste your grades</button>
+    {:else}<label class="btn with file">Open a grades file<input id="file" type="file" accept=".json,application/json" onchange={async (e) => { const el = e.currentTarget; const f = el.files?.[0]; if (f) look(await f.text()); el.value = '' }} /></label>{/if}
     {#if error && !pasting}<Notice>{error}</Notice>{/if}
   </div>
 
   {#if pasting}
     <Sheet title="Paste your grades" onclose={() => { pasting = false; error = '' }}>
       <form class="stack" onsubmit={(e) => { e.preventDefault(); look(pasted) }}>
-        <label>The text you copied<textarea id="paste" rows="4" bind:value={pasted}></textarea></label>
+        <label class="field">The text you copied<textarea id="paste" rows="4" bind:value={pasted}></textarea></label>
         {#if error}<Notice>{error}</Notice>{/if}
         <button class="btn main" disabled={!pasted.trim()}>Check it</button>
       </form>
@@ -83,27 +82,22 @@
   {/if}
   {#if got}{@const g = got}
     <Sheet title="Put these grades on this {here}?" onclose={() => (got = null)}>
-      <dl>
-        {#if g.savedAt}<div><dt>Saved on</dt><dd>{g.savedAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, {g.savedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()}</dd></div>{/if}
-        <div><dt>Courses</dt><dd>{g.courses.length}, CGPA {show(cgpa(g.courses))}</dd></div>
-        {#if g.marks}<div><dt>Marks</dt><dd>{many(g.marks)}</dd></div>{/if}
-      </dl>
-      <p class="soft">{store.courses.length ? `This replaces the ${many(store.courses.length)} here. You can undo it.` : `This ${here} has no courses yet, so nothing gets replaced.`}</p>
+      <div>
+        {#if g.savedAt}<MoreRow title="Saved on" first h={48}>{#snippet end()}<b>{g.savedAt!.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, {g.savedAt!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()}</b>{/snippet}</MoreRow>{/if}
+        <MoreRow title="Courses" first={!g.savedAt} h={48}>{#snippet end()}<b>{graded(g.courses)}, CGPA {show(cgpa(g.courses))}</b>{/snippet}</MoreRow>
+        {#if g.marks}<MoreRow title="Marks" h={48}>{#snippet end()}<b>{many(g.marks)}</b>{/snippet}</MoreRow>{/if}
+      </div>
+      <p class="note">{store.courses.some((c) => c.grade || c.marks) ? `This replaces the ${many(graded(store.courses))} here. You can undo it.` : `This ${here} has no grades yet, so nothing gets replaced.`}</p>
       <div class="two"><button class="btn" onclick={() => (got = null)}>Cancel</button><button class="btn main" onclick={put}>Put them here</button></div>
     </Sheet>
   {/if}
-</Page>
+</MorePage>
 
 <style>
-  .step { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-button); background: var(--ink); color: var(--bg); font-weight: 700; font-size: var(--t-small); }
-  .act { justify-self: center; min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-  .act:disabled { opacity: 0.5; cursor: default; }
-  .new { border-top: 1px solid var(--line); padding-top: var(--s4); }
-  .file { position: relative; display: grid; place-items: center; font-size: var(--t-body); color: var(--ink); cursor: pointer; }
+  .lead { font-size: var(--t-body); }
+  .new { border-top: 1px solid var(--line); padding-top: 16px; }
+  .file { position: relative; color: var(--ink); cursor: pointer; }
   .file input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
-  dl { margin: 0; }
-  dl div { min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); }
-  dt { color: var(--ink-soft); } dd { margin: 0; font-weight: 700; text-align: end; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  b { font-size: var(--t-body); }
 </style>

@@ -17,6 +17,20 @@ describe('performance sheet', () => {
   it('keeps the right column when the left one has run out', () => {
     expect(short(lay([...HEADS, ...row(320, 70, 'BIO F110', 'LAB', '1.0', 'A')]))).toEqual([['1-2', 'BIO F110', 1, 'A']])
   })
+  it('keeps the right heading when only the left column starts a new semester', () => {
+    const b = lay([...HEADS, ...row(20, 70, 'CS F111', 'X', '4', 'A'), [90, 82, 'FIRST SEMESTER 2025-2026'], ...row(20, 94, 'CS F213', 'Y', '4', 'B'), ...row(320, 94, 'MATH F112', 'Z', '3', 'B')])
+    expect(short(b)).toEqual([['1-1', 'CS F111', 4, 'A'], ['2-1', 'CS F213', 4, 'B'], ['1-2', 'MATH F112', 3, 'B']])
+  })
+  it('gives a heading between two columns the whole page', () => {
+    expect(short(lay([...HEADS, [260, 82, 'SUMMER TERM 2024-2025'], ...row(20, 94, 'CS F213', 'Y', '4', 'B')]))).toEqual([['S1', 'CS F213', 4, 'B']])
+  })
+  it('counts a year taken off', () => {
+    const b = lay([[90, 50, 'FIRST SEMESTER 2023-2024'], ...row(20, 60, 'AA F101', 'X', '3', 'A'), [90, 80, 'FIRST SEMESTER 2025-2026'], ...row(20, 90, 'AA F102', 'X', '3', 'A')])
+    expect(readSheet(b).courses.map((c) => c.sem)).toEqual(['1-1', '3-1'])
+  })
+  it('reads grades written as words', () => {
+    expect(short(lay([...HEADS, ...row(20, 70, 'BITS K101', 'PE', '1', 'Good'), ...row(20, 82, 'BITS K102', 'PE', '1', 'POOR')]))).toEqual([['1-1', 'BITS K101', 1, 'GD'], ['1-1', 'BITS K102', 1, 'PR']])
+  })
   it('never moves a grade onto the course above or below', () => {
     const b = lay([...HEADS, ...row(20, 70, 'CS F111', 'X', '4.0'), ...row(20, 82, 'CS F211', 'Y', '4.0', 'D')])
     expect(short(b)).toEqual([['1-1', 'CS F111', 4, null], ['1-1', 'CS F211', 4, 'D']])
