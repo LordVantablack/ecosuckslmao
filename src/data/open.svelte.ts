@@ -8,6 +8,8 @@ class Open {
   resource = $state<string | null>(null)
   /** true, or the course key to start from */
   upload = $state<string | boolean>(false)
+  /** set by setup, so choosing sections comes straight after it */
+  sections = $state(false)
   /** the semester to move on to, like '2-2' */
   semester = $state<string | null>(null)
 }
