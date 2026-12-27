@@ -54,6 +54,8 @@ export const upTo = (x: number, places = 1) => String(Math.ceil(x * 10 ** places
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0)
 const top = (l: number[], n: number) => [...l].sort((a, b) => b - a).slice(0, n)
 const marked = (i: Item) => i.got !== null && !i.guess
+/** Whether they've typed a score. A shared marking scheme fills in the parts for everyone, so having marks isn't enough. */
+export const hasScores = (m: Marks | undefined) => !!m?.parts.some((p) => p.items.some((i) => i.got !== null))
 const compared = (i: Item) => marked(i) && i.average !== null
 
 export const weightOf = (m: Marks) => sum(m.parts.map((p) => p.weight))
