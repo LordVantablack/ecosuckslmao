@@ -82,6 +82,6 @@ export default {
     const route = `${req.method} ${new URL(req.url).pathname}`
     return plainCookies(await (route === 'GET /api/auth/start' ? choose(req, env) : route === 'POST /api/local/sign-in' ? pretend(req, env) : handle(req, env)))
   },
-  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()) },
+  scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()); await tidySeating(env, Date.now()) },
   queue: async (batch, env) => { for (const m of batch.messages) await run(env, m.body) },
 } satisfies ExportedHandler<Env, Job>

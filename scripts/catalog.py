@@ -44,14 +44,14 @@ names.update({
     'BIO F216': 'Water, Sanitation and Solid Waste Management', 'BITS F240': 'Introduction to Environmental and Sustainable Systems Engineering',
     'BITS F313': 'Multicriterion Decision Making in Engineering and Management', 'BITS F322': 'Venture Team Development and Organisation',
     'BITS F444': 'Artificial Intelligence Applications', 'BITS G612': 'Methods and Techniques of Systems Engineering',
-    'BITS G639': 'Practice School', 'BITS G644': 'Development and Use of Computer Software', 'CE G522': 'Pavement Design, Maintenance and Management',
+    'BITS G654': 'Advanced Instrumentation Techniques', 'BITS G639': 'Practice School', 'BITS G644': 'Development and Use of Computer Software', 'CE G522': 'Pavement Design, Maintenance and Management',
     'CE G523': 'Transportation Systems Planning and Management', 'CE G547': 'Pavement Failures, Evaluation and Rehabilitation',
     'CE G552': 'Advanced Structural Mechanics and Stability', 'CE G631': 'Selected Topics in Soil Mechanics',
     'CHE G512': 'Petroleum Refining and Petrochemicals', 'CHE G561': 'Nuclear Reactor Control and Instrumentation',
     'CS G622': 'Local Area Networks: Design and Implementation', 'INSTR F311': 'Electronic Instrumentation & Instrumentation Technology',
     'INSTR F423': 'Electronic Material Design and Simulation Laboratory', 'MBA G565': 'Information & Knowledge Management Systems',
     'MBA G568': 'International Business Strategy & Operations', 'MBA G582': 'Creating & Leading Entrepreneurial Organisations',
-    'MEL G512': 'Optoelectronic Devices, Circuits and Systems', 'MGTS G511': 'Advanced Marketing Theories and Advertising',
+    'ME F423': 'Microfluidics and Its Application', 'MEL G512': 'Optoelectronic Devices, Circuits and Systems', 'MGTS G511': 'Advanced Marketing Theories and Advertising',
     'MGTS G521': 'Business Policy-Structure and Organisation', 'MGTS G531': 'Recent Advances in Organisation Behaviour',
     'MPBA G515': 'Prescriptive Analytics', 'MPBA G516': 'Advanced Spreadsheet & Macro Programming',
     'MPBA G519': 'Natural Language Processing for Business', 'MPH G539': 'Inter-sectoral Co-ordination in Health Services',
@@ -74,3 +74,9 @@ HOURS = {"BIO U101": 9, "BITS U103": 12, "BITS U104": 6, "CHEM U101": 7, "CHEM U
 rows = [[c, names[c], HOURS[c] if c in HOURS else goa.get(c, {}).get('u') or sure(c) or spare(c)] for c in sorted(names)]
 json.dump(rows, open('src/data/catalog.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'courses,', sum(r[2] is not None for r in rows), 'with units')
+# Goa's timetable cuts a few names too ("Logic in Computer Sc"), so those get the full one.
+table = json.load(open('src/data/timetable.json'))
+for code, v in table['courses'].items():
+    v['t'] = v['t'].strip(' `')
+    if letters(names[code]).startswith(letters(v['t'])) and len(letters(names[code])) > len(letters(v['t'])) + 1: v['t'] = names[code]
+json.dump(table, open('src/data/timetable.json', 'w'), ensure_ascii=False, separators=(',', ':'))
