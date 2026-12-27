@@ -53,6 +53,8 @@
       last = Date.now()
       store.pull().catch(() => {})
     })
+    // Sends what they changed while offline, and fetches what they missed.
+    addEventListener('online', () => { if (store.me) { last = Date.now(); store.pull().catch(() => {}) } })
     if (back !== 'ok' && !store.me) return
     // Being offline here is fine: what was fetched last time is still shown.
     await store.pull().then(() => { loaded = true; if (back === 'ok' && store.profile.done) store.say(`Signed in as ${store.name}`) }, (e) => { if (back === 'ok' && store.profile.done) store.say(e.message) })

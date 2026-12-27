@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
+  import { moved } from '../core/calendar'
   import { breakLabel } from '../core/breaks'
   import { codeKey } from '../core/cgpa'
   import { say } from '../core/dates'
@@ -9,7 +10,7 @@
   import { seatingKey } from '../core/seating'
   import { choices } from '../core/sections'
   import { callName, newSem } from '../core/setup'
-  import { withShared } from '../core/shared'
+  import { withShared, type SharedEval } from '../core/shared'
   import { KINDS, clock, endOf, startOf, week, type Block, type Taken } from '../core/timetable'
   import { taking } from '../core/taking'
   import { nav } from '../data/nav.svelte'
@@ -56,6 +57,13 @@
 
   const title = (code: string) => store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || (code && spaced(codeKey(code)))
   const nameOf = (b: { code: string; kind: Block['kind'] }) => className(title(b.code), b.kind)
+  /** What an eval was before it changed: its old room, or its old time if the room is the same. */
+  function wasOf(e: Eval & { was?: SharedEval['was'] }) {
+    if (!e.was) return ''
+    if (e.was.place !== e.place) return e.was.place
+    return e.was.date !== e.date ? dayName(e.was.date, now.date) : e.was.start !== e.start ? shortTime(e.was) : ''
+  }
+  const shortTime = (e: { start: string }) => (e.start ? clock(+e.start.slice(0, 2), +e.start.slice(3)) : '')
   const evalOf = (e: Eval) => evalName(e, e.code ? title(e.code) : '')
   const key = (b: Block) => `${b.id} ${b.kind} ${b.day} ${b.from}`
   const hhmm = (hour: number) => `${String(hour + 7).padStart(2, '0')}:00`
@@ -127,7 +135,7 @@
             <HomeLead kind="class" code={b.code} status={h.lead.status} name={nameOf(b)} time={hhmm(b.from)} place={b.room} over={h.lead.over}>{#snippet actions()}{@render acts(b.code)}{/snippet}</HomeLead>
           {:else}
             {@const e = h.lead.e}
-            <HomeLead kind="eval" code={e.code} status={h.lead.status} name={evalOf(e)} time={e.start} place={e.place}>
+            <HomeLead kind="eval" code={e.code} status={h.lead.status} name={evalOf(e)} time={e.start} place={e.place} change={moved(e) ?? ''} was={wasOf(e)}>
               {#snippet actions()}<button onclick={() => (looking = e.id)}>{e.note ? 'Syllabus' : 'Details'}</button>{#if store.me && seatingKey(e)}<button onclick={() => (seats = e)}>Seating plans</button>{/if}{/snippet}
             </HomeLead>
           {/if}
@@ -187,9 +195,10 @@
     {#if h.coming.length}
       <ul class="cards" class:one={h.coming.length === 1}>
         {#each h.coming as e (e.id)}
+          {@const was = (e as Partial<SharedEval>).was}
           <li animate:flip={shuffle()} in:fade><button class={['block', 'card', e.kind === 'Reminder' ? 'reminder' : 'eval']} onclick={() => (looking = e.id)}>
-            <span>{e.kind === 'Reminder' ? dayName(e.date, now.date) : inDays(e.date, now.date)}</span><b>{evalOf(e)}</b>
-            <span class="small">{e.kind === 'Reminder' ? [timeText(e), 'Your reminder'].filter(Boolean).join(', ') : `${timeText({ ...e, end: '' }) || 'Time not set'}, ${e.place || 'no room yet'}`}</span>
+            <span>{#if was && was.date !== e.date}<s>{dayName(was.date, now.date)}</s> {/if}{e.kind === 'Reminder' ? dayName(e.date, now.date) : inDays(e.date, now.date)}</span><b>{evalOf(e)}</b>
+            <span class="small">{#if e.kind === 'Reminder'}{[timeText(e), 'Your reminder'].filter(Boolean).join(', ')}{:else if !was}{`${timeText({ ...e, end: '' }) || 'Time not set'}, ${e.place || 'no room yet'}`}{:else}{#if was.start && was.start !== e.start}<s>{shortTime(was)}</s> {/if}{timeText({ ...e, end: '' }) || 'Time not set'}, {#if was.place && was.place !== e.place}<s>{was.place}</s> {/if}{e.place || 'no room yet'}{/if}</span>
           </button></li>
         {/each}
       </ul>
@@ -238,6 +247,7 @@
   .none { margin-bottom: var(--s4); font-size: 1rem; line-height: 1.35; color: var(--ink-soft); }
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cards.one { grid-template-columns: minmax(0, 1fr); }
   .cards li { display: grid; } button.card { min-height: 104px; line-height: normal; padding: var(--s3); display: flex; flex-direction: column; --press: 0.97; font-size: 0.9375rem; } button.card b { margin-top: 3px; font-size: var(--t-body); line-height: 1.15; overflow-wrap: anywhere; } button.card .small { margin-top: auto; padding-top: 6px; font-size: 0.875rem; }
+  .card s { margin-inline-end: 5px; }
   .ask { margin-top: 14px; padding: var(--s4); line-height: normal; } .ask > b { display: block; line-height: 1.3; } .ask .acts { margin-top: var(--s3); } .ask .btn { min-height: 46px; font-size: 1rem; } .ask .btn:not(.main) { background: var(--bg); }
   @media (min-width: 900px) {
     h1 { font-size: 1.625rem; line-height: normal; } header { min-height: 0; padding-block: 0 var(--s5); }
