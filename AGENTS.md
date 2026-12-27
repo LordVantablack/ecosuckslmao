@@ -73,7 +73,7 @@ Short, everyday words, the way a friend would say it. Sentence case. No exclamat
 
 ## Running it
     npm install
-    npm run server      # the app and its server, http://localhost:8787
+    npm run server      # the app and its server, http://127.0.0.1:8787
     npm test            # all tests
     npm run check       # types
     npm run build

@@ -14,7 +14,7 @@ Grades, targets and timetable for BITS Goa. Academics only. Phone first, works o
 ## Run it
 
     npm install
-    npm run server   # the app and its server, at http://localhost:8787
+    npm run server   # the app and its server, at http://127.0.0.1:8787
     npm test
     npm run build    # the app, in dist/
 
