@@ -4,7 +4,7 @@
   import { page } from './motion'
   import Icon from './Icon.svelte'
   import Nav from './Nav.svelte'
-  import Toast from './Toast.svelte'
+  import Toast, { raise } from './Toast.svelte'
   /**
    * A whole screen on top of the current one. Its arrow, the phone's back button and a back swipe all close it.
    *
@@ -55,7 +55,7 @@
         {@render children()}
       </div>
     </div>
-    {#if foot}<div class={['foot', back && 'line']}><div class="wide">{@render foot()}</div></div>{/if}
+    {#if foot}<div class={['foot', back && 'line']} {@attach raise()}><div class="wide">{@render foot()}</div></div>{/if}
   </div>
   {#if nav}<Nav />{/if}
   <Toast low={!nav} />

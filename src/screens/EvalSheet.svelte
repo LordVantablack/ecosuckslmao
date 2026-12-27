@@ -26,6 +26,7 @@
   import Row from './calendar/Row.svelte'
   import SeatingPage from './calendar/SeatingPage.svelte'
   import { ago } from './calendar/ago'
+  import { raise } from '../ui/Toast.svelte'
   /** Everything about one eval or reminder. With `by`, where it was clicked, it starts as a small panel beside it. */
   let { e, by = null, onclose, onedit }: { e: Eval; by?: DOMRect | null; onclose: () => void; onedit: (e: Eval) => void } = $props()
 
@@ -182,7 +183,7 @@
     </p>
     {#if reason !== null}<form class="stack" transition:grow onsubmit={report}><label>What’s wrong?<input id="ev-flag" bind:value={reason} maxlength="300" required autocomplete="off" placeholder="It’s in LT2, not LT1" /></label><button class="btn main" disabled={sending}>Send</button></form>{/if}
     {#if !over}<div class="two">{#if !__PREVIEW__}<button class="btn" onclick={() => saveText(calendarFile([e]), 'eval.ics', 'text/calendar')}>Phone calendar</button>{/if}<a class="btn" href={googleLink(e)} target="_blank" rel="noopener noreferrer">Google Calendar</a></div>{/if}
-    {#if personal}<div class="foot"><button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button></div>{/if}
+    {#if personal}<div class="foot" {@attach raise()}><button class="btn main" onclick={done}>{e.done ? 'Not done yet' : 'Mark as done'}</button></div>{/if}
   </div>
 </Page>
 {/if}
