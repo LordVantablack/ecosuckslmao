@@ -2,7 +2,7 @@
   import { device } from '../core/device'
   import { cgpa, show } from '../core/cgpa'
   import type { Course } from '../core/types'
-  import { aboutBackup, readBackup, readEvals } from '../data/backup'
+  import { aboutBackup, readBackup, readEvals, readPlan } from '../data/backup'
   import { readPasses } from '../data/passes'
   import { saved } from '../data/saved.svelte'
   import { store } from '../data/store.svelte'
@@ -37,6 +37,7 @@
     const g = got!
     store.addEvals(readEvals(g.text))
     store.addPasses(readPasses(g.text))
+    store.setPlan(readPlan(g.text))
     store.replaceAll(g.courses, `${many(g.courses.length)} put on this ${here}`)
     saved.mark()
     got = null; pasting = false; pasted = ''

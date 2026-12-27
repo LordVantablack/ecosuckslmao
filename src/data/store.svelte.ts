@@ -1,6 +1,6 @@
 import { newId } from '../core/id'
 import { liveQuery } from 'dexie'
-import type { Course, Grade, Letter } from '../core/types'
+import type { Counts, Course, Grade, Letter } from '../core/types'
 import { niceName, type Past } from '../core/setup'
 import { NEW_PROFILE, type Profile } from '../core/account'
 import type { OwnMove } from '../core/moves'
@@ -8,8 +8,9 @@ import { breaksOn, breakLabel, type Break, type Days, type Ignored, type OwnBrea
 import { NEW_PREFS, cleanPrefs, type Prefs } from '../core/calendar'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
-import { codeKey, isGuess } from '../core/cgpa'
+import { codeKey, isGuess, unlettered } from '../core/cgpa'
 import { semName, semRank } from '../core/semesters'
+import { cleanPlan, type Needs, type Plan } from '../core/degree'
 import { taking } from '../core/taking'
 import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
@@ -65,6 +66,8 @@ class Store {
   target = $state('')
   /** Planning past this semester: a CGPA to finish on, and the student's guess at what's left. Kept on this device only. */
   beyond = $state.raw<Beyond>({})
+  /** The minor they picked, and what their ERP sheet says the degree needs. Kept on this device only. */
+  plan = $state.raw<Plan>({})
   /** Things shown only once on this device, such as the greeting and the question about reminders. */
   seen = $state.raw<string[]>([])
   /** When the shared posts were last fetched, for "Offline, saved 8:10 AM". 0 if never. */
@@ -77,7 +80,7 @@ class Store {
 
   async start() {
     try {
-      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched, people, calendar] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched', 'people', 'calendar'].map((k) => db.settings.get(k)))
+      const [sem, target, who, alerts, profile, owner, beyond, seen, fetched, people, calendar, plan] = await Promise.all(['sem', 'target', 'me', 'alerts', 'profile', 'owner', 'beyond', 'seen', 'fetched', 'people', 'calendar', 'plan'].map((k) => db.settings.get(k)))
       this.calendar = cleanPrefs(calendar?.value)
       if (who?.value) this.me = who.value as Me
       if (profile) this.profile = await readProfile(db)
@@ -86,6 +89,7 @@ class Store {
       if (typeof sem?.value === 'string') this.sem = sem.value
       if (typeof target?.value === 'string') this.target = target.value
       this.beyond = cleanBeyond(beyond?.value)
+      this.plan = cleanPlan(plan?.value)
       if (Array.isArray(seen?.value)) this.seen = seen.value
       if (typeof fetched?.value === 'number') this.fetched = fetched.value
       this.courses = sort(await db.courses.toArray())
@@ -433,10 +437,10 @@ class Store {
   fillPast(list: Past[], sem = this.sem) {
     const last = Math.max(0, ...this.courses.map((c) => c.order))
     const full = new Set(this.courses.map((c) => c.sem)), have = new Set(this.courses.map((c) => codeKey(c.code)))
-    const start = { grade: null, expected: 'A', guess: true } as const
+    const start = (code: string) => (unlettered(code) ? { grade: null } : ({ grade: null, expected: 'A', guess: true } as const))
     const bare = this.hasPast(sem) ? [] : this.courses.filter((c) => semRank(c.sem) < semRank(sem))
-    return this.putMany([...bare.map((c) => ({ ...c, ...start })),
-      ...list.filter((c) => !full.has(c.sem) && !have.has(codeKey(c.code))).map((c, i) => ({ ...c, ...start, id: newId(), order: last + i + 1 }))])
+    return this.putMany([...bare.map((c) => ({ ...c, ...start(c.code) })),
+      ...list.filter((c) => !full.has(c.sem) && !have.has(codeKey(c.code))).map((c, i) => ({ ...c, ...start(c.code), id: newId(), order: last + i + 1 }))])
   }
   /** What's still a guess in this semester was right. */
   keepGuesses(sem: string) {
@@ -457,6 +461,13 @@ class Store {
   }
   setTarget(t: string) { this.target = t; this.#set('target', t) }
   setBeyond(b: Beyond) { this.beyond = cleanBeyond({ ...this.beyond, ...b }); this.#set('beyond', this.beyond) }
+  /** What the whole degree needs, from an ERP sheet. It replaces what an earlier sheet said. */
+  setNeeds(needs: Needs | undefined) { this.setPlan({ needs }) }
+  setPlan(p: Plan) { this.plan = cleanPlan({ ...this.plan, ...p }); this.#set('plan', this.plan) }
+  /** What a course counts as, on every attempt at it. Undefined goes back to where the app puts it. */
+  setCounts(code: string, counts: Counts | undefined) {
+    return this.putMany(this.courses.filter((c) => codeKey(c.code) === codeKey(code)).map(({ counts: _, ...c }) => ({ ...c, ...(counts && { counts }) })))
+  }
   #set(key: string, value: unknown) { if (this.saving) db.settings.put({ key, value }).catch(() => {}) }
 
   say(text: string, undo?: () => void) {

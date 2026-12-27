@@ -8,9 +8,9 @@
     "science 1-2": ["MATH F112", "MATH F113", "BIO F110", "BIO F111", "CS F111", "ME F112", "BITS F112"]
   },
   "2025": {
-    "engineering 1-1": ["MATH F101", "BIO F101", "CS F111", "BITS F101", "BITS F103", "BITS F111"],
+    "engineering 1-1": ["MATH F101", "BIO F101", "CS F111", "BITS F101", "BITS K101", "BITS F103", "BITS F111"],
     "engineering 1-2": ["MATH F102", "MATH F113", "CHEM F101", "PHY F101", "EEE F111", "BITS F102", "BITS F112"],
-    "science 1-1": ["MATH F101", "CHEM F101", "PHY F101", "EEE F111", "BITS F101", "BITS F103", "BITS F111"],
+    "science 1-1": ["MATH F101", "CHEM F101", "PHY F101", "EEE F111", "BITS F101", "BITS K101", "BITS F103", "BITS F111"],
     "science 1-2": ["MATH F102", "MATH F113", "BIO F101", "CS F111", "BITS F102", "BITS F112"]
   },
  "A1": {"2-1": ["MATH F211", "CHE F211", "CHE F212", "CHE F213", "CHE F214", "BITS F225"], "2-2": ["ECON F211/MGTS F211", "CHE F241", "CHE F242", "CHE F243", "CHE F244"], "3-1": ["CHE F311", "CHE F312", "CHE F313", "CHE F314"], "3-2": ["CHE F341", "CHE F342", "CHE F343"]},
