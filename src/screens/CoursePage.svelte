@@ -107,9 +107,9 @@
   {/if}
 {/snippet}
 
-<Page {title} above={spaced(code)} icon="arrow" nav {onclose}>
+<Page {title} above={spaced(code)} heading={false} kind="class" icon="arrow" nav {onclose}>
+{#snippet head()}<h1 class="title">{title}</h1><p class="about">{[units && `${units} ${units === 1 ? 'unit' : 'units'}`, branch].filter(Boolean).join(', ')}</p>{/snippet}
 <div class="in">
-  <p class="about soft">{[units && `${units} ${units === 1 ? 'unit' : 'units'}`, branch].filter(Boolean).join(', ')}</p>
 
   {#if now}
     {#if classes.length || missing.length}
@@ -149,8 +149,8 @@
 {#if writing}<WriteReview {r} {title} onclose={() => (writing = false)} />{/if}
 
 <style>
-  .in { display: flex; flex-direction: column; margin-top: calc(-1 * var(--s5)); }
-  .about { margin: var(--s2) 0 18px; }
+  .in { display: flex; flex-direction: column; padding-top: var(--s4); }
+  .title { margin-top: 4px; font-size: 2.25rem; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; } .about { margin-top: var(--s2); }
   h2 { min-height: 44px; display: flex; align-items: center; font-size: var(--t-body); }
   section { padding-top: var(--s3); }
   .classes { display: grid; gap: var(--gap); padding: 0; } .classes > .btn { min-height: 52px; }
