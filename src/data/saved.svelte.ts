@@ -1,3 +1,4 @@
+import { hasScores } from '../core/marks'
 import type { Course } from '../core/types'
 import { makeBackup } from './backup'
 import { saveText } from './save'
@@ -17,9 +18,9 @@ class Saved {
   }
   /** There's something to lose that no file has. */
   needed = $derived.by(() => {
-    if (!this.#ready || !store.courses.some((c) => c.grade || c.marks)) return false
+    if (!this.#ready || !store.courses.some((c) => c.grade || hasScores(c.marks))) return false
     if (!this.#last || this.#last.grades !== gradesOf(store.courses)) return true
-    return store.courses.some((c) => c.marks) && Date.now() - this.#last.at > MONTH
+    return store.courses.some((c) => hasScores(c.marks)) && Date.now() - this.#last.at > MONTH
   })
   /** The grades here are now in a file too. */
   mark() {

@@ -5,6 +5,9 @@ export type Letter = 'A' | 'A-' | 'B' | 'B-' | 'C' | 'C-' | 'D' | 'E'
 export type NonLetter = 'NC' | 'W' | 'RC' | 'I' | 'GA' | 'GD' | 'PR' | 'CLR'
 export type Grade = Letter | NonLetter
 
+/** What a course counts towards in the degree. 'none' is someone saying it counts for nothing. */
+export type Counts = 'core' | 'del' | 'hel' | 'open' | 'none'
+
 export interface Course {
   id: string
   code: string
@@ -21,6 +24,8 @@ export interface Course {
   order: number
   /** lecture, tutorial and practical section, for the timetable */
   picks?: Picks
+  /** What it counts as in the degree, from the ERP sheet or set by hand. */
+  counts?: Counts
   /** marks in each eval, and the total aimed for */
   marks?: Marks
 }

@@ -1,6 +1,6 @@
 import { units } from '../core/account'
 import { cleanEval, type Eval } from '../core/evals'
-import { cleanMarks } from '../core/marks'
+import { cleanMarks, hasScores } from '../core/marks'
 import { isGrade, isLetter } from '../core/grades'
 import { isSemester } from '../core/semesters'
 import type { Course } from '../core/types'
@@ -54,7 +54,7 @@ export function readEvals(text: string): Eval[] {
 /** What a backup holds, to show before opening it. Read it with readBackup first, which checks it. */
 export function aboutBackup(text: string, courses: Course[]): { savedAt: Date | null; courses: number; marks: number } {
   const at = new Date(JSON.parse(text)?.savedAt)
-  return { savedAt: isNaN(+at) ? null : at, courses: courses.length, marks: courses.filter((c) => c.marks).length }
+  return { savedAt: isNaN(+at) ? null : at, courses: courses.length, marks: courses.filter((c) => hasScores(c.marks)).length }
 }
 
 /** Some courses carry half units. */
