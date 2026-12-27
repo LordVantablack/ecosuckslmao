@@ -86,9 +86,10 @@
     <button class="btn main laptop add" onclick={() => (form = { e: null })}><Icon name="plus" size={22} weight={2.4} />Add</button>
   </header>
   {#if cal.failed}<p class="note error" role="alert"><Icon name="alert" /><span>The timetable didn’t load. Reopen the app to try again.</span></p>
-  {:else if cal.open.length && !(cal.until && today > cal.until)}<button class="note sections flat" transition:grow onclick={() => (sections = {})}><span>{cal.open.length === cal.taken.length ? 'Pick sections to see classes' : `${cal.open.length} ${cal.open.length === 1 ? 'course needs' : 'courses need'} a section`}</span><b>Set up</b></button>
+  {:else if cal.open.length && !(cal.until && today > cal.until)}<button class="note sections flat" transition:grow onclick={() => (sections = {})}><span>{cal.open.length === cal.taken.length ? 'Choose your sections to see your classes' : `${cal.open.length} ${cal.open.length === 1 ? 'course needs' : 'courses need'} a section`}</span><b>Choose</b></button>
   {:else if cal.term && !store.codes.length}<p class="note soft">Add this semester’s courses in Academics, and your classes and exams appear here.</p>
   {:else if cal.taken.length && cal.until && today > cal.until}<p class="note soft">Your classes appear here once the new timetable is out.</p>{/if}
+  {#if cal.sample && cal.taken.length}<p class="note soft">Sample classes, until the real timetable is out.</p>{/if}
   {#if news}<button class="note sections flat" transition:grow onclick={ask}><span>The timetable changed for {cal.titleOf(news.base.code)}</span><b>See</b></button>{/if}
 
   {#if view === 'schedule'}<Schedule {source} onmonth={(d) => (seen = d)} onday={day} onopen={openItem} onbreak={(b) => (off = b)} />
