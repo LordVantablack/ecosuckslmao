@@ -109,7 +109,7 @@
 
 {#snippet lesson(b: Block)}
   {@const on = shown === key(b)}
-  <div class={['lesson', on && 'on']}>
+  <div class={['lesson', on && 'on']} data-opens>
     <button class="line flat" aria-expanded={on} onclick={() => (shown = on ? '' : key(b))}>
       <Mark code={b.code} /><span class="name">{nameOf(b)}</span><span class="end"><span class="time">{startOf(b.from)}</span><b class="room">{b.room || 'No room'}</b></span>
     </button>

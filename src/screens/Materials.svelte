@@ -73,7 +73,7 @@
     <div class="body" in:fade>
       {#if browse.tab === 'files'}<MaterialFiles found={files} evals={mine} {titleOf} years={[...new Set(store.resources.map((r) => r.year))].sort((a, b) => b - a)} />
       {:else if browse.tab === 'courses'}<MaterialCourses {catalog} found={courses} />
-      {:else if browse.tab === 'professors'}<MaterialProfessors found={profs} />
+      {:else if browse.tab === 'professors'}<MaterialProfessors all={people} found={profs} />
       {:else}<MaterialEvals found={evals} {titleOf} />{/if}
     </div>
   {/key}

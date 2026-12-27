@@ -60,6 +60,7 @@ If a drawing can't use CSS variables, copy these:
 ## Motion
 - One relaxed speed for the whole app, from the tokens: a sheet opens in about half a second, a place changes in a third.
 - Parts that belong together move on one clock. Hanging things swing and settle as if they had weight.
+- What you tap becomes what you see: a course's blue tile or block opens into its page, and a red eval block into its details. Closing puts it back. A page with no coloured top slides in from the right.
 - Nothing fades through grey or white, jumps, or moves twice.
 - With reduced motion on, everything becomes a short fade or happens at once.
 

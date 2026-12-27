@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { layer } from './layer'
-  import { page } from './motion'
+  import { open } from './motion'
   import Icon from './Icon.svelte'
   import Nav from './Nav.svelte'
   import Toast, { raise } from './Toast.svelte'
@@ -36,10 +36,12 @@
     foot?: Snippet
     children: Snippet
   } = $props()
+  // svelte-ignore state_referenced_locally
+  const plain = !kind || kind === 'quiet'
 </script>
 
 <dialog class={{ nav }} aria-label={title} {@attach layer(() => onclose())}>
-  <div class="panel" in:page|global out:page|global>
+  <div class="panel" in:open|global={plain} out:open|global={plain}>
     <div class={['top', kind, back && 'named']}>
       <div class={['row wide', { arrow: icon === 'arrow' }]}>
         {#if back}<button class="back" onclick={onclose}><Icon name={icon} size={22} />{back}</button>
