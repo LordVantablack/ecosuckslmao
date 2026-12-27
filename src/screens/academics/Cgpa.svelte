@@ -29,8 +29,8 @@
   const term = $derived(sgpa(store.courses, sem))
   const units = $derived(list.reduce((n, c) => n + c.units, 0))
   const graded = $derived(list.filter((c) => c.grade).length)
-  /** Whether a tap on a grade is for the real one: always in a past semester, and once results start coming in. */
-  const actual = $derived(past || graded > 0)
+  /** Whether a tap on a grade is for the real one: always in a past semester, once compres are over, and once results start coming in. */
+  const actual = $derived(past || graded > 0 || (sem === store.sem && academics.finished(list)))
   const picks = $derived(list.filter((c) => !c.grade && c.expected).length)
   const before = $derived(cgpa(store.courses.filter((c) => (past ? semRank(c.sem) < semRank(sem) : c.sem !== sem))))
   const moved = $derived(before.units && term.units ? Number(show(total)) - Number(show(before)) : null)

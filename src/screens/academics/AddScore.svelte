@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { LIMITS, addScore, againstGoal, cleanMarks, courseTotal, need, noMarks, one, placeFor, rescore, upTo, type Item, type Marks, type Need, type PartKind } from '../../core/marks'
   import { academics } from '../../data/academics.svelte'
   import { store } from '../../data/store.svelte'
@@ -32,6 +33,9 @@
   let hope = $state(text(was?.recheck?.hope))
   let guess = $state(!!was?.guess)
   let error = $state('')
+
+  /** A new score starts with the cursor in it, so there's one tap less. */
+  const ready = (el: HTMLInputElement) => { if (!was || was.got === null) tick().then(() => el.focus({ preventScroll: true })) }
 
   const spot = $derived(placeFor(m, kind, own))
   // The paper may already say what it's out of.
@@ -125,7 +129,7 @@
         </div>
       {/if}
       <div class="two">
-        <label>Your score<input class="big" bind:value={got} inputmode="decimal" autocomplete="off" /></label>
+        <label>Your score<input class="big" {@attach ready} bind:value={got} inputmode="decimal" autocomplete="off" /></label>
         <label>Out of<input class="big" bind:value={out} inputmode="decimal" autocomplete="off" placeholder={text(outOf)} /></label>
       </div>
       <label class="avg">Class average<input bind:value={average} inputmode="decimal" autocomplete="off" placeholder="Add it later if it isn’t out" /></label>
