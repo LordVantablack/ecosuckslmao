@@ -7,6 +7,7 @@ import { NEW_PREFS, cleanPrefs, type Prefs } from '../core/calendar'
 import type { Eval } from '../core/evals'
 import type { Marks } from '../core/marks'
 import { codeKey } from '../core/cgpa'
+import { taking } from '../core/taking'
 import { cleanBeyond, type Beyond } from '../core/planner'
 import { fillMarks, shapeOf, type SharedScheme } from '../core/scheme'
 import type { Handled, Resource } from '../core/resources'
@@ -51,8 +52,8 @@ class Store {
   alerts = $derived(this.profile.alerts)
   /** What a tapped notification asked for: an eval's id or a course's marks. */
   link = $state.raw<{ eval?: string; marks?: string } | null>(null)
-  /** This semester's course codes. */
-  codes = $derived([...new Set(this.courses.filter((c) => c.sem === this.sem && c.code).map((c) => c.code))])
+  /** This semester's course codes, without any they've dropped. */
+  codes = $derived([...new Set(this.courses.filter((c) => c.sem === this.sem && c.code && taking(c)).map((c) => c.code))])
   /** The view and switches the calendar was left on, on this device. */
   calendar = $state.raw<Prefs>(NEW_PREFS)
   sem = $state('1-1')
@@ -139,10 +140,10 @@ class Store {
     this.evals = this.evals.filter((x) => x.id !== id)
     if (this.saving) await db.evals.delete(id).catch(() => (this.saving = false))
   }
-  addEvals(list: Eval[]) {
+  addEvals(list: Eval[], files: Attachment[] = []) {
     const ids = new Set(list.map((e) => e.id))
     this.evals = [...this.evals.filter((e) => !ids.has(e.id)), ...list]
-    if (this.saving) db.evals.bulkPut(list).catch(() => (this.saving = false))
+    if (this.saving) db.transaction('rw', db.evals, db.files, async () => { await db.evals.bulkPut(list); await db.files.bulkPut(files) }).catch(() => (this.saving = false))
   }
 
   /**
@@ -342,6 +343,9 @@ class Store {
     return this.#write([...this.courses.filter((x) => x.id !== c.id), c], () => db.courses.put(c))
   }
   add(c: Omit<Course, 'id' | 'order'>) {
+    // Adding one they dropped puts it back, marks and all, instead of listing it twice.
+    const dropped = c.code && this.courses.find((x) => x.sem === c.sem && codeKey(x.code) === codeKey(c.code) && !taking(x))
+    if (dropped) return this.put({ ...dropped, ...c })
     const order = Math.max(0, ...this.courses.map((x) => x.order)) + 1
     return this.put({ ...c, id: crypto.randomUUID(), order })
   }
@@ -359,6 +363,18 @@ class Store {
   remove(c: Course) {
     this.say(`Removed ${c.code || c.title}`, () => this.put(c))
     return this.#write(this.courses.filter((x) => x.id !== c.id), () => db.courses.delete(c.id))
+  }
+  /**
+   * Off the schedule and every course list, with its own evals. It stays in CGPA as a W, which counts for nothing.
+   * Undo brings all of it back.
+   */
+  async drop(c: Course) {
+    const evals = this.evals.filter((e) => e.code && codeKey(e.code) === codeKey(c.code))
+    const files = (await Promise.all(evals.map((e) => this.filesOf(e.id)))).flat()
+    this.say(`Dropped ${c.title || c.code}. It’s a W in CGPA`, () => { this.put(c); this.addEvals(evals, files) })
+    for (const e of evals) this.dropEval(e.id)
+    if (this.saving && files.length) db.files.bulkDelete(files.map((f) => f.id)).catch(() => (this.saving = false))
+    return this.put({ ...c, grade: 'W' })
   }
   replaceAll(list: Course[], text: string) {
     const before = this.courses
