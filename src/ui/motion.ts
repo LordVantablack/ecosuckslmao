@@ -56,10 +56,23 @@ export function unfold(_: Element, _p?: unknown, way: Way = {}): TransitionConfi
 }
 /** The dark behind a sheet. */
 export const scrim = (el: Element, _p?: unknown, way: Way = {}): TransitionConfig => ({ duration: left(el, way) ? 0 : timing('sheet', way).duration, css: (t) => `opacity: ${t}` })
-/** One of the five places taking over from another. They're side by side, so nothing slides across. */
+/**
+ * One of the five places taking over from another. They're side by side, so nothing slides across.
+ * It's solid from the first frame: the old one has already gone, so fading in would blink the page white.
+ */
 export function place(_: Element): TransitionConfig {
+  if (prefersReducedMotion.current) return { duration: 0 }
+  return { duration: ms('--place-in'), easing: ease('--ease'), css: (_, u) => `translate: 0 ${u * 8}px` }
+}
+/** A panel that comes up from the bottom edge and covers what was there, which waits underneath until it's covered. */
+export function cover(_: Element, _p?: unknown, { direction }: Way = {}): TransitionConfig {
   if (prefersReducedMotion.current) return calm()
-  return { duration: ms('--place-in'), easing: ease('--ease'), css: (t, u) => `opacity: ${t}; translate: 0 ${u * 8}px` }
+  return { duration: ms('--page-in'), easing: ease('--ease'), css: direction === 'out' ? () => 'z-index: 0' : (_, u) => `translate: 0 ${u * 100}dvh` }
+}
+/** A whole screen goes up and away, with the next one already underneath. `from` is how far it had been scrolled. */
+export function lift(_: Element, from = () => 0): TransitionConfig {
+  if (prefersReducedMotion.current) return calm()
+  return { duration: ms('--page-in'), easing: ease('--ease'), css: (_, u) => `position: fixed; inset: -${from()}px 0 0; z-index: 5; clip-path: inset(${from()}px 0 0); translate: 0 ${-u * 100}dvh` }
 }
 /** A short message coming up from the bottom edge. `transition:rise` */
 export function rise(_: Element): TransitionConfig {

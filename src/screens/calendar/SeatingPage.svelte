@@ -8,6 +8,7 @@
   import { ago } from './ago'
   import AddSeating from './AddSeating.svelte'
   import SeatTop from './SeatTop.svelte'
+  import { raise } from '../../ui/Toast.svelte'
   /** Seating plans for one exam, by the key from seatingKey. Anyone signed in can add one. */
   let { of, name, course, what, list = $bindable(), onclose }: { of: string; name: string; course: string; list: Seating[]; /** what the seats are for, like quiz */ what: string; onclose: () => void } = $props()
 
@@ -37,7 +38,7 @@
     {/each}
     {#if error}<p role="alert" class="error"><Icon name="alert" /><span>{error}</span></p>{/if}
     <p class="soft why">Only signed-in Goa students can open these. They’re deleted a day after the {what}, because they carry names and ID numbers.</p>
-    <div class="foot"><button class="btn main" onclick={() => (adding = true)}>Add a seating plan</button></div>
+    <div class="foot" {@attach raise()}><button class="btn main" onclick={() => (adding = true)}>Add a seating plan</button></div>
   </div>
 </Page>
 {#if adding}<AddSeating {of} {name} {course} onadd={(l) => { list = l; adding = false }} onclose={() => (adding = false)} />{/if}

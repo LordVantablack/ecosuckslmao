@@ -7,7 +7,7 @@
   import { store } from '../data/store.svelte'
   import { library } from '../opening'
   import Sheet from '../ui/Sheet.svelte'
-  import { fade, place } from '../ui/motion'
+  import { cover } from '../ui/motion'
   /**
    * Stands in front of the whole app until someone signs in. Someone who opens a shared link for the first time
    * sees what the app is first. `arriving` is the moment after Google sends them back, and `wrong` is when it was with another account.
@@ -41,11 +41,10 @@
   const save = () => saveText(makeBackup(store.courses, store.evals, undefined, store.passes), `ecosuckslmao-backup-${new Date().toLocaleDateString('en-CA')}.json`, 'application/json')
 </script>
 
-<div class={['page', { dark: view !== 'hello' }]}>
-  <div class="ground" data-after-library={view === 'hello' ? undefined : ''}></div>
+<div class="page">
   <div class="scene"><div class="library" data-library bind:this={slot}></div></div>
   {#key view}
-    <div class="below" in:place out:fade data-after-library>
+    <div class={['below', { dark: view !== 'hello' }]} in:cover out:cover data-after-library={view === 'hello' ? '' : 'cover'}>
       {#if view === 'hello'}
         <h1>Your next class, room and quiz on one screen</h1>
         <p class="soft">For BITS Goa. Free, and it opens even when the Wi-Fi doesn’t.</p>
@@ -89,11 +88,7 @@
 {/if}
 
 <style>
-  .page { min-height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: var(--bg); transition: color var(--slide); }
-  .dark { color: var(--bg); }
-  /* The dark ground, apart from the words so that it can wait for the library to come up from the opening */
-  .ground { grid-area: 1 / 1 / -1 / -1; background: var(--ink); opacity: 0; transition: opacity var(--slide); }
-  .dark .ground { opacity: 1; }
+  .page { min-height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: var(--bg); overflow: clip; }
 
   /* The library that drew itself in the opening, now standing above the words */
   .scene { height: calc(320px + env(safe-area-inset-top)); grid-area: 1 / 1; position: relative; z-index: 1; background: var(--bg); display: grid; align-content: end; justify-content: center; }
@@ -102,15 +97,15 @@
   .library :global(:is(.lib-dr, .lib-ink, .lib-un)) { animation: none; }
   .library :global(.lib-un) { mask: none; }
   /* The opening's name, and the cat and dog on its steps, stay in the opening. */
-  .library :global(:is(.lib-guide, .lib-lib > g[transform])) { display: none; }
+  .library :global(:is(.lib-guide, .lib-lib > g[transform])) { opacity: 0; }
 
   .below { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; padding: 28px var(--s5) calc(14px + env(safe-area-inset-bottom)); }
-  .dark .below { padding-top: 24px; }
+  .below.dark { padding-top: 24px; background: var(--ink); color: var(--bg); }
   h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
   .dark h1 { text-wrap: balance; font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
   .dark h1.small-head { font-size: 2rem; }
   .below > p { margin-top: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-  .dark .below > p { font-size: 1.125rem; line-height: 1.35; }
+  .below.dark > p { font-size: 1.125rem; line-height: 1.35; }
   .act { margin-top: auto; padding-top: var(--s4); display: grid; }
   .big { display: grid; place-items: center; min-height: 56px; font-size: 1.125rem; text-decoration: none; }
   .dark .big, .dark .big:active { min-height: 60px; background: var(--bg); color: var(--ink); }
@@ -120,7 +115,7 @@
   .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
   .wrong b { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; line-height: 1.2; }
   .wrong span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.35; }
-  .dark .below :focus-visible { outline-color: var(--bg); }
+  .dark :focus-visible { outline-color: var(--bg); }
   .steps { display: contents; --top: 26px; --title: 1.75rem; --gap-in: 22px; }
   .steps :global(h2) { font-weight: 800; line-height: 1.1; }
   ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 4px; display: grid; gap: 20px; }
@@ -134,7 +129,7 @@
     .page { grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr); }
     .scene { height: 100dvh; align-content: center; border-inline-end: 1px solid var(--line); }
     .library { width: min(54vw, 1000px); max-width: none; margin: 0; }
-    .below { grid-area: 1 / 2; justify-content: center; padding: 48px clamp(40px, 5vw, 80px); }
+    .below, .below.dark { grid-area: 1 / 2; justify-content: center; padding: 48px clamp(40px, 5vw, 80px); }
     .act { margin-top: 0; padding-top: var(--s6); }
   }
 </style>

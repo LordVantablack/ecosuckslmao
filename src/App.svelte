@@ -7,7 +7,7 @@
   import { nav } from './data/nav.svelte'
   import Icon from './ui/Icon.svelte'
   import Nav from './ui/Nav.svelte'
-  import { place } from './ui/motion'
+  import { cover, lift, place } from './ui/motion'
   import Academics from './screens/Academics.svelte'
   import Calendar from './screens/Calendar.svelte'
   import CoursePage from './screens/CoursePage.svelte'
@@ -32,6 +32,10 @@
     if (q.get('eval')) { store.link = { eval: q.get('eval')! }; nav.go('calendar') }
     else if (q.get('marks')) { store.link = { marks: q.get('marks')! }; nav.go('academics') }
   }
+  /** They've signed in since the app opened, so setup starts from the sign-in page still on screen. */
+  const arrived = arriving
+  /** Setup covers the sign-in page. For someone who has done it before, the page lifts off Home. */
+  const leave = (el: Element) => (loaded && !store.profile.done ? { ...cover(el, 0, { direction: 'out' }), css: () => 'position: fixed; inset: 0; z-index: 0' } : lift(el))
   async function begin() {
     const back = new URLSearchParams(location.search).get('signin')
     const came = location.href
@@ -57,13 +61,13 @@
   if (__PREVIEW__) nav.start(window)
   const started = __PREVIEW__ ? store.start() : begin()
   // The library waits for the account only when there's nothing to show without it.
-  const shown = new Promise<void>((done) => { $effect(() => { if (store.ready && !arriving && (__PREVIEW__ || !store.me || store.profile.done || loaded)) done() }) })
+  const shown = new Promise<void>((done) => { $effect(() => { if (store.ready && (arriving || __PREVIEW__ || !store.me || store.profile.done || loaded)) done() }) })
   leaveOpening(Promise.race([shown, started]), 'Loading your account…')
 </script>
 
-{#if store.ready && !__PREVIEW__ && (!store.me || store.other)}<SignIn {arriving} {wrong} />
+{#if store.ready && !__PREVIEW__ && (!store.me || store.other || arriving)}<div class="door" out:leave|global><SignIn {arriving} {wrong} /></div>
 {:else if store.ready && !__PREVIEW__ && !store.profile.done}
-  {#if loaded}<Setup />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
+  {#if loaded}<Setup {arrived} />{:else}<Loading onloaded={() => (loaded = true)} />{/if}
 {:else if store.ready}
 <main>
   {#if !store.saving}<p class="block error" role="alert"><Icon name="alert" /><span>This browser isn’t saving your grades. They’ll be gone when you close the page, so copy your grades from Move grades in More.</span></p>{/if}
@@ -78,7 +82,7 @@
 {#if open.resource}<ResourceSheet id={open.resource} onclose={() => (open.resource = null)} />{/if}
 {/if}
 
-<Toast main />
+<Toast />
 
 <style>
   main { padding: env(safe-area-inset-top) var(--s5) var(--nav); }
