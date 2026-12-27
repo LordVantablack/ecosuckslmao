@@ -52,3 +52,6 @@ button, .btn, .press { transition: scale var(--press-out) var(--ease), backgroun
 .changed { display: inline-block; padding: 6px 10px; background: var(--ink); color: var(--bg); font-size: var(--t-small); font-weight: 700; line-height: 1; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* the student's own numbers and name, on yellow. What's inside keeps using the same tokens */
+.mine { --ink: var(--on-reminder); --ink-soft: rgb(19 19 19 / 0.78); --edge: rgb(19 19 19 / 0.6); --panel: rgb(19 19 19 / 0.1); --panel-strong: rgb(19 19 19 / 0.2); --line: rgb(19 19 19 / 0.2); --bg: #ffffff; background: var(--reminder); color: var(--on-reminder); }

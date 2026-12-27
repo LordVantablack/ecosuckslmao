@@ -72,6 +72,7 @@
   {:else if !now.units && !open.length}
     <p class="none">Add your courses in CGPA first. Then pick a CGPA here and see what it takes.</p>
   {:else}
+    <div class="aim mine">
     <div class="head"><div><h2 class="soft">CGPA you want{beyond ? '' : ` after ${semName(sem)}`}</h2><p class="huge">{goal.toFixed(2)}</p></div>{#if nowAt !== null}<p class="soft">Now <b>{show(now)}</b></p>{/if}</div>
     <div class="slide">
       <Step way={-1} label="Lower the target by 0.01" disabled={target <= range.min} onstep={(by) => set(target + by)} />
@@ -83,6 +84,7 @@
       <Step way={1} label="Raise the target by 0.01" disabled={target >= range.max && (beyond || !names.length)} onstep={(by, holding) => set(target + by, holding)} />
     </div>
     <div class="ends soft"><span>{beyond ? (range.min / 100).toFixed(2) : `All E ${(range.min / 100).toFixed(2)}`}</span><span>{beyond ? '10.00' : `All A ${(range.max / 100).toFixed(2)}`}</span></div>
+    </div>
 
     {#if !beyond}
       <div class="body" in:fade>
@@ -119,6 +121,7 @@
 
 <style>
   section { --tall: 50px; }
+  .aim { flex: none; margin: 14px calc(-1 * var(--s5)) 0; padding: 0 var(--s5) var(--s3); }
   .head { flex: none; padding-top: var(--s4); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); } .head b { color: var(--ink); }
   h2 { font-size: var(--t-body); line-height: normal; font-weight: 500; } h3 { height: 50px; display: flex; align-items: center; font-size: var(--t-body); font-weight: 700; }
   .huge { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }

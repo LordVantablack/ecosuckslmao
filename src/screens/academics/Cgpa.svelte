@@ -48,7 +48,7 @@
 </script>
 
 <section aria-label="Your CGPA">
-  <div class="hero">
+  <div class="hero mine">
     <div>
       <h2 class="soft">CGPA</h2>
       <p class="big" data-cgpa><Count value={show(total)} /></p>
@@ -94,7 +94,7 @@
 </Sheet>{/if}
 
 <style>
-  .hero { flex: none; height: 178px; padding-bottom: var(--s2); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
+  .hero { flex: none; height: 178px; margin: 14px calc(-1 * var(--s5)) var(--s2); padding: 0 var(--s5) var(--s4); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
   .hero > div { flex: none; }
   h2 { font-size: var(--t-body); line-height: normal; } .hero h2 { font-weight: 500; }
   .big { margin-top: var(--s2); font-size: 4.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }

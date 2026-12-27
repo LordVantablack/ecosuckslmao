@@ -80,7 +80,7 @@
 <section class="wrap m">
   <h1>More</h1>
   {#if !__PREVIEW__ && store.me}
-    <button class="who flat" onclick={() => (at = 'account')}><span><b>{name}</b><span class="line">{line || 'Account'}</span></span><Icon name="next" size={20} weight={2.2} /></button>
+    <button class="who mine" onclick={() => (at = 'account')}><span><b>{name}</b><span class="line">{line || 'Account'}</span></span><Icon name="next" size={20} weight={2.2} /></button>
     {#if checks.any}
       <section class="duty" aria-label="Your role">
         <MoreRow title="To check" sub={waiting} first h={58} onclick={() => (at = 'check')}>{#snippet end()}{#if checks.count}<span class="step num">{checks.count}</span>{/if}{/snippet}</MoreRow>
@@ -124,7 +124,7 @@
 <style>
   .wrap { display: grid; gap: 12px; padding-bottom: 16px; max-width: 620px; }
   h1 { height: 60px; margin-bottom: -8px; display: flex; align-items: center; font-size: 1.25rem; line-height: 1.4; }
-  .who { width: 100%; min-height: 64px; padding: 0; display: flex; align-items: center; gap: 12px; text-align: start; }
+  .who { width: 100%; min-height: 88px; padding: var(--s3) var(--s4); border-radius: 0; display: flex; align-items: center; gap: 12px; text-align: start; }
   .who > span { flex: 1; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .who b { font-size: var(--t-main); line-height: 1.1; }
   .line { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
