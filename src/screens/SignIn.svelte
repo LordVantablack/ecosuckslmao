@@ -44,15 +44,15 @@
 <div class="page">
   <div class="scene"><div class="library" data-library bind:this={slot}></div></div>
   {#key view}
-    <div class={['below', { dark: view !== 'hello' }]} in:cover out:cover data-after-library={view === 'hello' ? '' : 'cover'}>
+    <div class={['below', { yours: view !== 'hello' }]} in:cover out:cover data-after-library={view === 'hello' ? '' : 'cover'}>
       {#if view === 'hello'}
-        <h1>Your next class, room and quiz on one screen</h1>
+        <h1>Your next <mark>class</mark>, room and <mark class="red">quiz</mark> on one screen</h1>
         <p class="soft">For BITS Goa. Free, and it opens even when the Wi-Fi doesn’t.</p>
         <div class="act">
           {#if install.apple || install.offer}
-            <button class="btn main big" onclick={add}>Install ecosuckslmao</button>
-            <button class="btn plain" onclick={closer}>Continue in the browser</button>
-          {:else}<button class="btn main big" onclick={closer}>Get started</button>{/if}
+            <button class="btn main big" onclick={add}>Install the app</button>
+            <button class="btn plain" onclick={closer}>Use it in the browser</button>
+          {:else}<button class="btn main big" onclick={closer}>Next: sign in</button>{/if}
         </div>
       {:else if view === 'other'}
         <h1 class="small-head">Someone else’s courses are here</h1>
@@ -68,7 +68,7 @@
         {/if}
         <div class="act">
           {#if arriving}<p role="status" class="waiting">Signing you in…</p>
-          {:else}<a class="btn big" href={SIGN_IN}>{wrong ? 'Pick another account' : 'Continue with BITS mail'}</a>{/if}
+          {:else}<a class="btn big" href={SIGN_IN}>{wrong ? 'Pick another account' : 'Sign in with BITS mail'}</a>{/if}
           {#if store.courses.length}<button class="btn plain" onclick={save}>Download the grades on this phone</button>{/if}
         </div>
       {/if}
@@ -94,28 +94,32 @@
   .scene { height: calc(320px + env(safe-area-inset-top)); grid-area: 1 / 1; position: relative; z-index: 1; background: var(--bg); display: grid; align-content: end; justify-content: center; }
   .library { width: 100vw; max-width: 640px; }
   .library :global(.lib-lib) { --lib-ink: var(--ink); --lib-paper: var(--bg); }
-  .library :global(:is(.lib-dr, .lib-ink, .lib-un)) { animation: none; }
-  .library :global(.lib-un) { mask: none; }
-  /* The opening's name, and the cat and dog on its steps, stay in the opening. */
-  .library :global(:is(.lib-guide, .lib-lib > g[transform])) { opacity: 0; }
+  .library :global(:is(.lib-pen path, .lib-art, .lib-pane, .lib-name)) { animation: none; }
+  /* The name stays in the opening. */
+  .library :global(.lib-name) { opacity: 0; }
 
   .below { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; padding: 28px var(--s5) calc(14px + env(safe-area-inset-bottom)); }
-  .below.dark { padding-top: 24px; background: var(--ink); color: var(--bg); }
+  .below.yours { padding-top: 24px; background: var(--reminder); color: var(--on-reminder); }
   h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
-  .dark h1 { text-wrap: balance; font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
-  .dark h1.small-head { font-size: 2rem; }
+  .yours h1 { text-wrap: balance; font-size: 2.75rem; line-height: 0.98; letter-spacing: -0.03em; }
+  .yours h1.small-head { font-size: 2rem; }
+  /* Highlighter over the words, drawn once the words are there. */
+  mark { padding: 0 0.1em; margin-inline-start: -0.1em; color: var(--on-class); background: linear-gradient(var(--class) 0 0) no-repeat 0 58% / 100% 0.92em; animation: swipe var(--slide) var(--ease) 560ms backwards; }
+  .red { color: var(--on-eval); background-image: linear-gradient(var(--eval) 0 0); animation-delay: 720ms; }
+  @keyframes swipe { from { background-size: 0 0.92em; color: var(--ink); } }
+  @media (prefers-reduced-motion: reduce) { mark { animation: none; } }
   .below > p { margin-top: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-  .below.dark > p { font-size: 1.125rem; line-height: 1.35; }
+  .below.yours > p { font-size: 1.125rem; line-height: 1.35; }
   .act { margin-top: auto; padding-top: var(--s4); display: grid; }
   .big { display: grid; place-items: center; min-height: 56px; font-size: 1.125rem; text-decoration: none; }
-  .dark .big, .dark .big:active { min-height: 60px; background: var(--bg); color: var(--ink); }
+  .yours .big, .yours .big:active { min-height: 60px; background: var(--on-reminder); color: var(--on-eval); }
   .plain, .plain:active { background: none; color: var(--ink-soft); font-size: 1rem; font-weight: 500; }
-  .dark .plain { color: inherit; }
+  .yours .plain { color: inherit; }
   .waiting { min-height: 60px; display: grid; place-items: center; }
   .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
   .wrong b { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; line-height: 1.2; }
   .wrong span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.35; }
-  .dark :focus-visible { outline-color: var(--bg); }
+  .yours :focus-visible { outline-color: var(--on-reminder); }
   .steps { display: contents; --top: 26px; --title: 1.75rem; --gap-in: 22px; }
   .steps :global(h2) { font-weight: 800; line-height: 1.1; }
   ol { list-style: none; counter-reset: n; margin: 0; padding: 0 0 4px; display: grid; gap: 20px; }
@@ -124,12 +128,12 @@
   li b { font-size: 1.1875rem; }
   li span { grid-column: 2; margin-top: 2px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-soft); }
 
-  @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .dark h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } }
+  @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .yours h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } }
   @media (min-width: 900px) {
     .page { grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr); }
     .scene { height: 100dvh; align-content: center; border-inline-end: 1px solid var(--line); }
     .library { width: min(54vw, 1000px); max-width: none; margin: 0; }
-    .below, .below.dark { grid-area: 1 / 2; justify-content: center; padding: 48px clamp(40px, 5vw, 80px); }
+    .below, .below.yours { grid-area: 1 / 2; justify-content: center; padding: 48px clamp(40px, 5vw, 80px); }
     .act { margin-top: 0; padding-top: var(--s6); }
   }
 </style>

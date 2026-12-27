@@ -1,6 +1,6 @@
 import { semRank } from './semesters'
 import { BRANCHES } from './branches'
-import { maybe, semesterNow, usual } from '../data/usual'
+import { maybe, semesterNow, usual, usualBefore } from '../data/usual'
 
 /** Shorter names for the branch buttons, in the order people meet them. */
 export const BE: [id: string, short: string][] = [
@@ -62,6 +62,19 @@ export function usualOptions(be: string, msc: string, sem: string, all: [string,
   const rows = usual(branches, sem)
   return unsure.length ? unsure : [...rows.filter((r) => r.length === 1), ...rows.filter((r) => r.length > 1)].flatMap((codes) =>
     codes.filter((c) => known.has(c)).map((c, i) => ({ code: c, title: known.get(c)![1], units: known.get(c)![2], on: i === 0 && !codes.some(taken), or: codes.filter((x) => x !== c) })))
+}
+/** Units the catalogue is missing, from the 2025-26 bulletin. */
+const UNITS: Record<string, number> = { 'BITS F101': 1 }
+export interface Past { sem: string; code: string; title: string; units: number }
+/** The usual courses of every semester before this one, less any they already have. Where there was a choice, it's the first. */
+export function pastCourses(be: string, msc: string, joined: number, sem: string, all: [string, string, number | null][], has: (code: string) => boolean): Past[] {
+  const known = new Map(all.map((e) => [e[0], e])), seen = new Set<string>()
+  return usualBefore([msc, be].filter(Boolean), joined, sem).flatMap((s) => s.codes.flatMap((codes): Past[] => {
+    const e = known.get(codes[0]!), units = e?.[2] ?? UNITS[codes[0]!]
+    if (!e || units === undefined || codes.some((c) => has(c) || seen.has(c))) return []
+    seen.add(e[0])
+    return [{ sem: s.sem, code: e[0], title: e[1], units }]
+  }))
 }
 /** Electives to show before anyone searches: humanities courses on the timetable. */
 export const suggested = (timetable: string[], known: Set<string>, all: [string, string, number | null][]): Option[] =>

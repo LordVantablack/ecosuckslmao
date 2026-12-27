@@ -46,6 +46,10 @@ export const expectedSgpa = (courses: Course[], sem: string) => tally(courses.fi
 export const cgpa = (courses: Course[]) => tally(countedAttempts(courses))
 /** Real grades where they're in, and the student's own expected grades where they aren't. */
 export const withExpected = (courses: Course[]): Course[] => courses.map((c) => (c.grade === null && c.expected ? { ...c, grade: c.expected } : c))
+/** Whether this grade is still the one the app started them off with. */
+export const isGuess = (c: Course) => !!c.guess && c.grade === null && !!c.expected
+/** Past courses the app filled in count with their starting grade, until the real one is in. */
+export const withGuesses = (courses: Course[]): Course[] => courses.map((c) => (isGuess(c) ? { ...c, grade: c.expected! } : c))
 export const expectedCgpa = (courses: Course[]) => cgpa(withExpected(courses))
 
 export interface HistoryPoint {

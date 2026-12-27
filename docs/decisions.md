@@ -78,7 +78,7 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 - **V** Each president approves reviews for their own branch. Any president can approve first-year courses, HUELs and electives without a president. The owner sees everything.
 - **V** Every change made with a role goes in a change log nobody can edit. It never says who wrote a review.
 - **V, 27 Dec** There's a role for helping with one course. If nobody covers a course, or the first or second year of a branch, anyone signed in can take it on at once, with no approval.
-- **Ours, 27 Dec** First come, first served. A volunteer stays when a rep is picked later, until someone removes them. Someone the owner removed can't take the same thing again. Third year and up can be taken only course by course.
+- **Ours, 27 Dec** First come, first served. A volunteer stays when a rep is picked later, until someone removes them. Someone who was removed can't take on anything until they're added back. One person can have three at a time. Third year and up can be taken only course by course.
 - **Ours, 27 Dec** First-year courses are shared by every branch, so a branch's first year can be taken on only while nobody covers first year in any branch.
 
 ## Look and movement
