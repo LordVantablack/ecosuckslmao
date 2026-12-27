@@ -23,12 +23,13 @@ Marks: **V** Vanta decided it. **V, our idea** we suggested it and Vanta said ye
 
 ## Opening, sign-in and setup
 - **V** The opening is the campus library drawing itself in pen, one colour, detailed, with no lamp posts, and the app's name under it. It plays in full the first time, and in about a second after that. Tap to skip.
-- **V, 27 Dec** The full opening should be shorter and much cleaner than it was. It felt clunky.
+- **V, 27 Dec** The full opening should be shorter and much cleaner than it was. It felt clunky. **Ours:** it now takes about 2 seconds, draws outwards from the door in one sweep, and lights the windows in the three colours. The cat and dog on its steps are gone.
 - **V** The app icon is a simpler version of the same library, with no animals.
 - **V, 27 Dec** No cats or dogs on the first page or sign-in. A version with a cat is kept on the branch `sign-in-with-cat`.
 - **V, 27 Dec** Setup needs splashes of the theme's colours, and it must be obvious where each button leads.
 - **V** Setup is two steps. "Is this you?" has an optional nickname, the branch, and the ID worked out from the mail. "Your courses" has the usual courses for that branch and year already ticked, and a search for electives.
 - **V, 27 Dec** When someone first starts, the usual courses from all their earlier semesters are added too, each with an expected A they can change. A third-year gets first and second year filled in. They add, delete and change until it's their real CGPA. It must read as a starting guess, and never overwrite a grade that's already there.
+- **Ours, 27 Dec** The sign-in panel and "Is this you?" are yellow, because they're about the person. Every button before Home names what comes next.
 - **V** Setting up the timetable isn't part of setup, because it can be done later. **Ours, 27 Dec:** if the timetable is out and a course has sections to choose from, setup's last button leads straight to choosing them.
 - **V, our idea** After the last exam, within two weeks of the next semester, Home shows "New semester? Check your courses" with the usual ones ticked. The old semester stays in Academics untouched.
 

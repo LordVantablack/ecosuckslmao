@@ -12,7 +12,8 @@
  * `2024` is the first year for people who joined that year or before, and `2025` for that year alone, from Pilani's registration packages
  * (Registration_Package_31_July_2024_Revised.pdf and Registration_Package_2025_26_Updated_09_Aug_2025.pdf) for the first semester. The second has the rest
  * of the year's courses in the 2025-26 bulletin's charts. BITS K101 is left out, as its unit isn't counted.
- * No chart found yet for AJ (Environmental and Sustainability) or B7 (Semiconductor and Nanoscience).
+ * AJ and B7 are from pages IV-13 and IV-26 of the 2025-26 bulletin, as are their course names and units in catalog.json.
+ *   bits-pilani.ac.in/wp-content/uploads/uploadsnew/Academic-Bulletin-2025-26.pdf
  */
 import { SEMESTERS, semRank } from '../core/semesters'
 import data from './usual.json'
