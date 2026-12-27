@@ -12,7 +12,7 @@ export const branchesOf = (p: Person) => managed(p) ?? undefined
 /** What someone is, for under their name: 'Computer Science president'. Covering a rep isn't a title. Empty for students. */
 export function titleOf(p: Person): string {
   if (p.admin) return 'Owner'
-  return (p.roles ?? []).filter((r) => !r.cover && r.role !== 'course').map((r) => `${branchName(r.value)} ${ROLES[r.role].name.toLowerCase()}`).join(', ')
+  return (p.roles ?? []).filter((r) => !r.cover).map((r) => (r.role === 'course' ? `Looks after ${spaced(r.value)}` : `${branchName(r.value)} ${ROLES[r.role].name.toLowerCase()}`)).join(', ')
 }
 
 export type Seat = Exclude<Role, 'course'>
@@ -58,6 +58,10 @@ export function told(l: LogEntry, titles: Map<string, string> = new Map()): { wh
   const verb = ACTIONS[l.action] ?? l.action
   if (l.action.startsWith('role.')) {
     const [title = '', value = ''] = l.detail.split(', ')
+    const course = l.course && [spaced(l.course), titles.get(l.course)].filter(Boolean).join(' ')
+    const post = course || `${branchName(value)} as ${title.toLowerCase()}`
+    if (l.action === 'role.volunteer' || l.action === 'role.leave') return { what: `${verb} ${post}`, why: '' }
+    if (course) return { what: `${verb} ${l.who ? niceName(l.who) : l.target} ${l.action === 'role.add' ? 'to look after' : 'from'} ${course}`, why: '' }
     const who = l.who ? niceName(l.who) : l.target, role = title.toLowerCase()
     return l.action === 'role.add' ? { what: `made ${who} ${role}`, why: branchName(value) } : { what: `removed ${who} as ${role}`, why: '' }
   }

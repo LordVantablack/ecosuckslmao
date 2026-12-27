@@ -60,13 +60,23 @@ export function canApproveReviews(p: Person, course: string, presided: string[])
 }
 /** Add or remove someone in this role. */
 export const canManage = (p: Person, role: Role, value: string) => p.admin || (ROLES[role].by === 'president' && has(p, 'president', value))
+/** What someone can take on without being asked: one course, or a year of a branch. Presidents are always picked by the owner. */
+export const canVolunteer = (role: Role) => role !== 'president'
+/** Whether nobody looks after this yet: no president, rep or helper, among everyone who has a role. */
+export function isOpen(held: HeldRole[], role: Role, value: string): boolean {
+  if (!canVolunteer(role)) return false
+  if (role !== 'course') return !held.some((r) => r.value === value && (r.role === role || r.role === 'president'))
+  // A president also covers the years of any rep who's missing.
+  const all = held.flatMap((r): HeldRole[] => (r.role === 'president' ? [r, ...COVERED.map((role) => ({ role, value: r.value }))] : [r]))
+  return !!branchOf(value) && !canPost({ admin: false, roles: all }, value)
+}
 /** Branches whose people and log they can see. Null means all of them. */
 export const managed = (p: Person): string[] | null => (p.admin ? null : (p.roles ?? []).filter((r) => r.role === 'president').map((r) => r.value))
 
 export interface LogEntry { id: number; at: number; email: string; name: string; action: string; branch: string; course: string; target: string; detail: string; /** the name behind a role's address, once they've signed in */ who?: string | null }
 /** What each entry in the change log reads as. Add new kinds here. */
 export const ACTIONS: Record<string, string> = {
-  'role.add': 'added', 'role.remove': 'removed',
+  'role.add': 'added', 'role.remove': 'removed', 'role.volunteer': 'volunteered for', 'role.leave': 'stopped looking after',
   'eval.add': 'posted', 'eval.edit': 'changed', 'eval.remove': 'removed',
   'break.add': 'added days with no classes:', 'break.edit': 'changed days with no classes:', 'break.remove': 'removed days with no classes:',
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',

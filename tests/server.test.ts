@@ -101,6 +101,25 @@ it('lets presidents post for their own branch only', async () => {
   await vanta('DELETE', 'roles', { email: `prez@${DOMAIN}`, role: 'president', value: 'CS' })
   expect((await prez('POST', 'posts', quiz)).status).toBe(403)
 })
+it('lets anyone take on what nobody looks after, with no approval', async () => {
+  const { vanta, prez, student } = await cast()
+  const take = async (who: typeof prez, role: string, value: string) => (await who('POST', 'roles/volunteer', { role, value })).status
+  const open = async () => (await student('GET', 'roles/open?courses=CSF213,MATHF211,HSSF236&branches=CS,EEE')).data.open.map((r: any) => `${r.role} ${r.value}`)
+  // CS has a president, who covers its courses and both its years.
+  expect(await open()).toEqual(['rep2 EEE', 'rep1 EEE', 'course MATHF211', 'course HSSF236'])
+  expect([await take(student, 'course', 'CS F213'), await take(student, 'rep2', 'CS'), await take(student, 'president', 'EEE')]).toEqual([409, 409, 403])
+  expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(403)
+  expect([await take(student, 'course', 'MATH F211'), await take(prez, 'course', 'MATH F211'), await take(student, 'rep2', 'EEE')]).toEqual([200, 409, 200])
+  expect((await student('POST', 'posts', { ...quiz, code: 'MATH F211' })).status).toBe(200)
+  expect((await vanta('GET', 'roles')).data.filter((r: any) => r.volunteer)).toHaveLength(2)
+  // Stopping needs nobody. Being removed means someone has to add them back.
+  const me = (await student('GET', 'me')).data.email
+  expect((await student('DELETE', 'roles', { email: me, role: 'rep2', value: 'EEE' })).status).toBe(200)
+  expect(await take(student, 'rep2', 'EEE')).toBe(200)
+  await vanta('DELETE', 'roles', { email: me, role: 'course', value: 'MATH F211' })
+  expect(await take(student, 'course', 'MATH F211')).toBe(403)
+  expect((await vanta('POST', 'roles', { email: me, role: 'course', value: 'MATH F211' })).status).toBe(200)
+})
 it('a president picks one rep for each of the first two years, and nothing more', async () => {
   const { vanta, prez, student } = await cast()
   const add = async (who: typeof prez, name: string, role: string, value = 'CS') => (await who('POST', 'roles', { email: `${name}@${DOMAIN}`, role, value })).status

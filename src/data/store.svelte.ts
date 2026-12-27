@@ -21,7 +21,7 @@ import { fetchPasses, passId, proof, type Pass } from './passes'
 import type { MyReview, ReviewBody } from '../core/reviews'
 import { CgDb, type Attachment } from './db'
 
-const db = new CgDb()
+export const db = new CgDb()
 
 class Store {
   courses = $state.raw<Course[]>([])

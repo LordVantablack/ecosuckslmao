@@ -29,7 +29,7 @@
     <div class="seat">
       <div><span class="small soft">{role === 'president' ? `President, ${YEARS.president}` : ROLES[role].name}</span>
         <b>{p ? (p.name ? niceName(p.name) : p.email) : 'Nobody yet'}</b>
-        <span class="small soft">{p ? (p.name ? `Since ${new Date(p.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}` : 'Starts when they sign in') : role !== 'president' && cover ? `${cover} ${cover === 'You' ? 'cover' : 'covers'} ${YEARS[role]} until then` : role === 'president' ? 'Pick one first, and they can pick the reps' : 'Nobody covers this until there’s a president'}</span></div>
+        <span class="small soft">{p ? (p.name ? '' : 'Starts when they sign in') : role !== 'president' && cover ? `${cover} ${cover === 'You' ? 'cover' : 'covers'} ${YEARS[role]} until then` : role === 'president' ? 'Pick one first, and they can pick the reps' : 'Nobody covers this until there’s a president'}</span></div>
       {#if canManage(store.me!, role, team.value)}
         {#if p}<button class="act" aria-label="Remove {called(p)}" onclick={() => { error = ''; going = p }}>Remove</button>{:else}<button class="btn main low" aria-label="Add a {ROLES[role].name.toLowerCase()}" onclick={() => onadd(role)}>Add</button>{/if}
       {:else if p?.email === mine}<span class="you">You</span>{/if}
@@ -48,7 +48,7 @@
 {/if}
 
 <style>
-  .seat { border-top: 1px solid var(--line); padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  .seat { padding: 10px 0; display: flex; align-items: center; gap: 12px; }
   .seat > div { flex: 1; display: grid; gap: 2px; overflow-wrap: anywhere; }
   .seat b { font-size: 1.1875rem; line-height: 1.2; }
   .seat .btn { flex: none; }
