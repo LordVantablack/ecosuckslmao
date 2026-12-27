@@ -24,6 +24,8 @@ export const ROLES: Record<Role, Rule> = {
 }
 /** First-years of every branch take the same courses, so any first-year rep can look after them, and any president can approve their reviews. */
 const SHARED_YEARS = [1]
+/** A rep whose courses are every branch's, not only their own. */
+export const isShared = (role: Role) => ROLES[role].years.some((y) => SHARED_YEARS.includes(y))
 /** `cover`: nobody holds this rep role, so the branch's president does its work until someone is picked. */
 export interface HeldRole { role: Role; value: string; cover?: true }
 /** The roles a president covers while they're empty. */
@@ -65,7 +67,8 @@ export const canVolunteer = (role: Role) => role !== 'president'
 /** Whether nobody looks after this yet: no president, rep or helper, among everyone who has a role. */
 export function isOpen(held: HeldRole[], role: Role, value: string): boolean {
   if (!canVolunteer(role)) return false
-  if (role !== 'course') return !held.some((r) => r.value === value && (r.role === role || r.role === 'president'))
+  // A shared year is open only while nobody in any branch has it, or a volunteer could change what someone picked looks after.
+  if (role !== 'course') return !held.some((r) => (r.value === value || isShared(role)) && (r.role === role || r.role === 'president'))
   // A president also covers the years of any rep who's missing.
   const all = held.flatMap((r): HeldRole[] => (r.role === 'president' ? [r, ...COVERED.map((role) => ({ role, value: r.value }))] : [r]))
   return !!branchOf(value) && !canPost({ admin: false, roles: all }, value)
