@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../../core/id'
   import { codeKey } from '../../core/cgpa'
   import { LIMITS, PART_KINDS, cleanMarks, courseTotal, isComplete, noMarks, one, resize, weightOf, type Item, type Marks, type Part, type PartKind } from '../../core/marks'
   import { canPost } from '../../core/roles'
@@ -51,10 +52,10 @@
     if (!(weight! > 0 && weight! <= 100)) return void (error = 'How much of the course is it? Type a percent, like 20.')
     if (!Number.isInteger(count) || count < 1 || count > LIMITS.items) return void (error = `How many are there? Type a number from 1 to ${LIMITS.items}.`)
     if (out === null ? !old || count > old.items.length : !(out >= 0.5 && out <= LIMITS.out)) return void (error = 'What is each one out of? Type a number, like 20.')
-    const items = resize(old?.items ?? [], count, name, out ?? 1, () => crypto.randomUUID())
+    const items = resize(old?.items ?? [], count, name, out ?? 1, newId)
     if (!items) return void (error = 'The ones you’d lose already have marks. Remove those scores first.')
     const best = count > 1 ? Math.min(count, Number(f.best) || count) : 1
-    const next: Part = { id: old?.id ?? crypto.randomUUID(), kind: f.kind, name, weight: weight!, best, items: out === null ? items : items.map((i) => ({ ...i, out })) }
+    const next: Part = { id: old?.id ?? newId(), kind: f.kind, name, weight: weight!, best, items: out === null ? items : items.map((i) => ({ ...i, out })) }
     if (save({ ...m, parts: old ? m.parts.map((p) => (p === old ? next : p)) : [...m.parts, next] }, 'Some marks you’ve added are higher than that.')) part = null
   }
   function removePart() {
