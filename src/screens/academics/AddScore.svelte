@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../../core/id'
   import { tick } from 'svelte'
   import { LIMITS, addScore, againstGoal, cleanMarks, courseTotal, need, noMarks, one, placeFor, rescore, upTo, type Item, type Marks, type Need, type PartKind } from '../../core/marks'
   import { taking } from '../../core/taking'
@@ -48,7 +49,7 @@
     if (o === null || !(o >= 0.5 && o <= LIMITS.out)) return null
     if (!was) {
       if (g === null) return null
-      const r = addScore(m, { kind, own, got: g, out: o, average: a, recheck }, () => crypto.randomUUID())
+      const r = addScore(m, { kind, own, got: g, out: o, average: a, recheck }, newId)
       if (!r) return null
       // `hope` and `guess` are only kept if they make sense, which cleanMarks decides.
       const next = { ...r.item, guess: guess && !recheck, ...(recheck && { recheck: { hope: read(hope) } }) }

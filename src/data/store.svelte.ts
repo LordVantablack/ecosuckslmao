@@ -1,3 +1,4 @@
+import { newId } from '../core/id'
 import { liveQuery } from 'dexie'
 import type { Course, Grade, Letter } from '../core/types'
 import { niceName } from '../core/setup'
@@ -152,7 +153,7 @@ class Store {
    */
   noClasses(date: string): Break | null { return breaksOn(date, this.breaks, this.ownBreaks, this.ignored)[0] ?? null }
   /** Adds or changes your own days off. */
-  putBreak(d: Days, id: string = crypto.randomUUID()) {
+  putBreak(d: Days, id: string = newId()) {
     const { name, first, last } = d
     const b: OwnBreak = { id, name, first, last }
     this.ownBreaks = [...this.ownBreaks.filter((x) => x.id !== id), b]
@@ -347,7 +348,7 @@ class Store {
     const dropped = c.code && this.courses.find((x) => x.sem === c.sem && codeKey(x.code) === codeKey(c.code) && !taking(x))
     if (dropped) return this.put({ ...dropped, ...c })
     const order = Math.max(0, ...this.courses.map((x) => x.order)) + 1
-    return this.put({ ...c, id: crypto.randomUUID(), order })
+    return this.put({ ...c, id: newId(), order })
   }
   setGrade(c: Course, grade: Grade | null) {
     return this.put({ ...c, grade })
@@ -398,7 +399,7 @@ class Store {
   /** Moves on to a semester with these courses. Earlier semesters aren't touched, grades and all. */
   async startSem(sem: string, list: Pick<Course, 'code' | 'title' | 'units'>[]) {
     const last = Math.max(0, ...this.courses.map((c) => c.order))
-    await this.putMany(list.map((c, i) => ({ ...c, id: crypto.randomUUID(), sem, grade: null, order: last + i + 1 })))
+    await this.putMany(list.map((c, i) => ({ ...c, id: newId(), sem, grade: null, order: last + i + 1 })))
     this.setSem(sem)
   }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
