@@ -115,7 +115,7 @@
   header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; line-height: normal; }
   header .btn { line-height: normal; min-height: 44px; font-size: 1rem; } .plain { padding-inline: 14px; background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
   .arrows { display: flex; } .arrows button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
+  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 56px; padding: 6px 6px 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; } .sections b { flex: none; padding: 10px 16px; border-radius: var(--r-button); background: var(--ink); color: var(--bg); line-height: 1.2; }
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }
   /* Messages sit above the switches. */
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }
