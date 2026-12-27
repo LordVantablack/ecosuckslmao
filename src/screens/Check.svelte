@@ -65,7 +65,7 @@
   const nameOf = (r: Handled) => (r.kind === 'paper' || r.kind === 'handout' ? `${label(r)}, ${r.kind === 'paper' ? r.year : yearText(r.year)}` : label(r))
   const day = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
   /** Whose courses these are: 'Second-year Computer Science'. */
-  const scope = store.me!.roles.filter((r) => !r.cover && r.role !== 'course').map((r) => `${r.role === 'rep1' ? 'First' : 'Second'}-year ${branchName(r.value)}`).join(' and ')
+  const scope = store.me!.roles.filter((r) => !r.cover).map((r) => r.role === 'course' ? spaced(r.value) : `${r.role === 'rep1' ? 'First' : 'Second'}-year ${branchName(r.value)}`).join(' and ')
   /** The branches with a president. Only the owner sees them all, and is told when a review came to them for want of one. */
   let led = $state.raw<string[] | null>(null)
   if (store.me!.admin) people().then((l) => (led = teams(l).filter((t) => t.seats.president).map((t) => t.value)), () => {})
@@ -111,10 +111,10 @@
       {/each}
     </ul>
   {:else if checks.loaded}
-    <div class="clear"><span class="huge">Nothing to check</span><p>New {checks.leads ? 'reviews and reports' : `reports for ${scope[0]?.toLowerCase()}${scope.slice(1)}`} show up here, and as a number in More.</p></div>
+    <div class="clear"><span class="huge">Nothing to check</span><p>New {checks.leads ? 'reviews and reports' : `reports for ${scope.replace(/^(First|Second)/, (w) => w.toLowerCase())}`} show up here, and as a number in More.</p></div>
   {/if}
 
-  {#if !checks.leads}<div><MoreRow title="Post an eval for everyone" sub="Opens the add form in Calendar" h={60} plain onclick={() => (posting = true)}>{#snippet end()}<Icon name="plus" size={22} weight={2.2} />{/snippet}</MoreRow></div>{/if}
+  {#if !checks.leads}<div class="post"><MoreRow title="Post an eval for everyone" sub="Opens the add form in Calendar" h={60} plain onclick={() => (posting = true)}>{#snippet end()}<Icon name="plus" size={22} weight={2.2} />{/snippet}</MoreRow></div>{/if}
   {#if store.handling.gone.length}<details><summary>Files taken down lately ({store.handling.gone.length})<Icon name="down" size={18} /></summary><ul>
     {#each store.handling.gone as r (r.id)}<li animate:flip={shuffle()} transition:grow><MoreRow title={nameOf(r)} sub="{r.courses.map(spaced).join(', ')}. {r.reason}">{#snippet end()}<button class="btn low" onclick={() => (back = r)}>Put back</button>{/snippet}</MoreRow></li>{/each}
   </ul></details>{/if}
@@ -156,6 +156,7 @@
   .text { white-space: pre-wrap; }
   .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .acts .btn { padding: 0 8px; }
+  .post { border-top: 1px solid var(--line); }
   .clear { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .clear p { font-size: var(--t-body); color: var(--ink-soft); }
   .huge { font-size: var(--t-head); line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; }

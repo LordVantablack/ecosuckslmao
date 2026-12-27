@@ -13,8 +13,6 @@
   let on = $state(false)
   let busy = $state(false)
   let error = $state('')
-  /** One of their own courses, so it looks like what they'd get. */
-  const sample = $derived(store.courses.find((c) => c.sem === store.sem && c.title)?.title ?? 'Data Structures')
   const n = $derived(store.codes.length)
   const check = async () => { push = await pushState().catch((): PushState => 'unsupported'); on = push === 'on' }
   check()
@@ -33,11 +31,11 @@
   }
 </script>
 
-<MorePage title="Notifications" gap={push === 'on' || push === 'off' ? 18 : 20} {onclose}>
+<MorePage title="Notifications" gap={push === 'on' || push === 'off' ? 28 : 20} {onclose}>
   {#if push === 'install'}
     <p class="lead"><b>Hear about room changes, new quizzes and averages</b>, and get reminded before each eval.</p>
     <Notice alert={false}>On an iPhone, this only works from the Home Screen</Notice>
-    <div>{#each ['Tap Share in Safari', 'Tap Add to Home Screen', 'Open the app from there and come back here'] as t, i}<MoreRow title={t} first={!i} h={56}>{#snippet lead()}<span class="step num">{i + 1}</span>{/snippet}</MoreRow>{/each}</div>
+    <div>{#each ['Tap Share in Safari', 'Tap Add to Home Screen', 'Open the app from there and come back here'] as t, i}<MoreRow title={t} h={56}>{#snippet lead()}<span class="step num">{i + 1}</span>{/snippet}</MoreRow>{/each}</div>
   {:else if push === 'blocked'}
     <p class="lead"><b>Hear about room changes, new quizzes and averages</b>, and get reminded before each eval.</p>
     <Notice alert={false}>Notifications are blocked for this app</Notice>
@@ -46,7 +44,7 @@
     <Notice alert={false}>This browser can’t show notifications</Notice>
     <p>Open the app in Chrome, Edge, Firefox or Safari instead.</p>
   {:else if push}
-    <MoreRow title={on ? `On for this ${device()}` : `Off for this ${device()}`} sub={!on ? 'You won’t hear about changes' : !n ? 'No courses yet' : n === 1 ? 'Your 1 course' : `All ${n} of your courses`} first>
+    <MoreRow title={on ? `On for this ${device()}` : `Off for this ${device()}`} sub={!on ? 'You won’t hear about changes' : !n ? 'No courses yet' : n === 1 ? 'Your 1 course' : `All ${n} of your courses`}>
       {#snippet end()}<button class={['btn low', { main: !on }]} disabled={busy} onclick={() => flip(!on)}>{on ? 'Turn off' : 'Turn on'}</button>{/snippet}
     </MoreRow>
     {#if error}<Notice>{error}</Notice>{/if}
@@ -60,14 +58,10 @@
       <h2 class="big">{on ? 'You’ll also hear when' : 'You’d hear when'}</h2>
       {#each ['An eval is added, moved or cancelled', 'Its room changes', 'A seating plan goes up', 'A class average comes out'] as t}<p>{t}</p>{/each}
     </div>
-    <div class="group look"><h2>What one looks like</h2><div class="box"><b>{sample} quiz 2 changed</b><span>Now in DLT5, not C302.</span></div></div>
   {/if}
 </MorePage>
 
 <style>
   .lead { font-size: 1.1875rem; }
-  .hear { border-top: 1px solid var(--line); padding-top: 16px; }
-  .look { margin-top: 4px; }
-  .box { gap: 3px; font-size: 0.9375rem; }
-  .box b { font-size: var(--t-body); }
+  .hear p { color: var(--ink-soft); }
 </style>

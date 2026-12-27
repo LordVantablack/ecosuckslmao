@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '../core/id'
   import { cgpa, history, show } from '../core/cgpa'
   import { device } from '../core/device'
   import { LETTERS, OTHER, pretty } from '../core/grades'
@@ -34,7 +35,7 @@
     try {
       const [s, list] = await Promise.all([openSheet(f), loadCatalog()])
       const names = new Map(list.map((e) => [e[0], e[1]]))
-      found = s.courses.filter((c) => validUnits(c.units)).map((c, i) => ({ ...c, id: crypto.randomUUID(), title: names.get(c.code) ?? c.title, order: i + 1 }))
+      found = s.courses.filter((c) => validUnits(c.units)).map((c, i) => ({ ...c, id: newId(), title: names.get(c.code) ?? c.title, order: i + 1 }))
       read = { ...s, unread: [...s.unread, ...s.courses.filter((c) => !validUnits(c.units)).map((c) => `${c.code} ${c.title}`)] }
     } catch (e) { error = (e as Error).message }
     busy = false
@@ -58,7 +59,7 @@
   const graded = $derived(store.courses.filter((c) => (sems as string[]).includes(c.sem) && c.grade).length)
   function finish(grade: Grade) {
     const x = fixing!, u = x.units ?? Number(units)
-    found = [...found, { id: crypto.randomUUID(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
+    found = [...found, { id: newId(), code: x.code, title: nameOf(x), units: u, sem: x.sem, grade, order: found.length + 1 }]
     read = { ...read!, unread: read!.unread.filter((r) => r !== x.raw) }
     fixing = null
   }
@@ -69,8 +70,8 @@
 <MorePage title="Import from ERP" gap={20} {onclose}>
   <p class="lead">Fill in every past semester at once, instead of typing each grade.</p>
   <div>
-    <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF" first h={72}>{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn low slim with" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP <Icon name="out" size={16} weight={2.2} /></a>{/snippet}</MoreRow>
-    <MoreRow title="Choose that PDF here" sub="You’ll see what it found before anything changes" h={72}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
+    <MoreRow title="Get your performance sheet" sub="In ERP, download it as a PDF" h={72}>{#snippet lead()}{@render step(1)}{/snippet}{#snippet end()}<a class="btn low slim with" href="https://sis.erp.bits-pilani.ac.in/psp/sisprd/EMPLOYEE/HRMS/h/?tab=DEFAULT" target="_blank" rel="noreferrer">Open ERP <Icon name="out" size={16} weight={2.2} /></a>{/snippet}</MoreRow>
+    <MoreRow title="Choose that PDF here" h={72}>{#snippet lead()}{@render step(2)}{/snippet}</MoreRow>
   </div>
   <label class={['btn main with pick', busy && 'off']}>{busy ? 'Reading…' : 'Choose PDF'}<input id="pdf" type="file" accept=".pdf,application/pdf" disabled={busy} onchange={(e) => { const el = e.currentTarget; open(el.files?.[0]).then(() => (el.value = '')) }} /></label>
   {#if error}<Notice>{error}</Notice>{/if}
@@ -84,8 +85,8 @@
       {#if read.unread.length}
         <div class="box"><h2 class="big">We couldn’t read {read.unread.length} {read.unread.length === 1 ? 'row' : 'rows'}</h2>
           {#each read.unread as raw, i (raw)}{@const x = partOf(raw)}
-            {#if x}<MoreRow title={x.code} sub="{semText(x.sem)}, {nameOf(x)}" first={!i} h={52}>{#snippet end()}<button class="act" onclick={() => { units = String(listed.get(x.code)?.[2] ?? ''); fixing = x }}>Add grade</button>{/snippet}</MoreRow>
-            {:else}<MoreRow title={raw} sub="Add it yourself in Academics" first={!i} h={52} />{/if}
+            {#if x}<MoreRow title={x.code} sub="{semText(x.sem)}, {nameOf(x)}" h={52}>{#snippet end()}<button class="act" onclick={() => { units = String(listed.get(x.code)?.[2] ?? ''); fixing = x }}>Add grade</button>{/snippet}</MoreRow>
+            {:else}<MoreRow title={raw} sub="Add it yourself in Academics" h={52} />{/if}
           {/each}</div>
       {/if}
       <div>{#each sems as s}{@const n = found.filter((c) => c.sem === s).length}<MoreRow title={semText(s)} h={54}>{#snippet end()}<span class="n">{n} {n === 1 ? 'course' : 'courses'}</span><b class="sg num">{semGpa(s)}</b>{/snippet}</MoreRow>{/each}</div>
