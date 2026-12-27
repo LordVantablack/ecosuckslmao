@@ -10,9 +10,9 @@ export const library = el?.querySelector('svg') ?? null
 const back = !!el?.classList.contains('back')
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Milliseconds for the drawing, matching --sp in opening.html. */
-const DRAW = 4400
+const DRAW = 1700
 /** Then the finished drawing stays a moment, or nobody would get to read the name. */
-const HOLD = 350
+const HOLD = 300
 
 let drawn: () => void
 const finished = new Promise<void>((r) => (drawn = r))
@@ -23,7 +23,7 @@ function skip() {
 if (el) {
   app.inert = true // nothing behind it can be reached with a keyboard yet
   // It started when the page did, not when this script arrived.
-  const left = (el.classList.contains('short') ? DRAW * 0.3 : DRAW) + HOLD - performance.now()
+  const left = (el.classList.contains('short') ? DRAW * 0.35 : DRAW) + HOLD - performance.now()
   setTimeout(() => drawn(), calm || back ? 0 : left)
   el.addEventListener('click', skip)
   addEventListener('keydown', skip, { once: true })
@@ -55,13 +55,14 @@ function handOver(slot: HTMLElement) {
   el!.remove()
   const b = library!.getBoundingClientRect()
   if (calm || back) return
-  library!.querySelectorAll(':scope > g[transform]').forEach((x) => x.animate({ opacity: [1, 0] }, { duration: 224 })) // its name, and the cat and dog
+  library!.querySelector('.lib-name')!.animate({ opacity: [1, 0] }, { duration: 160 })
   // The slot may be zoomed in, so the starting place is worked out in its own size.
   const zoom = b.width / library!.clientWidth, by = a.width / b.width
-  library!.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${(a.left - b.left) / zoom}px, ${(a.top - b.top) / zoom}px) scale(${by})`, 'none'] }, { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.1, 1)' })
-  // The rest of the screen comes in around it.
+  library!.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${(a.left - b.left) / zoom}px, ${(a.top - b.top) / zoom}px) scale(${by})`, 'none'] }, { duration: 640, easing: 'cubic-bezier(0.4, 0, 0.1, 1)' })
+  // The rest of the screen comes in around it, and its highlighter starts over, because it ran while hidden.
+  document.querySelectorAll<HTMLElement>('[data-after-library] mark').forEach((x) => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = '' })
   document.querySelectorAll('[data-after-library]').forEach((x) => {
     const covers = x.getAttribute('data-after-library') === 'cover'
-    x.animate(covers ? { translate: ['0 100dvh', '0'] } : { opacity: [0, 1], translate: ['0 24px', '0'] }, { duration: 576, delay: covers ? 300 : 400, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
+    x.animate(covers ? { translate: ['0 100dvh', '0'] } : { opacity: [0, 1], translate: ['0 24px', '0'] }, { duration: 576, delay: covers ? 160 : 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
   })
 }
