@@ -59,6 +59,10 @@
     const have = new Set(store.courses.map((c) => codeKey(c.code)))
     await store.fillPast(pastCourses(be, msc, joined || joinedFor(Number(now.replace('S', '')[0]), new Date()), now, all, (c) => have.has(codeKey(c))))
   }
+  /** The first semester that still has a guess in it. */
+  const next = $derived(SEMESTERS.find((s) => store.courses.some((c) => c.sem === s && isGuess(c))))
+  /** Straight on to the next one to check, so every past semester is a few taps. */
+  function keep() { store.keepGuesses(sem); academics.seen = next ?? store.sem; scrollTo(0, 0) }
   const go = (s: string) => { academics.seen = s; choosing = false }
 </script>
 
@@ -94,12 +98,13 @@
   {/key}
   {#if here}
     <div class="note start"><p>These are the usual courses for your branch, each starting at an A. Tap a grade to change it, or to take off a course you didn’t take. Add your electives below.</p>
-      <button class="btn main" onclick={() => store.keepGuesses(sem)}>{here === kept.length ? 'These are all right' : 'The rest are right'}</button><button class="btn" onclick={() => (importing = true)}>Import from ERP instead</button></div>
+      <button class="btn main" onclick={keep}>{here === kept.length ? 'These are all right' : 'The rest are right'}</button><button class="btn" onclick={() => (importing = true)}>Import from ERP instead</button></div>
   {/if}
   {#if mixesUnitsAndHours(store.courses)}
     <p class="note">You have both 2026-curriculum courses (codes with a U) and older ones. The new ones count credit hours and the old ones count units, so check the numbers match your ERP.</p>
   {/if}
   <div class="add">
+    {#if next && !here}<button class="btn main both" onclick={() => { go(next); scrollTo(0, 0) }}>Set my past grades</button>{/if}
     {#if empty}<button class="btn main both" onclick={fill}>Fill in my earlier semesters</button>{/if}
     <button class="btn" onclick={() => (editing = 'new')}>Add a course</button>
     <button class="btn" onclick={() => (choosing = true)}>Another semester</button>
