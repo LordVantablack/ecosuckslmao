@@ -379,6 +379,12 @@ class Store {
     this.seen = [...this.seen, what]
     this.#set('seen', this.seen)
   }
+  /** Moves on to a semester with these courses. Earlier semesters aren't touched, grades and all. */
+  async startSem(sem: string, list: Pick<Course, 'code' | 'title' | 'units'>[]) {
+    const last = Math.max(0, ...this.courses.map((c) => c.order))
+    await this.putMany(list.map((c, i) => ({ ...c, id: crypto.randomUUID(), sem, grade: null, order: last + i + 1 })))
+    this.setSem(sem)
+  }
   setSem(s: string) { this.sem = s; this.#set('sem', s) }
   setAlerts(l: number[]) { return this.setProfile({ alerts: l }) }
   setCalendar(p: Prefs) { this.calendar = p; this.#set('calendar', p) }

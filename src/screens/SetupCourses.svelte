@@ -6,8 +6,8 @@
   import Mark from '../ui/Mark.svelte'
   import { grow, shuffle } from '../ui/motion'
   import type { You } from './SetupYou.svelte'
-  let { options = $bindable(), added = $bindable(), all, you, sem, onback, onnext }: {
-    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; onback: () => void; onnext: () => Promise<void>
+  let { options = $bindable(), added = $bindable(), all, you, sem, onback, none = 'Skip for now', onnext }: {
+    options: Option[]; added: Option[]; all: Entry[]; you: You; sem: string; /** without it, the page around this one has the heading */ onback?: () => void; /** the button when nothing is ticked */ none?: string; onnext: () => Promise<void>
   } = $props()
   /** Courses of the 2026 curriculum count credit hours instead of units. */
   const isNew = (code: string) => / U\d/.test(code)
@@ -27,7 +27,7 @@
   const pattern = (code: string) => { const l = [...usual, ...found].map((o) => o.code); return (l.indexOf(code) % 8) + 1 }
   const chosen = $derived([...options, ...added].filter((o) => o.on))
   const unset = $derived(chosen.filter((o) => o.units === null))
-  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? 'Skip for now' : 'Go to Home')
+  const word = $derived(unset.length ? `Set ${unset.every((o) => isNew(o.code)) ? 'credit hours' : 'units'} for ${unset.length === 1 ? 'one course' : `${unset.length} courses`}` : !chosen.length ? none : 'Go to Home')
 
   function tap(o: Option) {
     if (known.has(o.code)) options = flip(options, o.code)
@@ -61,11 +61,11 @@
   {/if}
 {/snippet}
 
-<div class="page">
-  <header>
+<div class={['page', { alone: onback }]}>
+  {#if onback}<header>
     <h1 tabindex="-1">Your courses this sem</h1>
     <div class="who"><span>{nth(Number(sem[0]))} year{branch ? `, ${branch}` : ''}</span><button class="link" onclick={onback}>Change</button></div>
-  </header>
+  </header>{/if}
   <main>
     {#if sem === '1-2' && options.length}<p class="none">First year has new courses, and the second-semester list isn’t out yet. Tap the ones you’re taking.</p>{/if}
     {#if options.length}
@@ -81,7 +81,8 @@
 </div>
 
 <style>
-  .page { min-height: 100dvh; display: flex; flex-direction: column; }
+  .page { display: flex; flex-direction: column; }
+  .alone { min-height: 100dvh; }
   header { padding: calc(36px + env(safe-area-inset-top)) var(--s5) 16px; }
   h1 { font-size: var(--t-head); line-height: 1; font-weight: 800; letter-spacing: -0.02em; outline: 0; }
   .who { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 1rem; color: var(--ink-soft); }
@@ -113,5 +114,5 @@
   .go { width: 100%; min-height: 56px; font-size: 1.125rem; }
   .go.not { background: var(--panel); color: var(--ink); }
 
-  @media (min-width: 900px) { .page { max-width: 620px; margin: 0 auto; } header { padding-top: 64px; } }
+  @media (min-width: 900px) { .alone { max-width: 620px; margin: 0 auto; } header { padding-top: 64px; } }
 </style>

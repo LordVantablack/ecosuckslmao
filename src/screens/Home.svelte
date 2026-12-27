@@ -8,7 +8,7 @@
   import { spaced } from '../core/resources'
   import { seatingKey } from '../core/seating'
   import { choices } from '../core/sections'
-  import { callName } from '../core/setup'
+  import { callName, newSem } from '../core/setup'
   import { withShared } from '../core/shared'
   import { KINDS, clock, endOf, startOf, week, type Block, type Taken } from '../core/timetable'
   import { nav } from '../data/nav.svelte'
@@ -45,6 +45,13 @@
   /** Once the last class ends, "Classes over" at the top says it. */
   const over = $derived(h.aside !== 'Classes over')
   const asked = $derived(new Set(choices(offered).map((c) => c.id)))
+
+  /** The semester to move on to, once this one's exams are over. */
+  const next = $derived(newSem(store.profile, store.sem, new Date(`${now.date}T12:00`), term.ready && !term.failed ? list.map((c) => term.find(c.code)?.c?.[0] ?? '').sort().at(-1) : null))
+  /** Courses they've already added for it, in Academics, are the ones they want. */
+  function moveOn() {
+    if (store.courses.some((c) => c.sem === next)) { store.setSem(next!); store.say(`You’re in ${next} now`) } else open.semester = next
+  }
 
   const title = (code: string) => store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || (code && spaced(codeKey(code)))
   const nameOf = (b: { code: string; kind: Block['kind'] }) => className(title(b.code), b.kind)
@@ -129,7 +136,9 @@
 
     {#if h.hidden}<button class="block done strip" transition:grow onclick={() => (days = h.hidden)}>{breakLabel(h.hidden)}<Icon name="next" size={18} weight={2.4} /></button>{/if}
 
-    {#if !list.length}
+    {#if next}
+      <section class="block card"><h2>New semester? Check your courses</h2><p>The usual ones for {next} are ticked already. {store.sem} stays in Academics with its grades.</p><button class="btn main" onclick={moveOn}>Check courses</button></section>
+    {:else if !list.length}
       <section class="block card"><h2>Your day will show here</h2><p>Add this semester’s courses first.</p><button class="btn main" onclick={() => nav.go('academics')}>Add courses</button></section>
     {:else if term.failed}
       <section class="block card"><p class="error"><Icon name="alert" />The timetable didn’t load. Close the app and open it again.</p></section>
