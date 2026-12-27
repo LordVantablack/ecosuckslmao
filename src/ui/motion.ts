@@ -113,13 +113,9 @@ export const scrim = (el: Element, _p?: unknown, way: Way = {}): TransitionConfi
 /**
  * One of the five places taking over from another. They're side by side, so nothing slides across.
  * It's solid from the first frame: the old one has already gone, so fading in would blink the page white.
- * The first one doesn't move, because the opening or setup brings it in.
  */
-let been = false
 export function place(_: Element): TransitionConfig {
-  const first = !been
-  been = true
-  if (first || prefersReducedMotion.current) return { duration: 0 }
+  if (prefersReducedMotion.current) return { duration: 0 }
   return { duration: ms('--place-in'), easing: ease('--ease'), css: (_, u) => `translate: 0 ${u * 8}px` }
 }
 /** A panel that comes up from the bottom edge and covers what was there, which waits underneath until it's covered. */
