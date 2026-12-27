@@ -6,4 +6,4 @@
   let { b, everyone = false, onclose }: { b: OwnBreak | SharedBreak | null; everyone?: boolean; onclose: () => void } = $props()
 </script>
 
-<Page title={b ? 'Change the days' : 'Days with no classes'} above={everyone ? 'For everyone in Goa' : ''} {onclose}><BreakFields {b} {everyone} {onclose} /></Page>
+<Page title={b ? 'Change the days' : 'Days with no classes'} icon="close" kind="quiet" {onclose} --row="64px" --arrow="48px" --row-title="1.375rem"><BreakFields {b} {everyone} {onclose} /></Page>

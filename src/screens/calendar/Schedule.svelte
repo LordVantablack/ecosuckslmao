@@ -2,6 +2,8 @@
   import { breakLabel, type Break } from '../../core/breaks'
   import { isOver, itemsOn, schedule, type Item, type Source } from '../../core/calendar'
   import { addDays, say } from '../../core/dates'
+  import { calendarFile, isPast } from '../../core/evals'
+  import { saveText } from '../../data/save'
   import { cal } from '../../data/week.svelte'
   import Icon from '../../ui/Icon.svelte'
   import { fade } from '../../ui/motion'
@@ -17,6 +19,7 @@
     const l = schedule(today, to < last ? to : last, source)
     return l[0]?.date === today ? l : [{ date: today, b: source.off(today), items: itemsOn(today, source) }, ...l]
   })
+  const upcoming = $derived(source.evals.filter((e) => !isPast(e, cal.now)))
   let box: HTMLElement
   function scrolled() {
     if (box.scrollHeight - box.scrollTop - box.clientHeight < 800 && to < last) ahead += MORE
@@ -35,22 +38,24 @@
         {#if g.b}<button class="block off" onclick={() => onbreak(g.b!)}><span>{breakLabel(g.b)}</span><Icon name="next" size={18} weight={2.4} /></button>{/if}
         {#each g.items as item, i (item.id)}
           {#if i === now}<div class="now" role="img" aria-label="Now"></div>{/if}
-          <button transition:fade class={['block', item.type, isOver(item, g.date, cal.now) && 'done']} onclick={() => onopen(item, g.date)}><Event {item} size="line" /></button>
+          <button transition:fade class={['block', item.type, isOver(item, g.date, cal.now) && 'done']} onclick={() => onopen(item, g.date)}><Event {item} size="row" /></button>
         {:else}{#if !g.b}<p class="soft none">Nothing today.</p>{/if}{/each}
       </div>
     </section>
   {/each}
+  {#if to >= last && upcoming.length && !__PREVIEW__}<div class="send"><button class="btn" onclick={() => saveText(calendarFile(upcoming), 'evals.ics', 'text/calendar')}>Send evals to my phone calendar</button></div>{/if}
   {#if list.length === 1 && !list[0]!.items.length}<p class="soft end">Nothing coming up. Tap + to add a quiz or a reminder.</p>{/if}
 </div>
 
 <style>
-  .list { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 1px solid var(--line); padding: var(--s3) 0; }
+  .list { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: var(--s1) 0 10px; }
   section { display: flex; gap: var(--s2); padding: 0 var(--s5) 14px 14px; }
-  .date { flex: none; align-self: start; width: 50px; min-height: var(--tap); padding: 0; display: flex; flex-direction: column; align-items: center; font-size: 0.8125rem; color: var(--ink-soft); }
+  .date { flex: none; align-self: start; width: 50px; min-height: var(--tap); padding: 0; display: flex; flex-direction: column; align-items: center; font-size: 0.8125rem; line-height: 1.2; color: var(--ink-soft); }
   .date b { min-width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.125rem; color: var(--ink); } .today b { background: var(--ink); color: var(--bg); }
   .things { flex: 1; display: grid; align-content: start; gap: var(--gap); }
-  .block { min-height: var(--tap); padding: 6px var(--s3); display: flex; align-items: center; gap: 10px; }
+  .block { min-height: var(--tap); padding: 5px var(--s3); display: flex; align-items: center; gap: 10px; line-height: 1.2; }
   .off { background: var(--panel-strong); justify-content: space-between; font-size: 0.9375rem; font-weight: 700; min-height: 40px; }
   .now { height: 3px; background: var(--ink); }
+  .send { padding: var(--s2) var(--s5) var(--s3) 72px; } .send .btn { width: 100%; font-size: 1rem; }
   .none { padding: var(--s3) 0; } .end { padding: 0 var(--s5) 0 72px; }
 </style>

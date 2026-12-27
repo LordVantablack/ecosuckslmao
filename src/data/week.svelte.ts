@@ -27,7 +27,7 @@ class Week {
   source = $derived<Omit<Source, 'shown'>>({ blocks: this.blocks, evals: this.evals, until: this.until, off: (d) => store.noClasses(d) })
 
   constructor() {
-    loadTimetable().then((t) => { this.term = t.term; this.until = t.until; this.codes = t.codes; this.#find = t.find }, () => (this.failed = true))
+    loadTimetable().then((t) => { this.term = t.term; this.until = t.until; this.codes = Object.keys(t.all.courses); this.#find = t.find }, () => (this.failed = true))
     setInterval(() => { const n = nowParts(); if (n.time !== this.now.time || n.date !== this.now.date) this.now = n }, 5000)
   }
   titleOf(code: string) { return store.courses.findLast((c) => codeKey(c.code) === codeKey(code))?.title || this.#find(code)?.t || code }

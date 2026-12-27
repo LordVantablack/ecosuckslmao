@@ -93,7 +93,7 @@ it('needs sign-in to read, and ignores other websites', async () => {
 it('lets presidents post for their own branch only', async () => {
   const { vanta, prez, student } = await cast()
   const math = { ...quiz, code: 'MATH F211' }
-  expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F303', by: 'prez', version: 1, alerts: [] })
+  expect((await prez('POST', 'posts', quiz)).data).toMatchObject({ code: 'CS F303', by: 'CS president', version: 1, alerts: [] })
   expect((await prez('POST', 'posts', math)).status).toBe(403)
   expect((await student('POST', 'posts', quiz)).status).toBe(403)
   await vanta('POST', 'roles', { email: `prez@${DOMAIN}`, role: 'course', value: 'MATH F211' })
@@ -468,7 +468,7 @@ it('anyone can add seating plans, only signed-in people open them, and they go a
   expect((await add(cookies.a, exam, new TextEncoder().encode('<script>'))).status).toBe(400)
   for (const bad of ['CSF303:Quiz:x', 'nope', `CSF303:Compre:${day(-5)}`, `CSF303:Compre:${day(400)}`]) expect((await add(cookies.a, bad, jpeg(3))).status).toBeGreaterThanOrEqual(400)
   const list = async (who: typeof prez, of = exam) => (await who('GET', `seating?of=${encodeURIComponent(of)}`)).data
-  expect((await list(student)).map((s: any) => [s.by, s.mine, s.reports]).sort()).toEqual([['other', false, undefined], ['student', true, undefined]])
+  expect((await list(student)).map((s: any) => [s.by, s.mine, s.reports]).sort()).toEqual([['Another student', false, undefined], ['student', true, undefined]])
   const id = one.data.id
   expect((await send(`/api/seating/${id}`)).status).toBe(401)
   const file = await send(`/api/seating/${id}`, { headers: { cookie: cookies.b } })

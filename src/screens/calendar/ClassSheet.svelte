@@ -1,7 +1,8 @@
 <script lang="ts">
   import { codeKey } from '../../core/cgpa'
+  import { CLASS_WORDS, spanText } from '../../core/calendar'
   import { say } from '../../core/dates'
-  import { KINDS, endOf, startOf, type Block } from '../../core/timetable'
+  import type { Block } from '../../core/timetable'
   import { open } from '../../data/open.svelte'
   import { cal } from '../../data/week.svelte'
   import Icon from '../../ui/Icon.svelte'
@@ -11,8 +12,8 @@
 
 <Sheet title={cal.titleOf(b.code)} {onclose}>
   <div class="block class">
-    <p>{KINDS[b.kind]} {b.section}, {say(date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-    <p class="big"><span>{startOf(b.from)} to {endOf(b.to)}</span><span>{b.room}</span></p>
+    <p>{CLASS_WORDS[b.kind]} {b.section}, {say(date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    <p class="big"><span>{spanText((b.from + 7) * 60, (b.to + 7) * 60 - 10)}</span><span>{b.room}</span></p>
   </div>
   <p>{b.code}{b.teacher ? `, with ${b.teacher}` : ''}</p>
   {#if b.clash}<p class="error"><Icon name="alert" /><span>This clashes with another of your classes.</span></p>{/if}

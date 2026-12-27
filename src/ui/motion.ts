@@ -48,6 +48,12 @@ export function sheet(el: HTMLElement, _p?: unknown, way: Way = {}): TransitionC
   const flick = dragged > 0 && way.direction === 'out' && { easing: ease('--ease') } // already moving, so no slow start
   return { ...timing('sheet', way), ...flick, css: wide() ? (t, u) => `opacity: ${t}; scale: ${1 - u * 0.04}` : (t, u) => `translate: 0 calc(${dragged * t}px + ${u * 100}%)` }
 }
+/** A small menu opening from the button that was tapped. */
+export function unfold(_: Element, _p?: unknown, way: Way = {}): TransitionConfig {
+  if (prefersReducedMotion.current) return calm()
+  const out = way.direction === 'out'
+  return { duration: ms(out ? '--quick' : '--place-in'), easing: ease(out ? '--ease-away' : '--ease'), css: (t, u) => `opacity: ${t}; scale: ${1 - u * 0.12}` }
+}
 /** The dark behind a sheet. */
 export const scrim = (el: Element, _p?: unknown, way: Way = {}): TransitionConfig => ({ duration: left(el, way) ? 0 : timing('sheet', way).duration, css: (t) => `opacity: ${t}` })
 /** One of the five places taking over from another. They're side by side, so nothing slides across. */

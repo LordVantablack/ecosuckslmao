@@ -1,15 +1,14 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity'
   import type { Break } from '../core/breaks'
   import { TYPES, VIEWS, flip, heading, shownIn, step, type Item, type Source, type Type, type View } from '../core/calendar'
   import { say, weekOf } from '../core/dates'
-  import { calendarFile, isPast, type Eval } from '../core/evals'
+  import type { Eval } from '../core/evals'
   import type { Block } from '../core/timetable'
-  import { saveText } from '../data/save'
   import { store } from '../data/store.svelte'
   import { cal } from '../data/week.svelte'
   import Icon from '../ui/Icon.svelte'
   import Key from '../ui/Key.svelte'
-  import Sheet from '../ui/Sheet.svelte'
   import Tray from '../ui/Tray.svelte'
   import { grow } from '../ui/motion'
   import BreakSheet from './BreakSheet.svelte'
@@ -20,6 +19,7 @@
   import Months from './calendar/Months.svelte'
   import Schedule from './calendar/Schedule.svelte'
   import TimeGrid from './calendar/TimeGrid.svelte'
+  import ViewMenu from './calendar/ViewMenu.svelte'
 
   const prefs = $derived(store.calendar)
   const view = $derived(prefs.view)
@@ -29,8 +29,12 @@
   let seen = $state(cal.now.date)
   const source = $derived<Source>({ ...cal.source, shown: shownIn(prefs) })
 
+  const wide = new MediaQuery('min-width: 900px')
   let looking = $state<string | null>(null)
-  $effect(() => { if (store.link?.eval) { looking = store.link.eval; store.link = null } })
+  /** Where they clicked. On a laptop, an eval opens beside it. */
+  let hit: DOMRect | null = null
+  let by = $state.raw<DOMRect | null>(null)
+  $effect(() => { if (store.link?.eval) { by = null; looking = store.link.eval; store.link = null } })
   const current = $derived(cal.evals.find((e) => e.id === looking))
   let form = $state.raw<{ e: Eval | null; course?: string } | null>(null)
   let lesson = $state.raw<{ b: Block; date: string } | null>(null)
@@ -48,12 +52,11 @@
     const [a, b] = view === 'week' ? [weekOf(at)[0]!, weekOf(at)[6]!] : [at, step('day', at, 2)]
     return `${say(a, a.slice(0, 7) === b.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} to ${say(b, { day: 'numeric', month: 'long' })}`
   })
-  const upcoming = $derived(cal.evals.filter((e) => !isPast(e, cal.now)))
 
   function look(v: View) { store.setCalendar({ ...prefs, view: v }); sheet = false }
   function move(n: number) { if (view !== 'schedule') at = step(view, at, n) }
   function day(d: string) { at = d; if (view !== 'day') look('day') }
-  function openItem(i: Item, date: string) { if (i.type === 'class') lesson = { b: i.block, date }; else looking = i.id }
+  function openItem(i: Item, date: string) { if (i.type === 'class') lesson = { b: i.block, date }; else { by = wide.current ? hit : null; looking = i.id } }
   function keys(e: KeyboardEvent) {
     if (busy || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || (e.target as Element).closest('input, textarea, select')) return
     if (e.key === 'ArrowLeft') move(-1)
@@ -63,13 +66,14 @@
 </script>
 
 <svelte:window onkeydown={keys} />
-<section class="cal">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<section class="cal" onclickcapture={(e) => (hit = (e.target as Element).closest('button')?.getBoundingClientRect() ?? null)}>
   <header>
     <h1><span class="phone">{title}</span><span class="laptop">{long}</span></h1>
     {#if view !== 'schedule'}<div class="arrows"><button aria-label="Earlier" onclick={() => move(-1)}><Icon name="back" /></button><button aria-label="Later" onclick={() => move(1)}><Icon name="next" /></button></div>{/if}
-    {#if away}<button class="btn plain" onclick={() => (at = today)}>Today</button>{/if}
-    <button class="btn view phone" aria-label="Change view, now {VIEWS[view]}" onclick={() => (sheet = true)}>{VIEWS[view]}<Icon name="down" size={18} weight={2.4} /></button>
-    <div class="laptop views"><Tray label="View" options={Object.entries(VIEWS) as [View, string][]} value={view} onpick={look} /></div>
+    {#if away || (wide.current && view !== 'schedule')}<button class="btn plain" onclick={() => (at = today)}>Today</button>{/if}
+    <button class="btn view phone" aria-label="Change view, now {VIEWS[view]}" onclick={() => (sheet = true)}>{VIEWS[view]}<Icon name="down" size={20} weight={2.4} /></button>
+    <div class="laptop views"><Tray fit label="View" options={Object.entries(VIEWS) as [View, string][]} value={view} onpick={look} /></div>
     <button class="btn main laptop add" onclick={() => (form = { e: null })}><Icon name="plus" size={22} weight={2.4} />Add</button>
   </header>
   {#if cal.failed}<p class="note error" role="alert"><Icon name="alert" /><span>The timetable didn’t load. Reopen the app to try again.</span></p>
@@ -87,12 +91,8 @@
   </footer>
 </section>
 
-{#if sheet}<Sheet title="Show" onclose={() => (sheet = false)}>
-  <div>{#each Object.entries(VIEWS) as [v, name] (v)}<button class="choice flat" aria-pressed={v === view} onclick={() => look(v as View)}>{name}{#if v === view}<Icon name="check" size={22} weight={2.6} />{/if}</button>{/each}</div>
-  {#if upcoming.length && !__PREVIEW__}<button class="btn" onclick={() => { saveText(calendarFile(upcoming), 'evals.ics', 'text/calendar'); sheet = false }}>Send evals to my phone calendar</button>{/if}
-</Sheet>
-{/if}
-{#if current && !form}<EvalSheet e={current} onclose={() => (looking = null)} onedit={(e) => { form = { e } }} />{/if}
+{#if sheet}<ViewMenu {view} onpick={look} onclose={() => (sheet = false)} />{/if}
+{#if current && !form}<EvalSheet e={current} {by} onclose={() => (looking = null)} onedit={(e) => { form = { e } }} />{/if}
 {#if form}<EvalForm e={form.e} course={form.course} day={view === 'day' && at > today ? at : ''} onclose={() => (form = null)} />{/if}
 {#if lesson}<ClassSheet b={lesson.b} date={lesson.date} onadd={() => { form = { e: null, course: lesson!.b.code }; lesson = null }} onsections={() => { sections = { only: lesson!.b.id }; lesson = null }} onclose={() => (lesson = null)} />{/if}
 {#if off}<BreakSheet b={off} onclose={() => (off = null)} />{/if}
@@ -103,13 +103,19 @@
   header { flex: none; min-height: 60px; padding: 0 var(--s5); display: flex; align-items: center; gap: var(--s1); } h1 { flex: 1; font-size: 1.375rem; }
   header .btn { min-height: 44px; font-size: 1rem; } .plain { background: none; } .view { display: flex; align-items: center; gap: 4px; padding-inline: 14px 10px; }
   .arrows { display: flex; } .arrows button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
-  .note { flex: none; margin: 0 var(--s5) var(--s2); font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
+  .note { flex: none; margin: 0 var(--s5) 6px; font-size: 1rem; line-height: 1.25; } .sections { min-height: 52px; padding: 6px 14px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: start; }
   footer { flex: none; height: 64px; padding: 0 var(--s5); display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); } .plus { width: 52px; height: 52px; margin-inline-start: auto; padding: 0; display: grid; place-items: center; }
-  .choice { width: 100%; min-height: 52px; padding: 0; display: flex; align-items: center; justify-content: space-between; font-size: 1.125rem; text-align: start; } .choice[aria-pressed='true'] { font-weight: 700; }
   /* Messages sit above the switches. */
   :global(body:has(.cal) .toast:not(.low)) { inset-block-end: calc(var(--nav) + 64px + var(--s3)); }
   @media not (min-width: 900px) { .laptop { display: none; } /* swiping does this, and these are for anyone who can't */ .arrows:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (min-width: 900px) {
-    .phone { display: none; } .cal { height: calc(100dvh - var(--s4) - var(--s6)); margin-inline: 0; } header { min-height: 64px; padding: 0; } h1 { flex: none; margin-inline-end: var(--s3); } .views { width: 440px; margin-inline-start: auto; } .add { display: flex; align-items: center; gap: var(--s2); margin-inline-start: var(--s2); padding-inline: 14px 18px; } .note { margin-inline: 0; } footer { height: 52px; padding: 0; gap: var(--s5); }
+    :global(body main:has(.cal)) { padding: 0; } :global(body main:has(.cal) > div) { max-width: none; }
+    .phone { display: none; } .cal { position: relative; height: 100dvh; margin: 0; overflow: visible; }
+    header { min-height: 72px; padding: 0 var(--s4) 0 24px; gap: 6px; } h1 { flex: none; margin-inline-end: 10px; font-size: 1.5rem; } header .plain { padding-inline: 14px; }
+    .arrows { gap: 6px; } .views { margin-inline-start: auto; } .views :global(button) { min-height: 40px; padding-inline: 13px; }
+    header .add { min-height: 48px; display: flex; align-items: center; gap: var(--s2); margin-inline-start: 10px; padding-inline: 14px 18px; } .note { margin-inline: 24px var(--s4); }
+    /* The switches sit at the bottom of the left column. */
+    footer { position: absolute; z-index: 2; left: calc(-1 * var(--side)); bottom: 28px; width: calc(var(--side) - 1px); height: auto; padding: 0 28px; flex-direction: column; align-items: flex-start; gap: 9px; border: 0; }
+    :global(body:has(.cal) .toast:not(.low)) { inset-block-end: var(--s3); }
   }
 </style>
