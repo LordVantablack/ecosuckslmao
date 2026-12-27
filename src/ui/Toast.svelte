@@ -1,14 +1,17 @@
 <script lang="ts" module>
   import { untrack } from 'svelte'
-  let raised = $state.raw<{ by: () => number; where: Element | null }[]>([])
+  let raised = $state.raw<{ by: number; where: Element | null }[]>([])
   /**
    * Keeps the message clear of a pinned button while that button is on screen: `{@attach raise(94)}` on it.
    * In pixels above the bottom bar, or above the bottom edge where there's no bar. Left out, it's the element's own height.
    */
   export const raise = (by?: number) => (el: HTMLElement) => {
-    const mine = { by: () => by ?? el.offsetHeight, where: el.closest('dialog') }
-    untrack(() => (raised = [...raised, mine]))
-    return () => { raised = raised.filter((x) => x !== mine) }
+    let mine: { by: number; where: Element | null } | undefined
+    const set = (next?: typeof mine) => untrack(() => { raised = [...raised.filter((x) => x !== mine), ...(next ? [next] : [])]; mine = next })
+    // Watched, because it can run before its page is on the screen, and it grows when an error shows above the button.
+    const seen = new ResizeObserver(() => set({ by: by ?? el.offsetHeight, where: el.closest('dialog') }))
+    seen.observe(el)
+    return () => { seen.disconnect(); set() }
   }
 </script>
 
@@ -21,8 +24,7 @@
    */
   let { low = false }: { low?: boolean } = $props()
   let el = $state<HTMLElement>()
-  /** Measured when a message shows, because a page's button has no height until the page is open. */
-  const up = $derived(store.toast && el ? (raised.findLast((x) => x.where === el!.closest('dialog'))?.by() ?? 0) : 0)
+  const up = $derived(el ? (raised.findLast((x) => x.where === el!.closest('dialog'))?.by ?? 0) : 0)
 </script>
 
 <div bind:this={el} class={['toast', low && 'low']} role="status" style:--up="{up}px">

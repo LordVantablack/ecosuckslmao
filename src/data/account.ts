@@ -8,7 +8,7 @@ import type { CgDb, Synced } from './db'
 import { call } from './remote'
 
 /**
- * Keeps courses, your own evals, your own days off and your profile the same on every device you sign in on.
+ * Keeps courses, your own evals, your own days off, classes you moved and your profile the same on every device you sign in on.
  *
  * `synced` holds what the account last had, so a difference from it means this device
  * changed something. Changes made here win over older ones made elsewhere. Grades and
@@ -20,11 +20,11 @@ const keyOf = (i: { kind: Kind; id: string }) => `${i.kind}:${i.id}`
 const hasPrivate = (c: Course) => c.grade !== null || !!c.marks || (!!c.expected && !c.guess)
 
 async function here(db: CgDb): Promise<Map<string, Item>> {
-  const [courses, evals, me, breaks, ignored] = await Promise.all([db.courses.toArray(), db.evals.toArray(), db.settings.get('profile'), db.ownBreaks.toArray(), db.ignoredBreaks.toArray()])
-  const all = [...courses.filter(taking).map((c) => toItem('course', c.id, c)), ...evals.map((e) => toItem('eval', e.id, e)), ...breaks.map((b) => toItem('break', b.id, b)), ...ignored.map((i) => toItem('ignore', i.id, i)), me ? toItem('me', 'me', me.value as Profile) : null]
+  const [courses, evals, me, breaks, ignored, moves] = await Promise.all([db.courses.toArray(), db.evals.toArray(), db.settings.get('profile'), db.ownBreaks.toArray(), db.ignoredBreaks.toArray(), db.moves.toArray()])
+  const all = [...courses.filter(taking).map((c) => toItem('course', c.id, c)), ...evals.map((e) => toItem('eval', e.id, e)), ...breaks.map((b) => toItem('break', b.id, b)), ...ignored.map((i) => toItem('ignore', i.id, i)), ...moves.map((m) => toItem('move', m.id, m)), me ? toItem('me', 'me', me.value as Profile) : null]
   return new Map(all.filter((i) => i !== null).map((i) => [keyOf(i), i]))
 }
-const TABLES = (db: CgDb) => [db.courses, db.evals, db.files, db.settings, db.synced, db.ownBreaks, db.ignoredBreaks]
+const TABLES = (db: CgDb) => [db.courses, db.evals, db.files, db.settings, db.synced, db.ownBreaks, db.ignoredBreaks, db.moves]
 
 async function changes(db: CgDb): Promise<(Item | Gone)[]> {
   const [mine, was] = await Promise.all([here(db), db.synced.toArray()])
@@ -76,6 +76,7 @@ async function pull(db: CgDb) {
       if (item.kind === 'course') await db.courses.delete(item.id)
       if (item.kind === 'break') await db.ownBreaks.delete(item.id)
       if (item.kind === 'ignore') await db.ignoredBreaks.delete(item.id)
+      if (item.kind === 'move') await db.moves.delete(item.id)
       if (item.kind === 'eval') { await db.evals.delete(item.id); await db.files.where('evalId').equals(item.id).delete() }
     }
     // On a new device, open the latest semester rather than 1-1.
@@ -102,8 +103,9 @@ async function write(db: CgDb, i: Item) {
   if (i.kind === 'me') await db.settings.put({ key: 'profile', value: i.body })
   else if (i.kind === 'break') await db.ownBreaks.put({ ...i.body, id: i.id })
   else if (i.kind === 'ignore') await db.ignoredBreaks.put({ id: i.id })
+  else if (i.kind === 'move') await db.moves.put({ ...i.body, id: i.id })
   else if (i.kind === 'eval') await db.evals.put({ ...i.body, id: i.id })
-  else {
+  else if (i.kind === 'course') {
     const { picks: _, ...old } = (await db.courses.get(i.id)) ?? { grade: null }
     await db.courses.put({ ...old, ...i.body, id: i.id })
   }

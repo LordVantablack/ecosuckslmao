@@ -80,6 +80,8 @@ export default {
   async fetch(raw, env) {
     const req = seenByBrowser(raw)
     const route = `${req.method} ${new URL(req.url).pathname}`
+    // Browsers don't treat 0.0.0.0 as this computer, so uploads and notifications wouldn't work there. 127.0.0.1 works, and unlike localhost it can't reach another program over IPv6.
+    if (new URL(req.url).hostname === '0.0.0.0' && route === 'GET /api/auth/start') return Response.redirect(req.url.replace('0.0.0.0', '127.0.0.1'), 302)
     return plainCookies(await (route === 'GET /api/auth/start' ? choose(req, env) : route === 'POST /api/local/sign-in' ? pretend(req, env) : handle(req, env)))
   },
   scheduled: async (_, env) => { await remind(env, Date.now()); await tidy(env, Date.now()); await tidySeating(env, Date.now()) },

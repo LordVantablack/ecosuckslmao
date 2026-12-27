@@ -44,15 +44,12 @@
 
 <MorePage title="Account" {onclose}>
   <div>
-    <MoreRow title={niceName(me.name)} sub={me.email} first />
-    <MoreRow title="Nickname" sub={p.nick || 'None. Your name is used until you add one'}>{#snippet end()}<button class="act" onclick={() => open('nick')}>{p.nick ? 'Change' : 'Add'}</button>{/snippet}</MoreRow>
+    <MoreRow title={niceName(me.name)} sub={me.email} />
+    <MoreRow title="Nickname" sub={p.nick || 'None'}>{#snippet end()}<button class="act" onclick={() => open('nick')}>{p.nick ? 'Change' : 'Add'}</button>{/snippet}</MoreRow>
     <MoreRow title="Branch" sub={[p.msc, p.be].filter(Boolean).map(branchName).join(' and ') || 'Not picked yet'}>{#snippet end()}<button class="act" onclick={() => open('branch')}>{p.be || p.msc ? 'Change' : 'Pick'}</button>{/snippet}</MoreRow>
-    {#if p.bitsId}<MoreRow title="ID number" sub="{p.bitsId}{worked ? ', worked out from your mail' : ''}" />{/if}
+    {#if p.bitsId}<MoreRow title="ID number" sub="{p.bitsId}" />{/if}
   </div>
-  <div class="box">
-    <p><b>Your grades and marks aren’t in your account.</b> They stay on this {device()} and never reach us.</p>
-    <span class="more">Your account keeps your courses, sections, evals and reminders, so they’re on any phone or laptop you sign in on.</span>
-  </div>
+  <p class="note"><b>Your grades and marks stay on this {device()}.</b> Everything else is there wherever you sign in.</p>
   <div class="end">
     <button class="btn" onclick={() => open('out')}>Sign out</button>
     <button class="leave" onclick={() => open('delete')}>Delete account</button>
@@ -102,6 +99,7 @@
 </MorePage>
 
 <style>
+  .note b { color: var(--ink); }
   .leave { min-height: 48px; font-size: 1rem; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; }
   .more { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
   fieldset { margin: 0; padding: 0; border: 0; }

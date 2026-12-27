@@ -1,8 +1,9 @@
 import type { Break } from './breaks'
-import { addDays, addMonths, say, weekOf, weekday } from './dates'
+import { addDays, addMonths, say, weekOf } from './dates'
 import { timeText, type Eval } from './evals'
 import type { SharedEval } from './shared'
-import { clock, type Block } from './timetable'
+import { classesWith, type Fit } from './moves'
+import { blockKey, clock, endMin, startMin, type Block } from './timetable'
 
 /** What the calendar shows and where, for every view. The screens only draw it. */
 export const VIEWS = { schedule: 'Schedule', day: 'Day', three: '3 days', week: 'Week', month: 'Month' } as const
@@ -38,13 +39,12 @@ function evalItem(e: Eval): Item {
   const end = from !== null && e.end > e.start ? minutes(e.end) : (from ?? 0) + 60
   return { id: e.id, type: e.kind === 'Reminder' ? 'reminder' : 'eval', from, to: Math.min(end, DAY), e }
 }
-/** Hour 1 of the timetable is 8 AM, and classes end ten minutes early. */
-const classItem = (b: Block): Item => ({ id: `${b.id} ${b.kind} ${b.day} ${b.from}`, type: 'class', from: (b.from + 7) * 60, to: (b.to + 7) * 60 - 10, block: b })
+const classItem = (b: Block): Item => ({ id: blockKey(b), type: 'class', from: startMin(b), to: endMin(b), block: b })
 
-export interface Source { blocks: Block[]; evals: Eval[]; shown: Shown; /** store.noClasses */ off: (date: string) => Break | null; /** the last day these classes are for, or '' */ until?: string }
+export interface Source { blocks: Block[]; /** classes they moved, from `fit` */ moves?: Fit[]; evals: Eval[]; shown: Shown; /** store.noClasses */ off: (date: string) => Break | null; /** the last day these classes are for, or '' */ until?: string }
 /** The classes that really happen on a date, whether or not they're switched on. */
-export const classesOn = (date: string, s: Pick<Source, 'blocks' | 'off' | 'until'>): Block[] =>
-  (s.until && date > s.until) || s.off(date) ? [] : s.blocks.filter((b) => b.day === weekday(date))
+export const classesOn = (date: string, s: Pick<Source, 'blocks' | 'moves' | 'until'> & { off: (date: string) => unknown }): Block[] =>
+  (s.until && date > s.until) || s.off(date) ? [] : classesWith(date, s.blocks, s.moves ?? [])
 /** A day in order, with anything that has no time first. */
 export function itemsOn(date: string, s: Source): Item[] {
   const classes = s.shown.class ? classesOn(date, s).map(classItem) : []
@@ -124,11 +124,11 @@ export const heading = (view: View, at: string, today: string) =>
   say(at, { ...(view === 'day' ? { weekday: 'long', day: 'numeric' } : {}), month: 'long', ...(at.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 
 /** A course's next few classes, for "when is the quiz?". Skips days with no classes. */
-export function nextClasses(course: string, s: Pick<Source, 'blocks' | 'off' | 'until'>, now: { date: string; time: string }, count = 5): { date: string; block: Block }[] {
+export function nextClasses(course: string, s: Pick<Source, 'blocks' | 'moves' | 'off' | 'until'>, now: { date: string; time: string }, count = 5): { date: string; block: Block }[] {
   const out: { date: string; block: Block }[] = []
   for (let i = 0; i < 120 && out.length < count; i++) {
     const date = addDays(now.date, i)
-    for (const block of classesOn(date, s)) if (block.id === course && (i || (block.from + 7) * 60 > minutes(now.time))) out.push({ date, block })
+    for (const block of classesOn(date, s)) if (block.id === course && (i || startMin(block) > minutes(now.time))) out.push({ date, block })
   }
   return out.slice(0, count)
 }

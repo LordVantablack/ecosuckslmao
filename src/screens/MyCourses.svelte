@@ -27,31 +27,25 @@
 </script>
 
 <MorePage title="My courses" {onclose}>
-  <div class="head"><h2 class="big">{store.sem[0] === 'S' ? semName(store.sem) : `Semester ${store.sem}`}</h2><span class="s">Section</span></div>
+  <h2 class="big">{store.sem[0] === 'S' ? semName(store.sem) : `Semester ${store.sem}`}</h2>
   {#if list.length}
     <ul>
       {#each list as c (c.id)}
         {@const t = offered(c)}
         <li animate:flip={shuffle()} transition:grow>
-          <MoreRow title={c.title || c.code} sub="{c.title ? `${c.code}, ` : ''}{c.units} {c.units === 1 ? 'unit' : 'units'}" h={64} plain onclick={() => (at = c.id)}>
+          <MoreRow title={c.title || c.code} sub={c.title ? c.code : ''} h={60} value={t && !undecided(t.offering, t.picks).length ? sections(t) : ''} plain={!!t && undecided(t.offering, t.picks).length > 0} onclick={() => (at = c.id)}>
             {#snippet lead()}<Mark code={c.code} />{/snippet}
-            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim with">Pick section</span>{:else if t}<b class="at">{sections(t)}</b>{/if}{/snippet}
+            {#snippet end()}{#if t && undecided(t.offering, t.picks).length}<span class="btn main low slim with">Pick section</span>{/if}{/snippet}
           </MoreRow>
         </li>
       {/each}
     </ul>
   {:else}<p>Nothing for this semester yet.</p>{/if}
   <button class="btn with" onclick={() => (adding = true)}><Icon name="plus" size={20} weight={2.2} />Add a course</button>
-  <p class="note">Tap a course to change its section or drop it. Your classes and evals follow this list.</p>
+  <p class="note">Tap a course to change its section or drop it.</p>
 
   {#snippet over()}
     {#if adding}<CourseSheet course={null} onclose={() => (adding = false)} />{/if}
     {#if at}<Sections only={at} back="My courses" onclose={() => (at = '')} />{/if}
   {/snippet}
 </MorePage>
-
-<style>
-  .head { display: flex; align-items: center; justify-content: space-between; }
-  .s { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
-  .at { font-size: var(--t-body); }
-</style>

@@ -7,7 +7,7 @@
   import { canPost } from '../../core/roles'
   import { seatingKey } from '../../core/seating'
   import { isShared } from '../../core/shared'
-  import { startOf } from '../../core/timetable'
+  import { blockKey, endMin, startMin, startOf } from '../../core/timetable'
   import type { Attachment } from '../../data/db'
   import { prepare } from '../../data/files'
   import { addSeating } from '../../data/remote'
@@ -54,10 +54,11 @@
   const slot = $derived(slots.find((s) => s.date === f.date && at(s.block.from) === f.start))
   const home = $derived(slot?.block.room)
   let typed = $state(!!start?.place)
-  const at = (h: number) => `${pad(h + 7)}:00`
+  const hhmm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
+  const at = (from: number) => hhmm(startMin({ from }))
   function pick(s: (typeof slots)[number]) {
     other = timing = false; error = ''
-    f.date = s.date; f.start = at(s.block.from); f.end = `${pad(s.block.to + 6)}:50`
+    f.date = s.date; f.start = at(s.block.from); f.end = hhmm(endMin(s.block))
     if (!typed) f.place = s.block.room
   }
   function choose(c: string) {
@@ -147,7 +148,7 @@
     <div class="when"><h2>When?</h2><Row icon="clock" title="{say(f.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}{f.start ? `, ${startText(f.start)}` : ''}" sub={slot ? `In the ${cal.titleOf(f.code)} ${CLASS_WORDS[slot.block.kind].toLowerCase()}` : f.start ? 'Outside class' : 'Time not out yet'} onclick={() => { timing = true }} /></div>
     {:else}<fieldset transition:grow><legend>When?{slots.length ? ` Your next ${cal.titleOf(f.code)} classes` : ''}</legend>
       {#if slots.length}<div class="three">
-        {#each slots as s (s.date + s.block.from)}<button type="button" class="btn" aria-pressed={!other && f.date === s.date && f.start === at(s.block.from)} onclick={() => pick(s)}>{say(s.date, { weekday: 'short', day: 'numeric' })}<br />{startOf(s.block.from)}</button>{/each}
+        {#each slots as s (s.date + blockKey(s.block))}<button type="button" class="btn" aria-pressed={!other && f.date === s.date && f.start === at(s.block.from)} onclick={() => pick(s)}>{say(s.date, { weekday: 'short', day: 'numeric' })}<br />{startOf(s.block.from)}</button>{/each}
         <button type="button" class="btn" aria-pressed={other} onclick={() => (other = timing = true)}>Another<br />time</button>
       </div>{/if}
       {#if custom}<div class="stack" transition:grow>
@@ -179,8 +180,8 @@
 <style>
   .up { display: grid; place-items: center; position: relative; font-size: 1rem; color: var(--ink); cursor: pointer; } .up input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
   .file { display: flex; align-items: center; gap: var(--s3); } .file span { flex: 1; overflow-wrap: anywhere; }
-  .when { padding-top: 14px; } .when h2 { font-size: 0.9375rem; line-height: 1.2; }
+  .when { padding-top: var(--s4); } .when h2 { font-size: 0.9375rem; line-height: normal; }
   .extras { margin-top: 6px; } .when + .extras { margin-top: 0; } .extras :global(.extra:first-child) { border-top: 0; } .extras fieldset { padding-bottom: var(--s2); } .gone { margin-top: var(--s4); }
-  .see { min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span span { display: block; font-size: var(--t-note); line-height: 1.24rem; }
+  .see { font-size: 1rem; min-height: 60px; padding: 5px var(--s3); line-height: 1.2; } .see b { font-size: 1.0625rem; } .see span > b { display: block; } .see span span { font-size: var(--t-note); }
   .see { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 </style>

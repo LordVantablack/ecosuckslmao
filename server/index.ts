@@ -6,7 +6,7 @@ import { Fail, json, readJson, type Env } from './http'
 import { remind, removeDevice, run, saveDevice, type Job } from './notify'
 import { listProfessors } from './professors'
 import { listLog } from './log'
-import { addRole, listRoles, nameFor, removeRole } from './roles'
+import { addRole, listOpen, listRoles, nameFor, removeRole, volunteer } from './roles'
 import { listSchemes, saveScheme } from './schemes'
 import { addResource, decideResource, editResource, flagResource, listHandled, listResources, openFile, resourceFlags, sendFile, tidy, withdraw } from './resources'
 import { addSeating, flagSeating, keepSeating, listSeating, openSeating, removeSeating, reportedSeating, tidySeating } from './seating'
@@ -89,6 +89,8 @@ export async function handle(req: Request, env: Env, keys: JWTVerifyGetKey = goo
       if (route === 'GET /api/professors') return listProfessors(env)
       if (route === 'GET /api/roles') return listRoles(env, user)
       if (route === 'GET /api/roles/name') return nameFor(env, user, url.searchParams.get('email') ?? '')
+      if (route === 'GET /api/roles/open') { const l = (k: string) => (url.searchParams.get(k) ?? '').split(',').filter(Boolean); return listOpen(env, l('courses'), l('branches')) }
+      if (route === 'POST /api/roles/volunteer') return (await volunteer(env, user, await readJson(req), now), {})
       if (route === 'POST /api/roles') return (await addRole(env, user, await readJson(req), now), {})
       if (route === 'DELETE /api/roles') return (await removeRole(env, user, await readJson(req), now), {})
       if (route === 'GET /api/log') return listLog(env, user, Math.trunc(Number(url.searchParams.get('before')) || 0), url.searchParams.get('branch') ?? '')

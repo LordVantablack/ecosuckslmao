@@ -24,6 +24,8 @@ export const ROLES: Record<Role, Rule> = {
 }
 /** First-years of every branch take the same courses, so any first-year rep can look after them, and any president can approve their reviews. */
 const SHARED_YEARS = [1]
+/** A rep whose courses are every branch's, not only their own. */
+export const isShared = (role: Role) => ROLES[role].years.some((y) => SHARED_YEARS.includes(y))
 /** `cover`: nobody holds this rep role, so the branch's president does its work until someone is picked. */
 export interface HeldRole { role: Role; value: string; cover?: true }
 /** The roles a president covers while they're empty. */
@@ -60,13 +62,24 @@ export function canApproveReviews(p: Person, course: string, presided: string[])
 }
 /** Add or remove someone in this role. */
 export const canManage = (p: Person, role: Role, value: string) => p.admin || (ROLES[role].by === 'president' && has(p, 'president', value))
+/** What someone can take on without being asked: one course, or a year of a branch. Presidents are always picked by the owner. */
+export const canVolunteer = (role: Role) => role !== 'president'
+/** Whether nobody looks after this yet: no president, rep or helper, among everyone who has a role. */
+export function isOpen(held: HeldRole[], role: Role, value: string): boolean {
+  if (!canVolunteer(role)) return false
+  // A shared year is open only while nobody in any branch has it, or a volunteer could change what someone picked looks after.
+  if (role !== 'course') return !held.some((r) => (r.value === value || isShared(role)) && (r.role === role || r.role === 'president'))
+  // A president also covers the years of any rep who's missing.
+  const all = held.flatMap((r): HeldRole[] => (r.role === 'president' ? [r, ...COVERED.map((role) => ({ role, value: r.value }))] : [r]))
+  return !!branchOf(value) && !canPost({ admin: false, roles: all }, value)
+}
 /** Branches whose people and log they can see. Null means all of them. */
 export const managed = (p: Person): string[] | null => (p.admin ? null : (p.roles ?? []).filter((r) => r.role === 'president').map((r) => r.value))
 
 export interface LogEntry { id: number; at: number; email: string; name: string; action: string; branch: string; course: string; target: string; detail: string; /** the name behind a role's address, once they've signed in */ who?: string | null }
 /** What each entry in the change log reads as. Add new kinds here. */
 export const ACTIONS: Record<string, string> = {
-  'role.add': 'added', 'role.remove': 'removed',
+  'role.add': 'added', 'role.remove': 'removed', 'role.volunteer': 'volunteered for', 'role.leave': 'stopped looking after',
   'eval.add': 'posted', 'eval.edit': 'changed', 'eval.remove': 'removed',
   'break.add': 'added days with no classes:', 'break.edit': 'changed days with no classes:', 'break.remove': 'removed days with no classes:',
   'scheme.share': 'shared the marking scheme for', 'scheme.edit': 'changed the marking scheme for', 'scheme.remove': 'removed the marking scheme for',
