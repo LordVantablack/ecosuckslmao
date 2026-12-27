@@ -8,7 +8,6 @@
   import { library } from '../opening'
   import Sheet from '../ui/Sheet.svelte'
   import { fade, place } from '../ui/motion'
-  import PrivacySheet from './PrivacySheet.svelte'
   /**
    * Stands in front of the whole app until someone signs in. Someone who opens a shared link for the first time
    * sees what the app is first. `arriving` is the moment after Google sends them back, and `wrong` is when it was with another account.
@@ -18,7 +17,6 @@
   // svelte-ignore state_referenced_locally
   let near = $state(wrong || install.inside || met() || !!store.courses.length)
   const view = $derived(store.other ? 'other' : near ? 'sign-in' : 'hello')
-  let why = $state(false)
   let how = $state(false)
   let error = $state('')
   let busy = $state(false)
@@ -65,12 +63,11 @@
           <button class="btn plain" disabled={busy} onclick={() => go(() => store.signOut())}>Sign out</button>
         </div>
       {:else}
-        <h1>Sign in once. That’s it.</h1>
+        <h1>Sign in to use the app</h1>
         {#if wrong}
           <div role="alert" class="wrong"><b><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 7v6M12 16.8h.01" /></svg>That isn’t a BITS Goa account</b><span>You picked a personal Gmail. Choose the one ending in @goa.bits-pilani.ac.in.</span></div>
-        {:else}<p>Your courses fill themselves in. Classes, quizzes and room changes follow you to any phone or laptop.</p>{/if}
+        {/if}
         <div class="act">
-          <p class="promise"><b>Your grades and marks never leave this phone.</b> We don’t save them, so we can’t see them. <button class="link" onclick={() => (why = true)}>How that works</button></p>
           {#if arriving}<p role="status" class="waiting">Signing you in…</p>
           {:else}<a class="btn big" href={SIGN_IN}>{wrong ? 'Pick another account' : 'Continue with BITS mail'}</a>{/if}
           {#if store.courses.length}<button class="btn plain" onclick={save}>Download the grades on this phone</button>{/if}
@@ -80,7 +77,6 @@
     </div>
   {/key}
 </div>
-{#if why}<PrivacySheet onclose={() => (why = false)} />{/if}
 {#if how}
   <div class="steps"><Sheet title="Put ecosuckslmao on your Home Screen" onclose={() => (how = false)}>
     <ol>
@@ -120,9 +116,7 @@
   .dark .big, .dark .big:active { min-height: 60px; background: var(--bg); color: var(--ink); }
   .plain, .plain:active { background: none; color: var(--ink-soft); font-size: 1rem; font-weight: 500; }
   .dark .plain { color: inherit; }
-  .promise { margin-bottom: 18px; padding: 14px 16px; border: 2px solid currentColor; line-height: 1.35; }
   .waiting { min-height: 60px; display: grid; place-items: center; }
-  .link { padding: 6px 0; margin: -6px 0; border-radius: 0; text-decoration: underline; text-underline-offset: 4px; }
   .wrong { margin-top: 18px; padding: 16px 18px; background: var(--bg); color: var(--ink); }
   .wrong b { display: flex; align-items: center; gap: 8px; font-size: 1.1875rem; line-height: 1.2; }
   .wrong span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.35; }
@@ -135,7 +129,7 @@
   li b { font-size: 1.1875rem; }
   li span { grid-column: 2; margin-top: 2px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-soft); }
 
-  @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .dark h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } .promise { margin-bottom: 12px; } }
+  @media (max-height: 780px) and (max-width: 899px) { .scene { height: calc(240px + env(safe-area-inset-top)); } h1, .dark h1 { font-size: 2.25rem; } .below > p { margin-top: 8px; } }
   @media (min-width: 900px) {
     .page { grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr); }
     .scene { height: 100dvh; align-content: center; border-inline-end: 1px solid var(--line); }
