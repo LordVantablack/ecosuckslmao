@@ -3,10 +3,10 @@
   import Icon from '../../ui/Icon.svelte'
   import { grow } from '../../ui/motion'
   /** The calendar's forms: spacing, and a main button held at the bottom with what went wrong just above it. */
-  let { save, error = '', note = '', button, busy = false, children }: { save: () => void; error?: string; note?: string; button: string; busy?: boolean; children: Snippet } = $props()
+  let { save, error = '', note = '', button, busy = false, loose = false, children }: { save: () => void; error?: string; note?: string; button: string; busy?: boolean; /** a little more space between the parts, for a short form */ loose?: boolean; children: Snippet } = $props()
 </script>
 
-<form class="fill" onsubmit={(e) => { e.preventDefault(); save() }} novalidate>
+<form class={['fill', { loose }]} onsubmit={(e) => { e.preventDefault(); save() }} novalidate>
   {@render children()}
   <div class="gap"></div>
   <div class="foot">
@@ -28,6 +28,7 @@
     .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
     .chips .btn, .three .btn { min-height: 46px; padding: 6px 14px; font-size: 1rem; line-height: 1.2; } .three .btn { padding-inline: 4px; } .btn[aria-pressed='false'] { font-weight: 600; }
   }
+  .loose :global(fieldset) { padding-top: var(--s4); }
   .foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5) - env(safe-area-inset-bottom)); padding: 10px var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; background: var(--bg); }
   .error { padding-bottom: 10px; } .soft { margin-bottom: 10px; font-size: 0.9375rem; line-height: 1.25; text-align: center; }
   .gap { flex: none; height: var(--s4); }

@@ -35,7 +35,7 @@
   }
 </script>
 
-<Form {save} {error} button="Save reminder" note="Only you see this.">
+<Form loose {save} {error} button="Save reminder" note="Only you see this.">
   <label class="field first">Remind me to<input id="rm-what" bind:value={f.title} maxlength="120" autocomplete="off" placeholder="Finish SOP draft" /></label>
   <fieldset><legend>Which day?</legend>
     <div class="three">

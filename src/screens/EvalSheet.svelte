@@ -180,7 +180,7 @@
   </div>
 </Page>
 {/if}
-{#if seats === 'list' && key && plans}<SeatingPage of={key} {name} {course} bind:list={plans} onclose={() => (seats = null)} />
+{#if seats === 'list' && key && plans}<SeatingPage of={key} {name} {course} what={kindWord(e.kind).toLowerCase()} bind:list={plans} onclose={() => (seats = null)} />
 {:else if seats === 'add' && key}<AddSeating of={key} {name} {course} onadd={(l) => { plans = l; seats = 'list' }} onclose={() => (seats = null)} />{/if}
 
 <style>

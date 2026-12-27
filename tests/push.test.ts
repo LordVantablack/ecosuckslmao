@@ -172,6 +172,24 @@ it('reminds about timetable exams too, unless a post has replaced them', async (
   expect(await tick('2027-02-14T15:00', list)).toEqual([])
 })
 
+it('reminds people about what they added themselves, on their own phones, at the times they chose', async () => {
+  await device(1)
+  const { saveItems } = await import('../server/account' as string)
+  const own = (id: string, x: object) => ({ kind: 'eval', id, body: { kind: 'Reminder', code: '', title: id, date: '2027-02-14', start: '', end: '', place: '', note: '', link: '', seatLink: '', alerts: [0], ...x } })
+  await saveItems(env, user, { items: [
+    own('SOP', {}), own('Record', { start: '15:00', alerts: [0, 60] }), own('Done', { done: true }), own('Draft', { alerts: [1440, 60] }),
+    own('Mine', { kind: 'Quiz', code: 'CS F213', exam: 'CSF213:Midsem:2027-02-14' }), own('Later', { date: '2027-03-14' }) ] })
+  await env.DB.prepare("INSERT INTO users VALUES ('v', 'v@x', 'Other', 0)").run()
+  await env.DB.prepare("INSERT INTO sessions VALUES ('s2', 'v', 0)").run()
+  await env.DB.prepare("INSERT INTO devices (endpoint, p256dh, auth, session, user_id, alerts, seen_at) VALUES ('https://fcm.googleapis.com/9', 'x', 'y', 's2', 'v', '[]', 0)").run()
+  const said = async (t: string) => (await tick(t)).map((x) => [x.to, x.title, x.body])
+  expect(await said('2027-02-13T20:01')).toEqual([['1', 'Draft', 'Tomorrow']])
+  expect(await said('2027-02-13T20:05')).toEqual([])
+  expect(await said('2027-02-14T08:00')).toEqual([['1', 'SOP', 'Today']])
+  expect(await said('2027-02-14T14:00')).toEqual([['1', 'Record', 'In 1 hour, 3:00 PM']])
+  expect(await said('2027-02-14T15:00')).toEqual([['1', 'Record', 'Now, 3:00 PM']])
+})
+
 it('splits a big class so each run stays within the free plan', async () => {
   for (let i = 0; i < 100; i++) await env.DB.batch([
     env.DB.prepare("INSERT INTO devices (id, endpoint, p256dh, auth, session, user_id, alerts, seen_at) VALUES (?, ?, 'x', 'y', 's', 'u', '[60]', 0)").bind(i + 1, `https://fcm.googleapis.com/${i}`),
